@@ -1,0 +1,12 @@
+# local snapshot of code, documents and the record of submissions; data, caches and the official repo clone stay out
+data/
+external/
+cache/
+subs/*.parquet
+.venv/
+.claude/
+__pycache__/
+*.pyc
+*.nc
+*.zarr
+*.zip

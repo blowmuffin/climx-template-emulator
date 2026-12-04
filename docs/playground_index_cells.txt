@@ -1,0 +1,104 @@
+#### cell 13
+# --- Evaluate the selected model ---
+from src.data_preprocessing.preprocessing import preprocess_test
+
+precomputed = True
+save_preprocessed = True
+
+# Load and preprocess the test data
+if not precomputed:
+    X_test, metadata_test = preprocess_test(
+        dataset, 
+        preprocessing_path=preprocessing_path,
+        version='lite',
+        scaling_params_path=preprocessing_path / f'scaling_parameters_{DATA_VERSION}.json',
+    )
+    if save_preprocessed:
+        X_test = X_test.astype(np.float32).chunk({'time': 30, 'lat': -1, 'lon': -1})
+        print("Saving X_test...")
+        encoding = {var: {'zlib': False, '_FillValue': None} for var in X_test.data_vars}
+
+        from dask.diagnostics import ProgressBar
+
+        X_test.to_netcdf(preprocessing_path / "X_test.nc", encoding=encoding, compute=False)
+       
+else:
+    import json 
+
+    print("Loading preprocessed test data ...")
+    X_test = xr.open_dataset(preprocessing_path / 'X_test.nc')
+    metadata_test = {
+        'climatology_path': str(preprocessing_path / f'climatology_{DATA_VERSION}.nc'),
+        'scaling_params_path': str(preprocessing_path / f'scaling_parameters_{DATA_VERSION}.json'),
+        'scaling_params': json.load(open(preprocessing_path / f'scaling_parameters_{DATA_VERSION}.json')),
+        'stationarization_mode': stationarization_mode,
+    }
+
+
+# Define paths for evaluation results
+results_path = Path(f'./results_{DATA_VERSION}/{model_type}_evaluation.json')
+predictions_path = Path(f'./results_{DATA_VERSION}/{model_type}_predictions.zarr')
+
+# Evaluate the model
+y_pred, indices_pred = emulator.evaluate(
+    X_test, 
+    metadata_test, 
+    results_path, 
+    predictions_path,
+    dataset.hist, 
+    TARGET_VARIABLES=TARGET_VARIABLES,
+    LOAD_PREDICTIONS=False,
+    compute_indices=True,
+ )
+
+print(f
+#### cell 14
+# --- Prepare Kaggle submission ---
+import src.utils.kaggle_submission as ks
+from src.utils.indices_utils import format_indices
+precomputed_indices = False
+
+if not precomputed_indices:
+    # Format the indices and save as .nc (optional)
+    indices_pred = format_indices(indices_pred, model_type, DATA_VERSION, save_indices=True)
+    indices_pred = xr.Dataset(indices_pred)
+
+    if DATA_VERSION == 'lite':
+        # Upscale indices to original resolution (x16 in each spatial dimension).
+        # IMPORTANT: your target grid (LAT/LON) extends beyond the coarse grid bounds,
+        # and xarray fills out-of-bounds with NaN by default even with method='nearest'.
+        # Using fill_value='extrapolate' prevents those edge NaNs by repeating boundary values.
+        from src.utils.original_data_values import LAT, LON
+        lat = np.asarray(LAT, dtype=float)
+        lon = np.asarray(LON, dtype=float)
+
+        # Make sure source coords are sorted/monotonic for interpolation
+        indices_pred = indices_pred.sortby('lat').sortby('lon')
+        indices_pred = indices_pred.interp(
+            lat=lat,
+            lon=lon,
+            method='nearest',
+            kwargs={'fill_value': 'extrapolate'},
+        )
+
+else:
+    # Load the indices 
+    indices_pred = xr.open_dataset(f"results_{DATA_VERSION}/{model_type}_indices.nc")
+
+# Save the indices in the required format for Kaggle submission
+submission_path = Path(f'submission_{DATA_VERSION}/submission_{model_type}.parquet')
+ks.write_kaggle_submission_parquet(indices_pred, submission_path)
+#### cell 16
+# Visualize the results
+save_dir = Path(f"results_{DATA_VERSION}/{model_type}_visuals")
+emulator.visualize(
+    y_pred,
+    indices_pred, 
+    save_dir,
+    variables_to_plot={'y': ['tas', 'tasmax', 'tasmin', 'pr', 'huss', 'psl', 'sfcWind'], 
+                       'indices': ['FD', 'SU', 'ID', 'TR', 'GSL', 'CDD', 'CWD', 'SDII', 'R10mm', 'R95p', 'Rx5day', 'TXx', 'TNn', 'WSDI', 'CSDI']},
+    time_index=50,
+    lat=40.0,
+    lon=-95.0
+)
+print(f"Visualizations saved to {save_dir}")
