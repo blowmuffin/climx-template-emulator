@@ -32,6 +32,25 @@ for hold in holds:
         for j, nd in enumerate(lite.META[key]["ndays"]):
             if nd == 365 and lite.META[key]["years"][j] >= histfrom:
                 pool.append((key, j)); g.append(gg[j])
+    gres = int(o.get("gres", 0))                   # template warming level = fit + running mean (gres years) of the run's own residual
+    if gres:
+        k0 = 0
+        for key in (["hist"] if use_hist else []) + train:
+            kk = train[0] if key == "hist" else key
+            r = running(series(kk)[1] - drv.predict(kk), gres)
+            r = r[:165] if key == "hist" else r[165:]
+            for j, nd in enumerate(lite.META[key]["ndays"]):
+                if nd == 365 and lite.META[key]["years"][j] >= histfrom:
+                    g[k0] += r[j]; k0 += 1
+    tl = int(o.get("tlevel", 0))                   # template level = Driver.template_level (fit + early + smoothed residual)
+    if tl:
+        k0 = 0
+        for key in (["hist"] if use_hist else []) + train:
+            gg = drv.template_level(train[0] if key == "hist" else key, int(o.get("gearly", 0)), tl)
+            gg = gg[:165] if key == "hist" else gg[165:]
+            for j, nd in enumerate(lite.META[key]["ndays"]):
+                if nd == 365 and lite.META[key]["years"][j] >= histfrom:
+                    g[k0] = gg[j]; k0 += 1
     cheat = int(o.get("cheat", 0))                 # diagnostic: templates = the held-out run's own neighbouring years
     if cheat:
         gs = running(series(hold)[1], 21)[165:]
@@ -44,7 +63,8 @@ for hold in holds:
     mean, logsd = monthly_stats(get, len(pool))
     feat = (lambda x: np.stack([x, (x - 288.0) ** 2], 1)) if quad else (lambda x: x[:, None])
     P_pool = feat(g)
-    resp = Response().fit(mean, logsd, P_pool)
+    sm = dict(season=True, what=o["ssmooth"].split(",")) if "ssmooth" in o else None      # seasonal 1-2-1 smoothing of slopes
+    resp = Response().fit(mean, logsd, P_pool, smooth=sm)
     g_t = drv.predict(hold)[165:] if (drvmode == "fit" and not cheat) else running(series(hold)[1], 21)[165:]
     ne = int(o.get("gearly", 0))                   # first ne years: add the anomaly shared by the training SSPs (same 2014 state)
     if ne:

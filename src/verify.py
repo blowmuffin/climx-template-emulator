@@ -51,7 +51,7 @@ def run(store, n_cells=150, members=(0, 100), K=128, truth_key="ssp370", early=5
     report("truth " + truth_key, fast, official(as_dataset(f, 2015), hist))
     # (b) emulated members of SSP2-4.5
     drv = Driver().fit(SSPS)
-    pool, g = P.make_pool(store, ["hist"] + SSPS, "land", drv, SSPS, early)
+    pool, g = P.make_pool(store, ["hist"] + SSPS, "land", drv, SSPS, early, 5)
     get = lambda i: store.get(pool[i][0], pool[i][1], "land", cells)
     mean, logsd = monthly_stats(get, len(pool))
     resp = Response().fit(mean, logsd, g[:, None]).to(store.device)

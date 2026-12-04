@@ -17,32 +17,40 @@ def log(*a):
     print(f"[{time.time() - T0:7.0f}s]", *a, flush=True)
 
 
-def make_pool(store, keys, part, drv, train_ssps, early=5):
-    """Template years (365-day years only) with their warming level from the driver."""
+def make_pool(store, keys, part, drv, train_ssps, early=5, window=5):
+    """Template years (365-day years only) with their warming level (Driver.template_level)."""
     pool, g = [], []
     for key in keys:
-        gg = drv.level(train_ssps[0] if key == "hist" else key, early)     # 1850..2100
+        gg = drv.template_level(train_ssps[0] if key == "hist" else key, early, window)   # 1850..2100
         for j, y, nd in store.years(key, part):
             if nd == 365:
                 pool.append((key, j, y)); g.append(gg[y - 1850])
     return pool, np.array(g)
 
 
-def prepare(store, drv, train_ssps, part, cells, early=5):
-    """Template pool, its warming levels and its monthly statistics (one pass over the store)."""
-    pool, g = make_pool(store, ["hist"] + list(train_ssps), part, drv, train_ssps, early)
+def prepare(store, drv, train_ssps, part, cells, early=5, window=5):
+    """Template pool, warming levels and monthly statistics. Statistics are taken on ALL cells of the
+    part (one pass over the store), so that fitted parameters can be smoothed in space before a subset
+    of cells (cells) is emulated."""
+    pool, g = make_pool(store, ["hist"] + list(train_ssps), part, drv, train_ssps, early, window)
+    full = lambda i: store.get(pool[i][0], pool[i][1], part, None)
+    mean, logsd, tails = monthly_stats(full, len(pool), with_tails=True, progress=lambda a, b: log(f"   stats {a}/{b}"))
+    if cells is not None:
+        tails = tails[:, :, torch.as_tensor(cells, device=tails.device)]
     get = lambda i: store.get(pool[i][0], pool[i][1], part, cells)
-    mean, logsd, tails = monthly_stats(get, len(pool), with_tails=True, progress=lambda a, b: log(f"   stats {a}/{b}"))
-    return dict(pool=pool, g=g, get=get, mean=mean, logsd=logsd, tails=tails, part=part, early=early)
+    index = store.land_index if part == "land" else store.ocean_index
+    return dict(pool=pool, g=g, get=get, mean=mean, logsd=logsd, tails=tails, part=part, early=early, cells=cells,
+                grid=(index, len(store.lat), len(store.lon)))
 
 
 def run(ctx, store, drv, target_key, thr, cfg):
     """Mean indices (86, 15, N) of the emulator for target_key from a prepared pool.
     cfg: K (temperature members), K_pr (precipitation members, default K), spread, asym, amp, pr_clip,
-    same_frac, batch; K_ocean for the unscored part."""
+    smooth (dict box, season, what), same_frac, batch; K_ocean for the unscored part."""
     pool, g, part = ctx["pool"], ctx["g"], ctx["part"]
     P = g[:, None]
-    resp = Response().fit(ctx["mean"], ctx["logsd"], P).to(store.device)
+    sm = dict(cfg["smooth"], grid=ctx["grid"]) if cfg.get("smooth") and part == "land" else None
+    resp = Response().fit(ctx["mean"], ctx["logsd"], P, smooth=sm, cells=ctx["cells"]).to(store.device)
     g_t = drv.level(target_key, ctx["early"])[165:]
     same = [[i for i, (k, j, y) in enumerate(pool) if k != "hist" and y == 2015 + n] for n in range(len(cfg.get("same_frac", ())))]
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
@@ -70,7 +78,7 @@ def loso(store, hold, cfg):
     cells = np.arange(store.n_land)[:: cfg.get("cv_stride", 1)]
     thr = store.thresholds("land", cells)
     log(f"hold={hold}: thresholds ready, {len(cells)} cells")
-    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5))
+    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5))
     yrs = store.years(hold, "land")
     truth = truth_indices(lambda j: store.get(hold, j, "land", cells), len(yrs), [nd for _, _, nd in yrs], thr)
     sc = store.scorer(cells)
@@ -94,11 +102,11 @@ def build_test(store, cfg):
     out = np.empty((86, 15, len(store.lat) * len(store.lon)), np.float32)
     thr = store.thresholds("land")
     log("test: land thresholds ready")
-    land = run(prepare(store, drv, SSPS, "land", None, early), store, drv, "ssp245", thr, cfg)
+    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5)), store, drv, "ssp245", thr, cfg)
     out[:, :, store.land_index] = land
     if store.n_ocean:
         thr_o = store.thresholds("ocean")
-        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early), store, drv, "ssp245", thr_o, cfg)
+        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5)), store, drv, "ssp245", thr_o, cfg)
     assert np.isfinite(out).all()
     return out, land
 

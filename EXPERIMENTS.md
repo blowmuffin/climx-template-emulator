@@ -2,7 +2,32 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-05 01:40-02:33 IST: lite diagnostics with the array core; stores complete; native kernels started
+### 12-05 02:33-03:55 IST: first native hold-outs, candidate v1, official-code check, native variants
+
+**Native hold-outs** (`climx-emu-cv1`, GPU, every 3rd land cell = 9,291 cells, K=128, early anomaly, outputs `cache/cv1`): **SSP3-7.0 0.17413, SSP1-2.6 0.03867** (16 min for both). Public recipe (arsen123, 160 members, all cells): 0.1803 / 0.0360 -> LB 0.10015.
+Per index, 370 / 126: TXx .310/.005, TNn .204/-.019, SU .295/.027, TR .381/.075, FD .203/.019, ID .200/.023, WSDI .459/.012, CSDI .000/-.013, GSL .597/.536, Rx5day -.009/-.012, CDD -.006/-.015, CWD -.008/-.013, R95p .000/-.016, R10mm -.006/-.017, SDII -.007/-.013.
+
+**Candidate v1** (`climx-emu-b1`, 22 min on GPU): `subs/native_K128_v1.parquet`, SHA-256 eb4f5a61125d15904c372a3c5eaad9d772ec863606984380cb23f9ec2ecabe5e, 194 MB float32. Checks: format; land part = `cache/b1/test_land.npy`; every index lies between the SSP1-2.6 and SSP3-7.0 truths (e.g. WSDI 47 / 66 / 76, FD 170.2 / 167.7 / 166.4); 8,388 land cells with GSL 365 in 2015-2099 and 364 in 2100 (SU 397, TR 1,528, FD 4,857, ID 4,383). Built with the first engine version (CWD with >=); the official-code check on that version's members showed 0 differences, so the file stands. **Not uploaded: needs the user's yes** (ledger row 3).
+
+**Official code vs fast engine at full resolution** (`climx-verify` v2, xclim 0.59.1 / xarray 2025.12 / numpy 2.1.3 on Kaggle; 150 land cells x 86 years): truth of SSP3-7.0 and two emulated SSP2-4.5 members: **0 differences on all 15 indices**. The check found the strict operator of CWD (LESSONS F11).
+
+**Native variants, hold 370 / hold 126** (`climx-emu-cv2a/b`, stride 3; base 0.17412 / 0.03867):
+| variant | 370 | 126 |
+|---|---|---|
+| K=64 | 0.17498 | (cv2a still running) |
+| K=223 (all templates) | 0.17431 | |
+| pr mapping off (pr_clip=0) | 0.17448 | |
+| pr from all templates, unmodified | 0.17096 | 0.03839 |
+| asymmetric spread (cold/warm side separately) | 0.17435 | 0.03869 |
+| no spread scaling | 0.17294 (SU .314, TR .388, FD .182, ID .185) | 0.03834 |
+| shift x0.9 (amp) | **0.17634** | **0.03902** |
+Reading: the member count does not matter natively between 64 and 223; the spread response helps the cold-side indices and hurts SU/TR; shrinking the shift helps, so the per-cell slopes are noisy -> test spatial/seasonal smoothing of the fitted slopes (`climx-emu-cv3a/b`).
+
+**Lite, template warming level** (`Driver.template_level`: fit + early anomaly + 5-yr running mean of the run's own residual; K=64, base 0.23901 / 0.05654): 0.24002 / 0.05798; windows 7: 0.23941 / 0.05806; (first version that double-counted the early anomaly: 0.23975 / 0.06016, window 1: 0.23710 / 0.05950, 3: 0.23840 / 0.05904, 11: 0.23936 / 0.05821). Adopted with window 5. On top (lite): amp 0.9 +0.0002 / +0.0002, amp 0.8 -0.0003 / +0.0002, seasonal smoothing of slopes 0 / 0 (lite cells are already averages).
+
+**Other diagnostics:** `research/native_cells.py`, `research/calendar_cells.py`, `research/native_resid.py` on `cache/cv1`: true calendar cells score 0.96-1.00 already (no clamp needed); bias cost 0.019-0.020, trend cost 0.010-0.012 (about half of each is the truth's own sampling noise); no shared calendar-year signal in GMST residuals after 2019 (pairwise correlations -0.25 to +0.04).
+
+## 12-05 01:40-02:33 IST: lite diagnostics with the array core; stores complete; native kernels started
 
 All lite, leave one scenario out, official metric (my scorer = official to 6 decimals), fast indices, 2100 with 364 days. `research/lite_cv.py`, logs `cache/log_lcv_*.txt`.
 

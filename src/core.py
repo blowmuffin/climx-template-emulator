@@ -68,12 +68,52 @@ class Scorer:
         return float(np.nanmean(per)), per
 
 
+# ----------------------------------------------------------------------------- parameter smoothing
+def smooth_params(c: np.ndarray, grid=None, box: int = 0, season: bool = False) -> np.ndarray:
+    """Smooth fitted response slopes c (p, 12, N) (part of model fitting; forum 759538):
+    season: 1-2-1 filter over the calendar months (periodic);
+    box > 0 with grid=(flat_index, nlat, nlon): mean over the (2*box+1)^2 neighbouring cells that are
+    in the cell set (periodic in longitude, no wrap over the poles)."""
+    c = np.asarray(c, np.float64)
+    if season:
+        c = 0.25 * np.roll(c, 1, 1) + 0.5 * c + 0.25 * np.roll(c, -1, 1)
+    if box and grid is not None:
+        idx, nlat, nlon = grid
+        p, m, N = c.shape
+        val = np.zeros((p * m, nlat * nlon)); val[:, idx] = c.reshape(p * m, N)
+        msk = np.zeros(nlat * nlon); msk[idx] = 1.0
+        val, msk = val.reshape(-1, nlat, nlon), msk.reshape(nlat, nlon)
+
+        def boxsum(a):
+            out = np.zeros_like(a)
+            for dj in range(-box, box + 1):
+                out += np.roll(a, dj, axis=-1)
+            res = np.zeros_like(a)
+            for di in range(-box, box + 1):
+                if di == 0:
+                    res += out
+                elif di > 0:
+                    res[..., di:, :] += out[..., :-di, :]
+                else:
+                    res[..., :di, :] += out[..., -di:, :]
+            return res
+
+        num, den = boxsum(val), boxsum(msk)
+        c = (num / np.maximum(den, 1.0)).reshape(p * m, -1)[:, idx].reshape(p, m, N)
+    return c
+
+
 # ----------------------------------------------------------------------------- response
 class Response:
     """Per cell and month linear response of the monthly mean (pr: log mean) and of the log daily
     spread (temperatures) to the predictor vector P."""
 
-    def fit(self, mean: dict, logsd: dict, P: np.ndarray, ridge: float = 0.0, weights=None):
+    def fit(self, mean: dict, logsd: dict, P: np.ndarray, ridge: float = 0.0, weights=None, smooth=None,
+            cells=None):
+        """smooth: dict(grid=(flat_index, nlat, nlon), box=2, season=True, what=("logsd",) or ("logsd", "mean"))
+        smooths the slopes (never the intercepts) of the named responses. cells: keep only these cells
+        after fitting (and smoothing) on all of them."""
+        self._smooth, self._cells = smooth or {}, cells
         P = np.asarray(P, np.float64)
         self.P0 = P.mean(0)
         A = np.concatenate([np.ones((len(P), 1)), P - self.P0], 1)
@@ -82,13 +122,18 @@ class Response:
         G = Aw.T @ A + ridge * np.diag([0.0] + [1.0] * P.shape[1])
         self.S = np.linalg.solve(G, Aw.T)                                   # (p+1, n)
         self.M = month_matrix()
-        self.mean = {v: self._solve(a) for v, a in mean.items()}            # (p+1, 365, N) float32
-        self.logsd = {v: self._solve(a) for v, a in logsd.items()}
+        self.mean = {v: self._solve(a, "mean") for v, a in mean.items()}    # (p+1, 365, N) float32
+        self.logsd = {v: self._solve(a, "logsd") for v, a in logsd.items()}
         return self
 
-    def _solve(self, y):
+    def _solve(self, y, what):
         n, m, N = y.shape
         c = (self.S @ y.reshape(n, -1).astype(np.float64)).reshape(-1, m, N)   # (p+1, 12, N)
+        sm = self._smooth
+        if sm and what in sm.get("what", ("logsd",)):
+            c[1:] = smooth_params(c[1:], sm.get("grid"), sm.get("box", 0), sm.get("season", False))
+        if self._cells is not None:
+            c = c[:, :, self._cells]
         return torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32))
 
     def to(self, device):
