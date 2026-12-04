@@ -110,6 +110,9 @@ def main():
         g_true = running(annual_gmst(daily(hold, ["tas"])), smooth)
         truth = truth_indices(hold)
         total, per = score_indices(truth, pred, per_index=True)
+        late = lambda d: d.sel(time=d.time.dt.year >= 2071)
+        s_late = score_indices(late(truth), late(pred))
+        print(f"  late window 2071-2100: nNSE={s_late:.5f}")
         print(f"CV hold={hold} K={K} smooth={smooth} lag={lagw}: nNSE={total:.5f}  "
               f"GMST rmse={np.sqrt(np.mean((g_pred - g_true) ** 2)):.3f} K  ({time.time() - t0:.0f}s)")
         print("  " + "  ".join(f"{c}={v:.3f}" for c, v in per.items()))

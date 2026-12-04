@@ -6,7 +6,7 @@
 - F3 (12-04): the last year (2100) has 364 days in the files (ends 12-30); code that builds year blocks must pad it.
 
 ## Things that did not work
-(none yet)
+- B1's forcing -> GMST ridge (no inertia): fine on held-out SSP3-7.0 (0.18 K), fails on SSP1-2.6 (0.71 K, nNSE -0.20), and puts SSP2-4.5 in 2015 0.25 K below every training scenario. The global warming level must come from a model with memory (or be anchored to the shared 2015 state).
 
 ## Mistakes and their guards
 (none yet)

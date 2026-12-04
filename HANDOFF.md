@@ -2,7 +2,16 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## CURRENT STATE — 12-04 23:25 IST: setup done, first baseline built, nothing submitted
+## CURRENT STATE — 12-04 23:25 IST: setup done, rules read in full, B1 failed its second hold-out, nothing submitted
+
+1. **Ready.** Lite data in `data/lite/`, official repo in `external/ClimX/`, venv `.venv`, all five competition pages in `docs/` and digested in `RULES.md` (incl. the **submission policy**: CV gate on both hold-outs, ledger row first, file checks, the user's yes). Pipeline `src/common.py` (official indices + metric + submission writer) checked end to end. Local git repo.
+2. **B1** (`src/analog.py`): lite CV +0.145 on hold-out SSP3-7.0 but **-0.202 on hold-out SSP1-2.6**; its forcing -> GMST ridge has no inertia, and its SSP2-4.5 path starts 0.25 K below every training scenario's 2015 level. **Fails the gate; not submitted.** The file `subs/analog_K16_s11_l1.parquet` exists and is valid, but must not be uploaded as is.
+3. **Next: B2** = analog resampler driven by a GMST model with memory (two-box impulse response on an effective forcing, fitted on hist -> SSP as continuous runs; must reproduce the shared 2015 state). Gate: positive and better than B1 on both hold-outs. Then more realizations (K=32+), then pattern-scaled daily fields, then full resolution.
+4. **Unknown that matters:** the public/private split is not stated anywhere; the official helper suggests a time split (example: 2071+ private). CV now also prints the 2071-2100 window.
+5. **User's steps:** yes/no to each submission; how to get full-resolution data (~170 GB; D: has ~60 GB free); the two finals at the end. Today's slot (until 05:30 IST) is unused unless B2 passes in time.
+
+## History
+### 12-04 23:15 block (superseded)
 
 1. **Ready.** Lite data in `data/lite/`, official repo in `external/ClimX/`, venv `.venv`, pages in `docs/`, rules in `RULES.md`, pipeline in `src/common.py` (official indices + official metric + submission writer, checked end to end). Local git repo (no remote; commit with explicit paths).
 2. **Baseline B1** (`src/analog.py`, analog resampling by forcing-predicted warming level, indices averaged over K realizations): lite CV **0.145** at K=16 (hold-out SSP3-7.0). Submission file `subs/analog_K16_s11_l1.parquet` (ledger row 1 predicts 0.08, band 0.04–0.12). **Not submitted: waiting for the user's yes.**
