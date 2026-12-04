@@ -4,8 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 Kaggle competition work (`climx-main-track`, ClimX: extreme-aware emulation of the NorESM2-MM climate model). From greenhouse-gas and aerosol forcings, emulate **daily** fields (`tas, tasmax, tasmin, pr`, plus `huss, psl, sfcWind`) for the held-out SSP2-4.5 scenario (2015–2100), compute **15 ETCCDI extreme indices** from them with the official code, and submit 86 annual maps per index on the full 192×288 grid (4,755,456 rows). Metric = region-wise nNSE (`external/ClimX/rnNSE.py`), higher is better, 0 = per-cell temporal mean of the truth.
-Training data: historical 1850–2014 and SSP1-2.6, SSP3-7.0, SSP5-8.5 (2015–2100). Lite release (12×18 grid, 16× coarsened, <1 GB) on Kaggle and in `data/lite/`; full release (192×288, ~170 GB, seven files of ~32 GB) on Hugging Face `isp-uv-es/ClimX` (not downloaded).
+Training data: historical 1850–2014 and SSP1-2.6, SSP3-7.0, SSP5-8.5 (2015–2100). Lite release (12×18 grid, 16× coarsened, <1 GB) on Kaggle and in `data/lite/`; full release (192×288, ~170 GB, seven files of ~32 GB) on Hugging Face `isp-uv-es/ClimX` (not downloaded; one gzip daily map per chunk, so single variables and days stream by HTTP range requests, `research/probe_full.py`).
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). One submission per day** (resets 05:30 IST).
+**Goal (user, 12-05): first prize.** Beat the LB top (0.1246 on 12-04) on the private board; take the harder, more correct option over the shortcut (full resolution everywhere, both hold-outs, reproducible from day one).
+**Three facts that shape every design choice** (`docs/PROBLEM.md`): the truth is one noisy realization, so the target is the *expected* index per cell and the LB top is already near the ceiling; per-cell bias costs far more than a missing trend; a lite-grid model NN-upscaled to 192×288 scores negative, so **only full-resolution daily fields are ever submitted** (lite is for ranking methods quickly).
 Not a software project: no build and no tests. It is a research log plus scripts.
 
 ## Read before doing anything
@@ -21,9 +23,11 @@ Not a software project: no build and no tests. It is a research log plus scripts
 ## Commands (run from repo root; always the project venv and `-P`)
 - Python: `.venv/Scripts/python.exe -P <script>` (Python 3.13 venv; xclim 0.59.1 as the organizers pin, xarray 2025.7, pandas 2.3, numpy 2.2; `requirements-lock.txt`). The system Python lacks xarray/xclim. Python 3.12 from the Store cannot make a venv here.
 - Kaggle CLI: `.venv/Scripts/python.exe -m kaggle ...` (token in `~/.kaggle/access_token`, never print it). `competitions pages` in CLI 2.x mis-parses its arguments; use the API (`KaggleApi().competition_list_pages('climx-main-track')`).
-- Baseline B1: `python -P src/analog.py cv K=16 [hold=ssp370] [smooth=11] [lag=1]` (≈3 min for K=16) and `python -P src/analog.py test K=16` → `subs/analog_K16_s11_l1.parquet` (90 MB).
+- Baseline B1 (**withdrawn**: fails the SSP1-2.6 hold-out, lite resolution; kept as the reference CV harness): `python -P src/analog.py cv K=16 [hold=ssp370|ssp126] [smooth=11] [lag=1]` (≈3 min for K=16; also prints the 2071–2100 window). Its `test` mode wrote `subs/analog_K16_s11_l1.parquet`, which must **never be submitted**.
+- Diagnostics: `python -P research/ceiling.py` (oracle ceilings → `cache/ceiling.csv`), `research/resolution_cost.py`, `research/regions.py`, `research/probe_full.py`.
 - Truth indices of a training scenario (cached): `python -P research/build_truth_idx.py ssp126 ssp370 ssp585` → `cache/idx_<key>.nc` (16 s each on lite).
-- Submissions: only after a row in `PREDICTIONS.md`, and only with the user's yes (one slot a day): `.venv/Scripts/python.exe -m kaggle competitions submit -c climx-main-track -f "subs/<file>.parquet" -m "<msg>"`. Record ref, SHA-256 and score in `EXPERIMENTS.md`.
+- Submissions: only after a row in `PREDICTIONS.md`, and only with the user's yes (one slot a day): `.venv/Scripts/python.exe -m kaggle competitions submit -c climx-main-track -f "subs/<file>.parquet" -m "<msg>"`. Record ref, SHA-256 and score in `EXPERIMENTS.md`. The full gate (CV on both hold-outs, ledger row, file checks, the user's yes, one upload) is in `RULES.md` "Submission policy".
+- Git (local repo, no remote, never push without the user's word; the directory needs the safe.directory flag): `git -c safe.directory=D:/kaggle/climate -c core.autocrlf=false -c user.name=climx-loop -c user.email=climx-loop@localhost commit -m "..." -- <explicit paths>`. `data/`, `external/`, `cache/`, `subs/*.parquet`, `.venv/` are ignored.
 
 ## Architecture
 - `src/common.py`: paths (`CLIMX_DATA`, `CLIMX_CACHE`, `CLIMX_SUBS` env vars let the same code run in a Kaggle kernel), `open_lite` / `daily` (strip the `forcing_scenario` dim; key `hist` = both halves), `compute_indices` (the official `SELECTED_INDICES` + `format_indices` logic: monthly TXx/Rx5day → annual max, TNn → annual min; percentile thresholds from the truth `hist` 1961–1990), `upscale_nearest` (starter-notebook NN upscaling to 192×288), `to_frame` / `check_submission` / `write_submission`, `score_indices` (official `rnNSE.score` on lite truth and prediction, both NN-upscaled: a CV proxy, not the leaderboard), `truth_indices`.
@@ -33,7 +37,9 @@ Not a software project: no build and no tests. It is a research log plus scripts
 - `cache/` (indices, intermediate arrays), `subs/` (submission files), `data/lite/` (Kaggle data, unzipped), `kernels/` (Kaggle kernels, private).
 
 ## Validation
-- Leave-one-scenario-out on the training SSPs, default hold-out **SSP3-7.0** (train on hist + 126 + 585). SSP2-4.5 lies between 126 and 370, so held-out 370 is a fair, slightly harder proxy; also check `hold=ssp126` before trusting a change. Score = official metric on lite truth upscaled; the leaderboard uses full-res truth, so absolute levels differ (lite truth is smoother) but rankings should carry over.
+- Leave-one-scenario-out on the training SSPs, on **both** hold-outs: SSP3-7.0 (train on hist + 126 + 585) and SSP1-2.6 (the low-signal case; B1 scored +0.145 on the first and −0.202 on the second). SSP2-4.5 lies between them. A change counts only if it holds on both, and on the 2071–2100 window (the private set may be the late years). A gain below the CV's run-to-run noise is no gain.
+- Lite CV (official metric on lite truth and prediction, both NN-upscaled) ranks methods but is blind to resolution. A candidate for submission is confirmed at full resolution on a held-out scenario, against full-res truth indices with full-res 1961–1990 thresholds.
+- Index-level fits (ceilings, regressions of indices) are diagnostics only and live in `research/`; nothing a submission reads may come from them (RULES N1b).
 - One realization of internal variability cannot be predicted; the best deterministic answer is the **expected** index given the forcing. Averaging over many realizations is the lever (K=4 → 0.083, K=16 → 0.145).
 
 ## Rules (competition + user)
