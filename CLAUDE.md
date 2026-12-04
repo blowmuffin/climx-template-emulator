@@ -10,6 +10,7 @@ Not a software project: no build and no tests. It is a research log plus scripts
 
 ## Read before doing anything
 - `HANDOFF.md`: current state in one block on top; resume from there.
+- `docs/PROBLEM.md`: what the task really asks and what decides the score (ceilings, bias, resolution, index definitions, data access). Read it before designing anything.
 - `RULES.md`: the competition's rules as "Never" and "Must" lists. The big one: **no direct prediction or post-processing of index maps** — only daily fields → official index code → unweighted mean over realizations of one emulator.
 - `EXPERIMENTS.md`: every run with CV and every submission with its public score, newest block on top. Grep before running anything.
 - `PREDICTIONS.md`: expected public score written before each upload, result after.
