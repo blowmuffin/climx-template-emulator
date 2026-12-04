@@ -10,3 +10,6 @@ __pycache__/
 *.nc
 *.zarr
 *.zip
+
+# generated Kaggle kernel folders (kernels/make.py)
+kernels/*/

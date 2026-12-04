@@ -13,6 +13,7 @@ Not a software project: no build and no tests. It is a research log plus scripts
 ## Read before doing anything
 - `HANDOFF.md`: current state in one block on top; resume from there.
 - `PLAYBOOK.md`: how we run a competition (the working loop, validation and use of the public board, the prediction ledger, agents and reviews, logging, limits, the end game, mistakes already paid for). Follow it for every new idea and before every submission.
+- `docs/COMMUNITY.md`: what public notebooks, the leaderboard and the organizers say (plateau 0.100-0.111 from a public analog-year recipe; top 0.1246; public Kaggle mirror of the full-res data `dtdoww/climx-full-resolution-data`, byte sizes equal to the Hugging Face release).
 - `docs/PROBLEM.md`: what the task really asks and what decides the score (ceilings, bias, resolution, index definitions, data access). Read it before designing anything.
 - `RULES.md`: the competition's rules as "Never" and "Must" lists. The big one: **no direct prediction or post-processing of index maps** — only daily fields → official index code → unweighted mean over realizations of one emulator.
 - `EXPERIMENTS.md`: every run with CV and every submission with its public score, newest block on top. Grep before running anything.
@@ -44,7 +45,7 @@ Not a software project: no build and no tests. It is a research log plus scripts
 
 ## Rules (competition + user)
 - Everything in `RULES.md`. No index-map post-processing; no CMIP6 data or CMIP6-pretrained models; no fitting to the LB.
-- Do not use Kaggle forums or discussions (user rule from the soil project, 2026-11-26).
+- Community sources (user, 2026-12-05: "get all the discussion and findings for us using a lower model such as sonnet"): for this competition the discussion tab, public notebooks and the organizers' GitHub may be **read** (by a Sonnet subagent, results in `docs/COMMUNITY.md`). Never post, vote or comment; never copy another team's submission files or blend other people's outputs; treat score claims without a submission id as unverified. (The soil project's no-forums rule does not apply here.)
 - **Do not strain the laptop** (user, 2026-11-28): locally one background job at a time, minutes not hours. Heavy compute (full-resolution data, training) goes to private Kaggle kernels. Laptop: RTX 4050 6 GB, but torch here is CPU-only.
 - The user's own steps: choosing the finals on Kaggle, downloading any external or large dataset (state name, source, size, licence; the full HF release is ~170 GB and D: has ~60 GB free), rotating the Kaggle token. Ask before each submission unless the user gives a standing authorization.
 - Kernels and datasets on Kaggle stay private. The user's email never goes into a request to an outside service.

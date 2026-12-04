@@ -32,7 +32,8 @@ def gmean(da: xr.DataArray) -> xr.DataArray:
 
 def annual_forcing(key: str) -> np.ndarray:
     """(years, features) forcing matrix; 'ssp245' uses the test forcings file."""
-    ds = open_lite(key, GHG + AER)
+    ds = open_lite(key, GHG + AER).load()
+    ds.close()                                       # no lazy handles: HDF5 crashed on a later open
     g = np.stack([np.log(ds["CO2_LBC"].values)] + [ds[v].values for v in GHG[1:]], axis=1)
     a = []
     for v in AER:

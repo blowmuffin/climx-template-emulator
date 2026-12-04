@@ -9,11 +9,21 @@
 - F5 (12-05): resolution decides everything. The perfect-trend oracle drops from +0.217 to **-0.404** when coarsened 2x and NN-upscaled back (+0.104 with each cell's own mean restored). So a lite model NN-upscaled to the full grid is scored against full-res truth with large per-cell biases: expect a negative score. Full-res daily fields are mandatory. `research/resolution_cost.py`.
 - F6 (12-05): the full-res files hold one gzip daily map per chunk, so single variables and days stream by HTTP range requests (`research/probe_full.py`).
 
+- F7 (12-05, from the forum via `docs/COMMUNITY.md`): **the public leaderboard is the final ranking, no hidden split** (organizer, topic 756766). A re-implementation of the index code is allowed, but finalists' daily fields are recomputed with the official code (748292). Training weather at inference, analog sampling by GMST proximity, repeats, per-cell template years and same-year SSP weather for the early years (one fixed fraction) are all allowed. ~120 of 343 teams sit at 0.100-0.111 on a public analog-year recipe (arsen123, 160 members, public 0.10015; its native hold-outs: 0.036 / 0.180 / 0.217). Top: KAIST CILAB 0.12458, 5 submissions, last on 10-02 (before the 10-15 rule tightening), method unknown.
+- F8 (12-05): **the truth's last year (2100) has 364 days, and that is scored.** In every cell where a count index is saturated (GSL = 365 in the tropics, ID/FD = 365 on the ice sheets, SU/TR = 365 in the hot tropics, CDD = 365 in deserts) the only variance of the truth is the drop to 364 in 2100, so the cell scores nNSE = 1 if our 2100 has 364 days and the cell is saturated in every member, and about 0 or worse otherwise. SSP5-8.5 truth used as a "prediction" of SSP3-7.0 scores GSL +0.54 for this reason. The oracle ceilings of F4 (running means) miss this and are too low. Any spurious sub-threshold day in a saturated cell is expensive (variance there is 0.0115).
+- F9 (12-05): all SSPs branch from the same 2014 state: annual GMST 2015 is 287.8-287.9 K in all three training SSPs against ~287.6 in 2016-19. The first year(s) of SSP2-4.5 share this weather; same-year templates for the early years are allowed (F7).
+- F10 (12-05): hist 2014 also has 364 days. Template years with 364 days are left out of the pool.
+
 ## Things that did not work
 - B1's forcing -> GMST ridge (no inertia): fine on held-out SSP3-7.0 (0.18 K), fails on SSP1-2.6 (0.71 K, nNSE -0.20), and puts SSP2-4.5 in 2015 0.25 K below every training scenario. The global warming level must come from a model with memory (or be anchored to the shared 2015 state).
 
+- Kaggle kernel v1 of the store died on `xr.open_dataset(decode_times=True)`: the Kaggle image has no cftime. Should have checked the image's packages or avoided the dependency; the calendar is now decoded by hand with h5py.
+- Reopening lite netCDF files many times in one process crashes HDF5 on this laptop (access violation). Experiments read cached arrays (`cache/annual.npz`, `cache/lite_*.npy`).
+
 ## Mistakes and their guards
 - M1 (12-04): ledger row 1 predicted +0.08 for a lite NN-upscaled file without first asking what NN upscaling does to the score. It would likely have scored negative and burned a slot. Guard: before any new kind of file, measure the effect of each step that the local CV does not cover (here: resolution) on a proxy.
+
+- M2 (12-05): `src/emu.py` padded 2100 to 365 days, like B1. That threw away the saturated-cell score of F8 (lite hold-370 0.167 instead of 0.232). Guard: the emulated calendar must equal the truth's calendar day for day; check the per-year day counts of every build against the training files.
 
 ## Questions the leaderboard will answer
 - How far below the lite CV a lite-grid, NN-upscaled emulator lands on full-res truth (ledger row 1), i.e. how much full resolution is worth.

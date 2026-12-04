@@ -2,15 +2,24 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## CURRENT STATE — 12-05 00:10 IST: problem understood (docs/PROBLEM.md); full resolution is mandatory; nothing submitted
+## CURRENT STATE — 12-05 01:50 IST: one submission made (-0.496, lite); native pipeline being built; user said "keep developing till 9 pm, do the very best"
 
+1. **Read `PLAN.md` (the route to first place), then `docs/PROBLEM.md`, `docs/COMMUNITY.md`, `LESSONS.md` F7-F10.** The public LB is the final ranking (no hidden split). Target: > 0.12458. Plateau of ~120 teams at 0.100-0.111.
+2. **Submitted:** 12-05 01:02 IST `subs/analog_K16_s11_l1.parquet` (B1 lite) on the user's instruction -> **-0.49641**. 10 slots left (next opens 05:30 IST 12-05). **Every further upload needs the user's yes.**
+3. **Code that matters now:** `src/driver.py` (warming level with memory; hold-out 0.14/0.04/0.08 K), `src/fastidx.py` (indices, identical to the official code on lite), `src/core.py` (template mapping emulator: mean shift + spread ratio per cell and season; `emulate` and `emulate_tm` agree), `src/lite.py` + `research/lite_cv.py` (lite hold-outs in ~1 min for K=64), `src/native.py` + `src/pipeline.py` (same on the packed full-res stores), `kernels/make.py` (builds the Kaggle kernel folders; `store_body.py`, `emu_body.py`). `src/analog.py` and `src/emu.py` are superseded (official-code path, 365-day 2100).
+4. **Lite hold-outs with the array core (K nearest templates, hist + 2 SSPs):** hold 370: K=32 0.232, K=64 0.237, K=128 0.240, K=all(334) 0.235 (temperature indices still rise, precipitation falls: the rain mapping is too crude for far templates); hold 126: K=64 0.050 (GSL 0.60 from the 364-day year; rest ~0.01).
+5. **Kaggle (account ayushkasare, all private):** `climx-store-a` (hist 1961-2014 + ssp126) and `climx-store-b` (ssp370 + ssp585), v2 running since 01:28 IST, ~14 s per year and variable, expected done ~02:20. Live log: `timeout 25 python -m kaggle kernels logs -f ayushkasare/climx-store-a | tail`. Next: build and push the GPU emulator kernel with `kernels/make.py: emu("climx-emu-1", cfg)` (dry run on fake lite stores passed locally: `kernels/climx_emu_test`), config holds=[ssp370, ssp126], cv_stride=3, K=128, test build, then download the parquet and ask the user.
+6. **Queued lite tests** (`research/lite_cv.py` options): oracle driver, same-year templates for 2015+, quadratic response, amp 0.9, no spread, hist from 1950; `research/response_cv.py` (aerosol and fast/slow predictors on monthly means).
+7. **User's steps:** yes/no to each submission; the finals. The Kaggle CLI in the venv is broken (`six` missing): use the system `python -m kaggle`.
+
+## History
+### 12-05 00:10 block (superseded)
 1. **Read `docs/PROBLEM.md` first.** Key facts: (a) the truth is one noisy realization; even a perfect-trend oracle scores only 0.05 / 0.22 / 0.27 on lite SSP1-2.6 / 3-7.0 / 5-8.5, so the LB top 0.125 is near the SSP2-4.5 ceiling; (b) temperature indices carry the score, precipitation is near noise (goal: no bias); (c) **per-cell bias is the enemy, and NN-upscaled lite output is badly biased at full res** (oracle 0.217 -> -0.404 when coarsened 2x), so lite submissions are out; (d) the FAQ forbids any index-level model even as one component; (e) full-res files stream per variable and day (one gzip map per chunk); (f) reproducibility: inference within 24 h on one accelerator / 256 GB RAM.
 2. **B1** (`src/analog.py`, lite): withdrawn (fails SSP1-2.6 hold-out; lite resolution). Never submit `subs/analog_K16_s11_l1.parquet`.
 3. **Plan (PROBLEM.md section 8):** full-res per-cell daily climatology from the truth; per-cell change scaled by a global warming-level model with memory (+ aerosol term), learned on hist + 3 SSPs; daily fields by quantile mapping / resampling real model days; many realizations averaged. Develop methods on lite with both hold-outs; build full-res in a private Kaggle kernel that streams `tas/tasmax/tasmin/pr` from Hugging Face (~95 GB read, reduced on the fly).
 4. **Unknowns:** public/private split (maybe late years); legality of resampling is judged OK (RULES "Open questions").
 5. **User's steps:** go-ahead for the Kaggle-kernel streaming of the full data; yes/no to each submission; the finals at the end.
 
-## History
 ### 12-04 23:25 block (superseded)
 
 1. **Ready.** Lite data in `data/lite/`, official repo in `external/ClimX/`, venv `.venv`, all five competition pages in `docs/` and digested in `RULES.md` (incl. the **submission policy**: CV gate on both hold-outs, ledger row first, file checks, the user's yes). Pipeline `src/common.py` (official indices + metric + submission writer) checked end to end. Local git repo.

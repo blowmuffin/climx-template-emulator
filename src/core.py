@@ -1,0 +1,235 @@
+"""Array-based emulator core: the same code for the lite grid (local) and the full-resolution
+land-cell stores (Kaggle).
+
+Emulator ("template mapping"): member r of target year y takes the daily fields of one training
+year i (template) and moves them from the template's forcing state P_i to the target's P_y with a
+per-cell, per-season response fitted on the training daily fields:
+    temperature:   x' = mu(P_y) + (x - mu(P_i)) * exp(s(P_y) - s(P_i))      (mean and spread)
+    precipitation: x' = x * exp(clip(h(P_y) - h(P_i)))                       (monthly scaling)
+mu, s, h are linear in the predictor vector P (warming level, optionally more), fitted per cell and
+calendar month and interpolated linearly to days. Indices per member, then the unweighted mean.
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+import fastidx as F
+
+MONTH = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+TEMPS = ["tas", "tasmax", "tasmin"]
+VARS = ["tas", "tasmax", "tasmin", "pr"]
+
+
+def month_matrix() -> np.ndarray:
+    """(365, 12) weights: linear interpolation between mid-month days, periodic."""
+    start = np.concatenate([[0], np.cumsum([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])])
+    mid = (start[:-1] + start[1:] - 1) / 2.0
+    M = np.zeros((365, 12))
+    for d in range(365):
+        j = np.searchsorted(mid, d, side="right") - 1          # mid[j] <= d < mid[j+1]
+        a, b = j % 12, (j + 1) % 12
+        ma = mid[a] - (365 if j < 0 else 0)
+        mb = mid[b] + (365 if j + 1 > 11 else 0)
+        w = (d - ma) / (mb - ma)
+        M[d, a] += 1 - w
+        M[d, b] += w
+    return M
+
+
+# ----------------------------------------------------------------------------- scoring
+class Scorer:
+    """Region-wise nNSE of rnNSE.py for cell vectors. W: (n_regions, N) weights of each cell in each
+    region (cos-lat for a native cell in its region; summed over the NN-upscaled children on lite)."""
+
+    def __init__(self, W: np.ndarray):
+        self.W = np.asarray(W, np.float64)
+
+    def cells(self, truth, pred):
+        """truth, pred: (Y, N) -> nNSE per cell and the valid mask."""
+        t, p = np.asarray(truth, np.float64), np.asarray(pred, np.float64)
+        var = t.var(0)
+        mse = ((t - p) ** 2).mean(0)
+        valid = var > 1e-6
+        r2 = 1.0 - mse / np.maximum(var, 1e-6)
+        return np.where(valid, r2 / (2.0 - r2), 0.0), valid
+
+    def one(self, truth, pred):
+        n, valid = self.cells(truth, pred)
+        den = self.W @ valid.astype(np.float64)
+        num = self.W @ (n * valid)
+        ok = den > 0
+        return float((num[ok] / den[ok]).mean()) if ok.any() else np.nan
+
+    def score(self, truth, pred):
+        """truth, pred: (Y, 15, N) -> (total, per-index array)."""
+        per = np.array([self.one(truth[:, i], pred[:, i]) for i in range(truth.shape[1])])
+        return float(np.nanmean(per)), per
+
+
+# ----------------------------------------------------------------------------- response
+class Response:
+    """Per cell and month linear response of the monthly mean (pr: log mean) and of the log daily
+    spread (temperatures) to the predictor vector P."""
+
+    def fit(self, mean: dict, logsd: dict, P: np.ndarray, ridge: float = 0.0, weights=None):
+        P = np.asarray(P, np.float64)
+        self.P0 = P.mean(0)
+        A = np.concatenate([np.ones((len(P), 1)), P - self.P0], 1)
+        w = np.ones(len(P)) if weights is None else np.asarray(weights, np.float64)
+        Aw = A * w[:, None]
+        G = Aw.T @ A + ridge * np.diag([0.0] + [1.0] * P.shape[1])
+        self.S = np.linalg.solve(G, Aw.T)                                   # (p+1, n)
+        self.M = month_matrix()
+        self.mean = {v: self._solve(a) for v, a in mean.items()}            # (p+1, 365, N) float32
+        self.logsd = {v: self._solve(a) for v, a in logsd.items()}
+        return self
+
+    def _solve(self, y):
+        n, m, N = y.shape
+        c = (self.S @ y.reshape(n, -1).astype(np.float64)).reshape(-1, m, N)   # (p+1, 12, N)
+        return torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32))
+
+    def to(self, device):
+        self.mean = {v: a.to(device) for v, a in self.mean.items()}
+        self.logsd = {v: a.to(device) for v, a in self.logsd.items()}
+        return self
+
+    def level(self, coef, P):
+        """coef (p+1, 365, N), P (p,) -> (365, N) fitted field at state P."""
+        dp = torch.as_tensor(np.asarray(P, np.float64) - self.P0, dtype=torch.float32, device=coef.device)
+        return coef[0] + torch.tensordot(dp, coef[1:], dims=1)
+
+    def delta(self, coef, Pa, Pb):
+        dp = torch.as_tensor(np.asarray(Pa, np.float64) - np.asarray(Pb, np.float64), dtype=torch.float32,
+                             device=coef.device)
+        return torch.tensordot(dp, coef[1:], dims=1)
+
+    def apply(self, x: dict, Pi, Py, D: int = 365, spread: bool = True, pr_clip: float = 0.7,
+              amp: float = 1.0) -> dict:
+        """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days."""
+        out = {}
+        for v in TEMPS:
+            d = amp * self.delta(self.mean[v], Py, Pi)
+            if spread and v in self.logsd:
+                mu_i = self.level(self.mean[v], Pi)
+                f = torch.exp(self.delta(self.logsd[v], Py, Pi))
+                y = mu_i + d + (x[v] - mu_i) * f
+            else:
+                y = x[v] + d
+            out[v] = y[:D]
+        h = torch.clamp(self.delta(self.mean["pr"], Py, Pi), -pr_clip, pr_clip)
+        out["pr"] = (x["pr"] * torch.exp(h))[:D]
+        return out
+
+
+def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
+    """Monthly mean (pr: log mean) and log daily spread of each pool year; optionally the last four
+    days of pr of each year (for 5-day sums across year boundaries). get(i) -> dict var -> (365, N) tensor."""
+    mean = {v: [] for v in VARS}
+    logsd = {v: [] for v in TEMPS}
+    tails = []
+    seg = [np.flatnonzero(MONTH == m) for m in range(12)]
+    for i in range(n):
+        x = get(i)
+        for v in VARS:
+            a = x[v]
+            mm = torch.stack([a[s[0]:s[-1] + 1].mean(0) for s in seg])            # (12, N)
+            if v == "pr":
+                mean[v].append(torch.log(mm.clamp(min=1e-3)).cpu().numpy())
+            else:
+                mean[v].append(mm.cpu().numpy())
+                sd = torch.stack([a[s[0]:s[-1] + 1].std(0) for s in seg])
+                logsd[v].append(torch.log(sd.clamp(min=1e-2)).cpu().numpy())
+        if with_tails:
+            tails.append(x["pr"][-4:].clone())
+        if progress and (i + 1) % 50 == 0:
+            progress(i + 1, n)
+    out = ({v: np.stack(a) for v, a in mean.items()}, {v: np.stack(a) for v, a in logsd.items()})
+    return out + (torch.stack(tails),) if with_tails else out
+
+
+# ----------------------------------------------------------------------------- members
+def nearest_picks(g_pool, g_tgt, K, same_year=None, n_same=0):
+    """(n_years, K) pool indices: the K nearest templates in warming level for each target year."""
+    order = np.argsort(np.abs(np.asarray(g_pool)[None, :] - np.asarray(g_tgt)[:, None]), axis=1, kind="stable")
+    return order[:, :K].copy()
+
+
+def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
+            device: str = "cpu", progress=None, **opts) -> np.ndarray:
+    """Mean indices (n_years, 15, N) over the members given by picks (n_years, R)."""
+    Y, R = picks.shape
+    N = thr["tx90"].shape[1]
+    acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=device)
+    for b0 in range(0, R, batch):
+        rs = list(range(b0, min(b0 + batch, R)))
+        B = len(rs)
+        th = {k: v.repeat(1, B) for k, v in thr.items()}
+        tail = None
+        for yi in range(Y):
+            D = last_days if yi == Y - 1 else 365
+            parts = [resp.apply(get(int(picks[yi, r])), P_pool[int(picks[yi, r])], P_tgt[yi], D, **opts) for r in rs]
+            x = {v: torch.cat([p[v] for p in parts], 1) for v in VARS}
+            idx = F.indices_year(x["tasmax"], x["tasmin"], x["tas"], x["pr"], th, tail)
+            acc[yi] += idx.view(15, B, N).sum(1).to(torch.float64)
+            tail = x["pr"][-4:]
+        if progress:
+            progress(b0 + B, R)
+    return (acc / R).cpu().numpy()
+
+
+def truth_indices(get_year, n_years: int, ndays, thr: dict) -> np.ndarray:
+    """Indices of a real run: get_year(j) -> dict var -> (365, N); ndays[j] true day count."""
+    out, tail = [], None
+    for j in range(n_years):
+        x = get_year(j)
+        D = int(ndays[j])
+        idx = F.indices_year(x["tasmax"][:D], x["tasmin"][:D], x["tas"][:D], x["pr"][:D], thr, tail)
+        out.append(idx.cpu().numpy())
+        tail = x["pr"][:D][-4:]
+    return np.stack(out)
+
+
+def pool_tails(get, n: int) -> torch.Tensor:
+    """(n, 4, N): the last four days of pr of every pool year (for 5-day sums that cross a year boundary)."""
+    return torch.stack([get(i)["pr"][-4:] for i in range(n)])
+
+
+def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
+               progress=None, pr_clip: float = 0.7, **opts) -> np.ndarray:
+    """Same result as `emulate`, computed template by template: each template year is loaded once and
+    mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
+    precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`."""
+    Y, R = picks.shape
+    N = thr["tx90"].shape[1]
+    dev = thr["tx90"].device
+    acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=dev)
+    used = np.unique(picks)
+    for n_done, i in enumerate(used):
+        x = get(int(i))
+        ys, rs = np.nonzero(picks == i)
+        groups = {"first": (ys == 0), "last": (ys == Y - 1), "mid": (ys > 0) & (ys < Y - 1)}
+        for name, m in groups.items():
+            yy, rr = ys[m], rs[m]
+            D = last_days if name == "last" else 365
+            for b0 in range(0, len(yy), batch):
+                yb, rb = yy[b0:b0 + batch], rr[b0:b0 + batch]
+                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, pr_clip=pr_clip, **opts) for y in yb]
+                X = {v: torch.cat([p[v] for p in parts], 1) for v in VARS}
+                tail = None
+                if name != "first":
+                    tl = []
+                    for y, r in zip(yb, rb):
+                        j = int(picks[y - 1, r])
+                        h = torch.clamp(resp.delta(resp.mean["pr"], P_tgt[int(y) - 1], P_pool[j]), -pr_clip, pr_clip)[-4:]
+                        tl.append(tails[j] * torch.exp(h))
+                    tail = torch.cat(tl, 1)
+                B = len(yb)
+                th = {k: v.repeat(1, B) for k, v in thr.items()}
+                idx = F.indices_year(X["tasmax"], X["tasmin"], X["tas"], X["pr"], th, tail).view(15, B, N)
+                for b, y in enumerate(yb):
+                    acc[int(y)] += idx[:, b].to(torch.float64)
+        if progress:
+            progress(n_done + 1, len(used))
+    return (acc / R).cpu().numpy()

@@ -69,7 +69,9 @@ def open_lite(key: str, variables=None) -> xr.Dataset:
 
 def daily(key: str, variables=INDEX_VARS) -> xr.Dataset:
     """Daily target fields of a training scenario (or 'hist'), loaded in memory."""
-    return open_lite(key, variables).load()
+    ds = open_lite(key, variables).load()
+    ds.close()
+    return ds
 
 
 # --------------------------------------------------------------------------- indices
