@@ -2,7 +2,29 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-05 01:00-01:40 IST: first submission (-0.496), driver with memory, array core, calendar quirk
+### 12-05 01:40-02:33 IST: lite diagnostics with the array core; stores complete; native kernels started
+
+All lite, leave one scenario out, official metric (my scorer = official to 6 decimals), fast indices, 2100 with 364 days. `research/lite_cv.py`, logs `cache/log_lcv_*.txt`.
+
+| test | hold 370 | hold 126 | reading |
+|---|---|---|---|
+| K=32 / 64 / 128 / all(334), first driver form | 0.2319 / 0.2374 / 0.2395 / 0.2352 | 0.0408 / 0.0496 / 0.0539 / n.r. | members help up to ~128; with all templates the temperature indices still rise but the precipitation ones fall (crude rain mapping) |
+| perfect analogs (templates = the held-out run's own neighbouring years), K=32 | 0.2417 | 0.0682 | upper bound incl. leaked decadal variability: we are within 0.01 (370) / 0.027 (126) |
+| true smoothed GMST as driver, K=32 | 0.2342 (+0.002) | 0.0546 (+0.014) | driver error matters most when the forced signal is small |
+| driver +0.1 K everywhere, K=32 | 0.2292 (-0.003) | 0.0226 (-0.018) | same |
+| driver trend x1.1, K=32 | 0.2261 (-0.006) | 0.0257 (-0.015) | same |
+| driver form 'ghg' (c2 on all GHG forcing), K=32 | 0.2332 | 0.0452 | adopted (LOSO GMST rmse 0.113 / 0.034 / 0.058; `research/driver_forms.py`); SSP2-4.5 path equal to the 'co2' form within 0.02 K; the linear form is 0.1 K higher and clearly worse on all hold-outs |
+| same-year SSP templates: 2015 only / 2015+half 2016 / 3 years / 5 years, K=32 | +0.0012 / +0.0014 / -0.0016 / -0.0064 | +0.0007 / +0.0008 / -0.0037 / -0.0084 | only two same-year templates exist in a hold-out, more than 2015-16 costs noise |
+| **shared early anomaly added to the warming level of 2015-19 (target and SSP templates), K=32** | **0.2357 (+0.0025)** | **0.0471 (+0.0020)** | adopted (`Driver.level`); same-year templates on top: no gain |
+| K=128, adopted settings, hist pool from 1961 (as on the native stores) | **0.2402** | **0.0612** | the lite reference for the native run |
+
+Other diagnostics: `research/response_cv.py` (monthly means, held-out decadal errors): a local SO2/BC predictor, a quadratic term and separate fast/slow warming components do **not** beat the warming level alone (0.22 K vs 0.22-0.24 K on 370; 0.29 vs 0.29-0.31 on 126; errors are at the noise level of decadal means). `research/fs_effect.py`: fast/slow would change SSP2-4.5 local means by 0.10 K rms in 2071-2100 (max 0.5 K); not adopted, kept as a candidate for the second final. `research/driver_boot.py`: block bootstrap sd of the SSP2-4.5 path 0.02 K (0.04 K in 2100). `research/residual_diag.py` on K=128: removing each cell's mean error would add 0.015 (370) / 0.022 (126), the trend error 0.010; about 0.006-0.01 of each is the truth's own sampling noise.
+
+**Stores:** `climx-store-a` done 02:14 (39 min), `climx-store-b` done 02:31 (61 min). SHA-256 of all four source files equal to the Hugging Face LFS ids, so the public Kaggle mirror is the organizers' data. Land arrays 1.02 GB (hist 1961-2014) and 1.63 GB (each SSP) per variable; 27,871 land cells.
+
+**Native kernels pushed 02:32 (GPU):** `climx-emu-cv1` (hold 370 and 126, every 3rd land cell, K=128, early anomaly) and `climx-emu-b1` (SSP2-4.5 build, K=128 on land, 8 members on the unscored cells) -> `native_K128_v1.parquet`.
+
+## 12-05 01:00-01:40 IST: first submission (-0.496), driver with memory, array core, calendar quirk
 
 **Submission 1** (user: "make a submission rn"; the slot would have expired at 05:30): `subs/analog_K16_s11_l1.parquet` (B1, lite, NN-upscaled), SHA-256 a1bd134d1c46c829dc9acea593305447f99ce0eefc6dc33b88a43176929cbf76, ref 59360242, uploaded 01:02 IST. **Public -0.49641** (ledger row 2 predicted -0.30, band -0.55 to -0.05). Lite output is worthless on the LB, as measured in F5.
 

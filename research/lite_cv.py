@@ -32,23 +32,47 @@ for hold in holds:
         for j, nd in enumerate(lite.META[key]["ndays"]):
             if nd == 365 and lite.META[key]["years"][j] >= histfrom:
                 pool.append((key, j)); g.append(gg[j])
+    cheat = int(o.get("cheat", 0))                 # diagnostic: templates = the held-out run's own neighbouring years
+    if cheat:
+        gs = running(series(hold)[1], 21)[165:]
+        own = []
+        for j, nd in enumerate(lite.META[hold]["ndays"]):
+            if nd == 365:
+                own.append(len(pool)); pool.append((hold, j)); g.append(gs[j])
     g = np.array(g)
     get = lambda i: {v: lite.arrays(pool[i][0])[v][pool[i][1]] for v in VARS}
     mean, logsd = monthly_stats(get, len(pool))
     feat = (lambda x: np.stack([x, (x - 288.0) ** 2], 1)) if quad else (lambda x: x[:, None])
     P_pool = feat(g)
     resp = Response().fit(mean, logsd, P_pool)
-    g_t = drv.predict(hold)[165:] if drvmode == "fit" else running(series(hold)[1], 21)[165:]
+    g_t = drv.predict(hold)[165:] if (drvmode == "fit" and not cheat) else running(series(hold)[1], 21)[165:]
+    ne = int(o.get("gearly", 0))                   # first ne years: add the anomaly shared by the training SSPs (same 2014 state)
+    if ne:
+        common = np.mean([(series(k)[1] - drv.predict(k))[165:165 + ne] for k in train], 0)
+        g_t = g_t.copy(); g_t[:ne] += common
+        if int(o.get("gpool", 0)):                 # the training SSPs' own early years carry the same anomaly
+            for i, (key, jj) in enumerate(pool):
+                if key != "hist" and jj < ne:
+                    g[i] += common[jj]
+            P_pool = feat(g); resp = Response().fit(mean, logsd, P_pool)
+        print("   early common anomaly:", np.round(common, 2))
+    g_t = g_t[0] + (g_t - g_t[0]) * float(o.get("gscale", 1)) + float(o.get("goff", 0))      # sensitivity to driver errors
     tr = lite.truth(hold, thr)
     late = slice(56, 86)
     for K in Ks:
         k = len(pool) if K == "all" else int(K)
-        picks = nearest_picks(g, g_t, k)
-        for j, f in enumerate(same):                       # same calendar year of the training SSPs
-            sy = [i for i, (key, jj) in enumerate(pool) if key != "hist" and jj == j]
-            n = int(round(f * k))
-            picks[j, :n] = (sy * k)[:n]
-        pred = emulate(get, P_pool, feat(g_t), picks, resp, thr, batch=16, spread=spread, amp=amp)
+        sy = [[i for i, (key, jj) in enumerate(pool) if key != "hist" and jj == j] for j in range(len(same))]
+        kp = int(o.get("Kp", k))
+        pred = None
+        for kind, kk in ([("both", k)] if kp == k else [("T", k), ("P", kp)]):
+            picks = nearest_picks(g, g_t, kk, sy, same)
+            if cheat:                                # the kk nearest years in time of the held-out run itself, never the same year
+                oj = np.array([pool[i][1] for i in own])
+                picks = np.stack([np.array(own)[np.argsort(np.abs(oj - y) + 1000 * (oj == y), kind="stable")[:kk]] for y in range(86)])
+            r = emulate(get, P_pool, feat(g_t), picks, resp, thr, batch=16, spread=spread, amp=amp, kind=kind,
+                        pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))))
+            pred = r if pred is None else pred + r
+        np.save(f"cache/pred_lite_{hold}_{o.get('tag', 'x')}.npy", pred.astype(np.float32))
         tot, per = sc.score(tr, pred)
         lt, _ = sc.score(tr[late], pred[late])
         print(f"{o.get('tag', '')} hold={hold} K={k:3d}: nNSE={tot:.5f} late={lt:.5f}  "

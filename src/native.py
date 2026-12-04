@@ -63,8 +63,11 @@ class Store:
         for name, v, q in [("tx90", "tasmax", 90.0), ("tn10", "tasmin", 10.0), ("pr95", "pr", 95.0)]:
             a = self.raw("hist", v, part)[ys[0]:ys[-1] + 1]
             a = np.asarray(a if cells is None else a[:, :, cells])
-            a = a.astype(np.float32) if v == "pr" else a.astype(np.float32) / np.float32(200.0) + np.float32(170.0)
-            out[name] = torch.from_numpy(F.percentile_doy(a, q)).to(self.device)
+            if v == "pr":                      # as the official code: percentile of the kg m-2 s-1 field, then to mm/day
+                t = F.percentile_doy(a.astype(np.float32) / np.float32(86400.0), q) * 86400.0
+            else:
+                t = F.percentile_doy(a.astype(np.float32) / np.float32(200.0) + np.float32(170.0), q)
+            out[name] = torch.from_numpy(t).to(self.device)
         return out
 
     def scorer(self, cells=None, climx="/tmp/ClimX") -> Scorer:

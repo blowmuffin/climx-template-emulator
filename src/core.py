@@ -19,6 +19,7 @@ import fastidx as F
 MONTH = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 TEMPS = ["tas", "tasmax", "tasmin"]
 VARS = ["tas", "tasmax", "tasmin", "pr"]
+KG = 86400.0         # kg m-2 s-1 -> mm/day, the official code's factor
 
 
 def month_matrix() -> np.ndarray:
@@ -106,28 +107,41 @@ class Response:
         return torch.tensordot(dp, coef[1:], dims=1)
 
     def apply(self, x: dict, Pi, Py, D: int = 365, spread: bool = True, pr_clip: float = 0.7,
-              amp: float = 1.0) -> dict:
-        """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days."""
+              amp: float = 1.0, kind: str = "both", pr_units: str = "mm", asym: bool = False) -> dict:
+        """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days.
+        kind: 'both', 'T' (temperatures only) or 'P' (precipitation only)."""
         out = {}
-        for v in TEMPS:
-            d = amp * self.delta(self.mean[v], Py, Pi)
-            if spread and v in self.logsd:
-                mu_i = self.level(self.mean[v], Pi)
-                f = torch.exp(self.delta(self.logsd[v], Py, Pi))
-                y = mu_i + d + (x[v] - mu_i) * f
-            else:
-                y = x[v] + d
-            out[v] = y[:D]
-        h = torch.clamp(self.delta(self.mean["pr"], Py, Pi), -pr_clip, pr_clip)
-        out["pr"] = (x["pr"] * torch.exp(h))[:D]
+        if kind in ("both", "T"):
+            for v in TEMPS:
+                d = amp * self.delta(self.mean[v], Py, Pi)
+                if spread and v in self.logsd:
+                    mu_i = self.level(self.mean[v], Pi)
+                    if asym:                                      # the cold and the warm side of the distribution scale separately
+                        f = torch.where(x[v] < mu_i, torch.exp(self.delta(self.logsd[v + "_lo"], Py, Pi)),
+                                        torch.exp(self.delta(self.logsd[v + "_hi"], Py, Pi)))
+                    else:
+                        f = torch.exp(self.delta(self.logsd[v], Py, Pi))
+                    y = mu_i + d + (x[v] - mu_i) * f
+                else:
+                    y = x[v] + d
+                out[v] = y[:D]
+        if kind in ("both", "P"):
+            out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units)[:D]
         return out
+
+    def apply_pr(self, pr, Pi, Py, pr_clip: float = 0.7, last4: bool = False, units: str = "mm"):
+        """Precipitation of a template year moved from state Pi to Py. last4: pr holds only the last
+        four days of the year (the tail used for 5-day sums across the year boundary)."""
+        h = torch.clamp(self.delta(self.mean["pr"], Py, Pi), -pr_clip, pr_clip)
+        kg = pr * torch.exp(h[-4:] if last4 else h) / KG                    # the daily field as written to file
+        return kg if units == "kg" else kg * KG                             # mm/day exactly as the official code converts it
 
 
 def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
     """Monthly mean (pr: log mean) and log daily spread of each pool year; optionally the last four
     days of pr of each year (for 5-day sums across year boundaries). get(i) -> dict var -> (365, N) tensor."""
     mean = {v: [] for v in VARS}
-    logsd = {v: [] for v in TEMPS}
+    logsd = {k: [] for v in TEMPS for k in (v, v + "_lo", v + "_hi")}
     tails = []
     seg = [np.flatnonzero(MONTH == m) for m in range(12)]
     for i in range(n):
@@ -141,6 +155,14 @@ def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
                 mean[v].append(mm.cpu().numpy())
                 sd = torch.stack([a[s[0]:s[-1] + 1].std(0) for s in seg])
                 logsd[v].append(torch.log(sd.clamp(min=1e-2)).cpu().numpy())
+                lo, hi = [], []
+                for k, s in enumerate(seg):                       # spread of the days below / above the month's mean
+                    dev = a[s[0]:s[-1] + 1] - mm[k]
+                    neg = dev < 0
+                    lo.append(torch.sqrt((dev ** 2 * neg).sum(0) / neg.sum(0).clamp(min=1)))
+                    hi.append(torch.sqrt((dev ** 2 * ~neg).sum(0) / (~neg).sum(0).clamp(min=1)))
+                logsd[v + "_lo"].append(torch.log(torch.stack(lo).clamp(min=1e-2)).cpu().numpy())
+                logsd[v + "_hi"].append(torch.log(torch.stack(hi).clamp(min=1e-2)).cpu().numpy())
         if with_tails:
             tails.append(x["pr"][-4:].clone())
         if progress and (i + 1) % 50 == 0:
@@ -150,18 +172,38 @@ def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
 
 
 # ----------------------------------------------------------------------------- members
-def nearest_picks(g_pool, g_tgt, K, same_year=None, n_same=0):
-    """(n_years, K) pool indices: the K nearest templates in warming level for each target year."""
+def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=()):
+    """(n_years, K) pool indices: the K nearest templates in warming level for each target year.
+    same[j]: pool indices of calendar year j (0 = first target year) in the training SSPs; a share
+    same_frac[j] of the members of target year j uses them (all runs branch from the same 2014 state,
+    so the first years share weather; one fixed share per year, forum 757634)."""
     order = np.argsort(np.abs(np.asarray(g_pool)[None, :] - np.asarray(g_tgt)[:, None]), axis=1, kind="stable")
-    return order[:, :K].copy()
+    picks = order[:, :K].copy()
+    for j, f in enumerate(same_frac):
+        n = int(round(f * K))
+        if n and same and same[j]:
+            rest = [i for i in order[j] if i not in set(same[j])][: K - n]
+            picks[j] = np.array((list(same[j]) * K)[:n] + rest)
+    return picks
+
+
+def _indices(X, th, tail, kind):
+    """(15, B*N) with the columns of the requested kind filled (others zero)."""
+    ref = X["pr"] if kind == "P" else X["tasmax"]
+    out = torch.zeros((15, ref.shape[1]), dtype=torch.float32, device=ref.device)
+    if kind in ("both", "T"):
+        out[:9] = F.indices_temp(X["tasmax"], X["tasmin"], X["tas"], th)
+    if kind in ("both", "P"):
+        out[9:] = F.indices_pr(X["pr"], th, tail)
+    return out
 
 
 def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
-            device: str = "cpu", progress=None, **opts) -> np.ndarray:
-    """Mean indices (n_years, 15, N) over the members given by picks (n_years, R)."""
+            progress=None, kind: str = "both", pr_clip: float = 0.7, **opts) -> np.ndarray:
+    """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
-    acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=device)
+    acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=thr["tx90"].device)
     for b0 in range(0, R, batch):
         rs = list(range(b0, min(b0 + batch, R)))
         B = len(rs)
@@ -169,26 +211,15 @@ def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int
         tail = None
         for yi in range(Y):
             D = last_days if yi == Y - 1 else 365
-            parts = [resp.apply(get(int(picks[yi, r])), P_pool[int(picks[yi, r])], P_tgt[yi], D, **opts) for r in rs]
-            x = {v: torch.cat([p[v] for p in parts], 1) for v in VARS}
-            idx = F.indices_year(x["tasmax"], x["tasmin"], x["tas"], x["pr"], th, tail)
-            acc[yi] += idx.view(15, B, N).sum(1).to(torch.float64)
-            tail = x["pr"][-4:]
+            parts = [resp.apply(get(int(picks[yi, r])), P_pool[int(picks[yi, r])], P_tgt[yi], D, kind=kind,
+                                pr_clip=pr_clip, **opts) for r in rs]
+            X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
+            acc[yi] += _indices(X, th, tail, kind).view(15, B, N).sum(1).to(torch.float64)
+            if kind != "T":
+                tail = X["pr"][-4:]
         if progress:
             progress(b0 + B, R)
     return (acc / R).cpu().numpy()
-
-
-def truth_indices(get_year, n_years: int, ndays, thr: dict) -> np.ndarray:
-    """Indices of a real run: get_year(j) -> dict var -> (365, N); ndays[j] true day count."""
-    out, tail = [], None
-    for j in range(n_years):
-        x = get_year(j)
-        D = int(ndays[j])
-        idx = F.indices_year(x["tasmax"][:D], x["tasmin"][:D], x["tas"][:D], x["pr"][:D], thr, tail)
-        out.append(idx.cpu().numpy())
-        tail = x["pr"][:D][-4:]
-    return np.stack(out)
 
 
 def pool_tails(get, n: int) -> torch.Tensor:
@@ -197,7 +228,7 @@ def pool_tails(get, n: int) -> torch.Tensor:
 
 
 def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
-               progress=None, pr_clip: float = 0.7, **opts) -> np.ndarray:
+               progress=None, kind: str = "both", pr_clip: float = 0.7, **opts) -> np.ndarray:
     """Same result as `emulate`, computed template by template: each template year is loaded once and
     mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
     precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`."""
@@ -215,21 +246,31 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
             D = last_days if name == "last" else 365
             for b0 in range(0, len(yy), batch):
                 yb, rb = yy[b0:b0 + batch], rr[b0:b0 + batch]
-                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, pr_clip=pr_clip, **opts) for y in yb]
-                X = {v: torch.cat([p[v] for p in parts], 1) for v in VARS}
+                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind=kind, pr_clip=pr_clip, **opts) for y in yb]
+                X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
                 tail = None
-                if name != "first":
-                    tl = []
-                    for y, r in zip(yb, rb):
-                        j = int(picks[y - 1, r])
-                        h = torch.clamp(resp.delta(resp.mean["pr"], P_tgt[int(y) - 1], P_pool[j]), -pr_clip, pr_clip)[-4:]
-                        tl.append(tails[j] * torch.exp(h))
-                    tail = torch.cat(tl, 1)
+                if name != "first" and kind != "T":
+                    tail = torch.cat([resp.apply_pr(tails[int(picks[y - 1, r])], P_pool[int(picks[y - 1, r])],
+                                                    P_tgt[int(y) - 1], pr_clip, last4=True) for y, r in zip(yb, rb)], 1)
                 B = len(yb)
                 th = {k: v.repeat(1, B) for k, v in thr.items()}
-                idx = F.indices_year(X["tasmax"], X["tasmin"], X["tas"], X["pr"], th, tail).view(15, B, N)
+                idx = _indices(X, th, tail, kind).view(15, B, N)
                 for b, y in enumerate(yb):
                     acc[int(y)] += idx[:, b].to(torch.float64)
         if progress:
             progress(n_done + 1, len(used))
     return (acc / R).cpu().numpy()
+
+
+def truth_indices(get_year, n_years: int, ndays, thr: dict) -> np.ndarray:
+    """Indices of a real run: get_year(j) -> dict var -> (365, N); ndays[j] true day count."""
+    out, tail = [], None
+    for j in range(n_years):
+        x = get_year(j)
+        D = int(ndays[j])
+        pr = (x["pr"][:D] / KG) * KG                       # as the official code sees a kg m-2 s-1 file
+        idx = F.indices_year(x["tasmax"][:D], x["tasmin"][:D], x["tas"][:D], pr, thr, tail)
+        out.append(idx.cpu().numpy())
+        tail = pr[-4:]
+    return np.stack(out)
+

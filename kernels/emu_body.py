@@ -26,8 +26,7 @@ store = Store(roots, dev)
 P.log("store keys", {k: (v["years"][0], v["years"][-1], v["dir"]) for k, v in store.keys.items()}, "land", store.n_land, "ocean", store.n_ocean)
 res = {}
 for hold in CFG.get("holds", []):
-    tot, per, truth, pred = P.loso(store, hold, CFG)
-    res[hold] = dict(total=tot, per=[float(x) for x in per])
+    res[hold], truth, pred = P.loso(store, hold, CFG)
     np.save(f"{OUT}/loso_{hold}_pred.npy", pred.astype(np.float32)); np.save(f"{OUT}/loso_{hold}_truth.npy", truth.astype(np.float32))
 json.dump(dict(cfg=CFG, loso=res), open(f"{OUT}/result.json", "w"))
 if CFG.get("test"):

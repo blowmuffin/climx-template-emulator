@@ -57,25 +57,36 @@ def growing_season(tas: torch.Tensor, window: int = 6) -> torch.Tensor:
     return torch.where(has_beg, length, torch.zeros_like(length))
 
 
-def indices_year(tx, tn, tm, pr, thr, pr_tail=None):
-    """All 15 indices of one year. thr: dict tx90, tn10, pr95 -> (365, N). pr_tail: last 4 days of the
-    previous year's pr (4, N) for the 5-day sums that cross the year boundary (None for the first year).
-    Returns (15, N) float32 in COLS order."""
+def indices_temp(tx, tn, tm, thr):
+    """The nine temperature indices of one year, (9, N) float32 in COLS[:9] order."""
     D = tx.shape[0]
     f = torch.float32
-    out = [tx.max(0).values, tn.min(0).values,
-           (tx > K25).sum(0).to(f), (tn > K20).sum(0).to(f), (tn < K0).sum(0).to(f), (tx < K0).sum(0).to(f),
-           spell_days(tx > thr["tx90"][:D], 6).to(f), spell_days(tn < thr["tn10"][:D], 6).to(f),
-           growing_season(tm).to(f)]
+    return torch.stack([tx.max(0).values, tn.min(0).values,
+                        (tx > K25).sum(0).to(f), (tn > K20).sum(0).to(f), (tn < K0).sum(0).to(f), (tx < K0).sum(0).to(f),
+                        spell_days(tx > thr["tx90"][:D], 6).to(f), spell_days(tn < thr["tn10"][:D], 6).to(f),
+                        growing_season(tm).to(f)], 0)
+
+
+def indices_pr(pr, thr, pr_tail=None):
+    """The six precipitation indices of one year, (6, N) float32 in COLS[9:] order. pr_tail: the last
+    4 days of the previous year's pr (4, N) for the 5-day sums across the year boundary (None: first year)."""
+    D = pr.shape[0]
+    f = torch.float32
     p = pr if pr_tail is None else torch.cat([pr_tail, pr], 0)
     s5 = p[4:] + p[3:-1] + p[2:-2] + p[1:-3] + p[:-4]
     wet = pr >= 1.0
     cnt = wet.sum(0)
     wsum = torch.where(wet, pr, torch.zeros_like(pr)).sum(0)
-    out += [s5.max(0).values, run_back(~wet).max(0).values.to(f), run_back(wet).max(0).values.to(f),
-            torch.where(pr > thr["pr95"][:D], pr, torch.zeros_like(pr)).sum(0),
-            (pr >= 10.0).sum(0).to(f), torch.where(cnt > 0, wsum / cnt.clamp(min=1), torch.zeros_like(wsum))]
-    return torch.stack(out, 0)
+    # xclim: CDD counts pr < 1, CWD counts pr > 1 (strict), SDII and R10mm use >=
+    return torch.stack([s5.max(0).values, run_back(pr < 1.0).max(0).values.to(f), run_back(pr > 1.0).max(0).values.to(f),
+                        torch.where(pr > thr["pr95"][:D], pr, torch.zeros_like(pr)).sum(0),
+                        (pr >= 10.0).sum(0).to(f),
+                        torch.where(cnt > 0, wsum / cnt.clamp(min=1), torch.zeros_like(wsum))], 0)
+
+
+def indices_year(tx, tn, tm, pr, thr, pr_tail=None):
+    """All 15 indices of one year, (15, N) float32 in COLS order. thr: dict tx90, tn10, pr95 -> (365, N)."""
+    return torch.cat([indices_temp(tx, tn, tm, thr), indices_pr(pr, thr, pr_tail)], 0)
 
 
 def percentile_doy(x: np.ndarray, per: float, window: int = 5) -> np.ndarray:

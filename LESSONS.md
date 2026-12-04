@@ -14,11 +14,18 @@
 - F9 (12-05): all SSPs branch from the same 2014 state: annual GMST 2015 is 287.8-287.9 K in all three training SSPs against ~287.6 in 2016-19. The first year(s) of SSP2-4.5 share this weather; same-year templates for the early years are allowed (F7).
 - F10 (12-05): hist 2014 also has 364 days. Template years with 364 days are left out of the pool.
 
+- F11 (12-05): xclim's CWD counts days with pr **> 1 mm** (strict), CDD pr < 1, R10mm and SDII >=. Found only by comparing with the official code on data with exact ties (the float16 store); the lite truth has no ties, so the first check passed with the wrong operator. `src/fastidx.py` fixed; full-res check `climx-verify`: 0 differences on 15 indices, 150 cells x 86 years, truth and two emulated members. Thresholds for pr are computed as the official code does (percentile of the kg m-2 s-1 field, then x 86400) and pr is passed through the same kg -> mm/day conversion.
+- F12 (12-05, native hold-outs `cache/cv1`, `research/native_cells.py`): at full resolution the "calendar" cells (truth varies only by the 364-day 2100) carry 54% of the GSL weight, 10% of TR, 2-3% of SU/FD/ID, and score 0.96-0.99 (GSL) but only 0.69-0.89 on the others: a member with one spurious sub-threshold day costs there. FD and ID are invalid (constant truth) on more than half of the land weight. The six precipitation indices are slightly negative natively (-0.006 to -0.017 each), where lite had 0 to +0.04.
+- F13 (12-05): native vs lite for the same emulator (K=128): hold 370 0.174 vs 0.240; hold 126 0.039 vs 0.061. Lite ranks ideas; the native level is ~0.7 of lite.
+
 ## Things that did not work
 - B1's forcing -> GMST ridge (no inertia): fine on held-out SSP3-7.0 (0.18 K), fails on SSP1-2.6 (0.71 K, nNSE -0.20), and puts SSP2-4.5 in 2015 0.25 K below every training scenario. The global warming level must come from a model with memory (or be anchored to the shared 2015 state).
 
 - Kaggle kernel v1 of the store died on `xr.open_dataset(decode_times=True)`: the Kaggle image has no cftime. Should have checked the image's packages or avoided the dependency; the calendar is now decoded by hand with h5py.
 - Reopening lite netCDF files many times in one process crashes HDF5 on this laptop (access violation). Experiments read cached arrays (`cache/annual.npz`, `cache/lite_*.npy`).
+
+- A local aerosol predictor, a quadratic warming-level term and separate fast/slow warming components in the monthly-mean response: no gain on held-out decadal means (lite, `research/response_cv.py`).
+- Same-year SSP templates for more than 2015-16 (lite): the two or three same-year templates add more noise than the shared state removes. The shared early anomaly as a warming-level offset does the job better.
 
 ## Mistakes and their guards
 - M1 (12-04): ledger row 1 predicted +0.08 for a lite NN-upscaled file without first asking what NN upscaling does to the score. It would likely have scored negative and burned a slot. Guard: before any new kind of file, measure the effect of each step that the local CV does not cover (here: resolution) on a proxy.

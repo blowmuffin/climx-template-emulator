@@ -1,7 +1,8 @@
 """Global warming-level driver with memory (replaces B1's inertia-free ridge).
 
 Effective forcing from the provided forcings (relative to 1850):
-  f(t) = F_co2*(1 + c2*ln(CO2/CO2_1850)) + F_ch4 + F_n2o + F_cfc11eq + F_cfc12
+  f(t) = F_ghg*(1 + c2*F_ghg),  F_ghg = F_co2 + F_ch4 + F_n2o + F_cfc11eq + F_cfc12      (form 'ghg', chosen 12-05:
+         best leave-one-scenario-out error of the forms in research/driver_forms.py; 'co2' puts c2 on CO2 only)
          + s_so2 * [ln(1 + E/s0) - ln(1 + 1/s0)]            E = global-mean SO2 emission / its 1850 value
   GHG terms use the standard simplified expressions (5.35 ln C; 0.036 sqrt M; 0.12 sqrt N;
   0.26 / 0.32 W m-2 ppb-1 for CFC-11eq / CFC-12); c2 lets the response per unit CO2 forcing grow
@@ -71,13 +72,17 @@ def box(F: np.ndarray, tau: float) -> np.ndarray:
 
 
 class Driver:
-    def __init__(self, taus=TAUS, quad=True, w_hist=1.0):
-        self.taus, self.quad, self.w_hist = tuple(taus), quad, w_hist
+    def __init__(self, taus=TAUS, quad=True, w_hist=1.0, form="ghg"):
+        self.taus, self.quad, self.w_hist, self.form = tuple(taus), quad, w_hist, form
 
     def design(self, F, z):
         C = components(F)
         c2 = z[2] if self.quad else 0.0
-        g = C[:, 0] * (1 + c2 * C[:, 0] / 5.35) + C[:, 1:5].sum(1)
+        ghg = C[:, :5].sum(1)
+        if self.form == "ghg":                    # response per unit greenhouse forcing grows with its level
+            g = ghg * (1 + c2 * ghg)
+        else:                                     # "co2": the growth sits on the CO2 term only
+            g = C[:, 0] * (1 + c2 * C[:, 0] / 5.35) + C[:, 1:5].sum(1)
         s0 = np.exp(z[1])
         f = g + z[0] * (np.log1p(C[:, 5] / s0) - np.log1p(1.0 / s0))
         return np.stack([np.ones(len(f))] + [box(f, t) for t in self.taus], 1)
@@ -114,6 +119,20 @@ class Driver:
     def predict(self, key):
         """Forced annual GMST 1850-2100 (251 values) for the continuous run hist -> key."""
         return self.design(series(key)[0], self.z) @ self.coef
+
+    def early_anomaly(self, n=5):
+        """Mean of (annual GMST - fit) over the training SSPs in 2015..2015+n-1. All SSP runs branch from
+        the same 2014 state, so this part of the internal variability is common to them (2015: about
+        +0.4 K) and belongs to the first years of any SSP run, the test scenario included."""
+        return np.mean([(series(k)[1] - self.predict(k))[165:165 + n] for k in self.keys], 0)
+
+    def level(self, key, early=5):
+        """Warming level 1850-2100 used by the emulator for run hist -> key: the forced fit plus the
+        shared early anomaly in the first `early` SSP years."""
+        g = self.predict(key).copy()
+        if early:
+            g[165:165 + early] += self.early_anomaly(early)
+        return g
 
     def fast_slow(self, key, split=10.0):
         """(251, 2): the warming carried by the fast boxes (tau < split years) and by the slow ones."""

@@ -29,14 +29,14 @@ def store(part):
         meta(f"climx-store-{part.lower()}", f"climx-store-{part.lower()}", f"climx_store_{part.lower()}.py", [MIRROR]), indent=1))
 
 
-def emu(slug, cfg, gpu=True):
+def emu(slug, cfg, gpu=True, body="emu_body.py", extra=()):
     """Emulator kernel: embeds src/*.py and cache/annual.npz, reads the two store kernels' outputs."""
     import base64
     root = HERE.parent
     emb = {n: base64.b64encode((root / "src" / n).read_bytes()).decode() for n in
-           ("fastidx.py", "core.py", "driver.py", "native.py", "pipeline.py")}
+           ("fastidx.py", "core.py", "driver.py", "native.py", "pipeline.py") + tuple(extra)}
     emb["annual.npz"] = base64.b64encode((root / "cache" / "annual.npz").read_bytes()).decode()
-    body = (HERE / "emu_body.py").read_text(encoding="utf-8")
+    body = (HERE / body).read_text(encoding="utf-8")
     d = HERE / slug.replace("-", "_")
     d.mkdir(exist_ok=True)
     code = slug.replace("-", "_") + ".py"
