@@ -2,7 +2,27 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-05 02:33-03:55 IST: first native hold-outs, candidate v1, official-code check, native variants
+### 12-05 03:55-05:30 IST: smoothing and shrinkage natively, candidate v2, full-land hold-out
+
+**Native variants with template levels (tlevel 5), hold 370, stride 3** (`climx-emu-cv3a` (deleted to free a GPU slot after 2 results), `climx-emu-cv3b`; base 0.17482, i.e. +0.0007 from the template levels):
+| variant | 370 | note |
+|---|---|---|
+| shift x0.9 | **0.17661** | SU .307, FD .211 |
+| shift x0.8 | 0.17555 | |
+| smooth log-spread slopes (5x5 land cells + 1-2-1 over months) | 0.17504 | SU .308 (+.009), FD .199 (-.005), ID .198 (-.003) |
+| smooth spread and mean slopes, 3x3 | 0.17424 | FD .193, ID .195 |
+| smooth spread and mean slopes, 9x9 | 0.17305 | FD .190, ID .192 |
+Reading: plain spatial smoothing trades SU for FD/ID (local structure of the cold-season response is real). The x0.9 shrink wins; its hold-126 value from cv2b (+0.0003). A significance-aware smoothing (`smooth.kappa`: keep the cell's slope where it differs from its neighbourhood by more than its standard error) is coded and queued (`climx-emu-cv5`).
+
+**Lite, how many early years carry the shared anomaly** (tlevel 5, K=64): 0 years 0.23854 / 0.05474; 1: 0.23978 / 0.05743; **2: 0.24004 / 0.05856**; 3: 0.23965 / 0.05839; 5: 0.24002 / 0.05798. In v1 the emulated land TXx of 2016-19 was 0.2 K above both neighbouring truths. Adopted: 2 years.
+Lite with the v2 settings, K=128: 0.23965 / 0.06200 (precipitation unchanged from the template costs R95p on lite at K=128: 0.021 vs 0.036; natively R95p is 0.000 either way and the other precipitation indices are slightly better without scaling).
+
+**Candidate v2** (`climx-emu-b2`, 25 min): `subs/native_K128_v2.parquet`, SHA-256 864aebe6310ac23e20dc1e28509c51a42eeed2df4dd34c8f10cb3fb7e8397d76, 190 MB float32. Settings: K=128, tlevel 5, early 2, spread on, shift x0.9, precipitation unchanged, K_ocean 8, CWD operator fixed. Checks: format; land part = `cache/b2/test_land.npy`; grid order agrees with the lite-based file (cell correlation 0.96, south pole row cold); differences from v1 small and as intended (2017-19 cooler, late warming 3% smaller); 8,366 land cells with GSL 365 -> 364.
+**Full-land hold-out for the v2 settings** (`climx-emu-cv4`, 27,871 cells): hold 370 **0.17612**; same pool with shift x1.0 and precipitation scaling: 0.17403. Hold 126: running.
+
+**Mistake:** `climx-annual` v1 read the lite files (LESSONS M3); v2 with a grid assertion is running. Purpose: exact native global means for the driver.
+
+## 12-05 02:33-03:55 IST: first native hold-outs, candidate v1, official-code check, native variants
 
 **Native hold-outs** (`climx-emu-cv1`, GPU, every 3rd land cell = 9,291 cells, K=128, early anomaly, outputs `cache/cv1`): **SSP3-7.0 0.17413, SSP1-2.6 0.03867** (16 min for both). Public recipe (arsen123, 160 members, all cells): 0.1803 / 0.0360 -> LB 0.10015.
 Per index, 370 / 126: TXx .310/.005, TNn .204/-.019, SU .295/.027, TR .381/.075, FD .203/.019, ID .200/.023, WSDI .459/.012, CSDI .000/-.013, GSL .597/.536, Rx5day -.009/-.012, CDD -.006/-.015, CWD -.008/-.013, R95p .000/-.016, R10mm -.006/-.017, SDII -.007/-.013.

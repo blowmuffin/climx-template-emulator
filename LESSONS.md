@@ -32,5 +32,7 @@
 
 - M2 (12-05): `src/emu.py` padded 2100 to 365 days, like B1. That threw away the saturated-cell score of F8 (lite hold-370 0.167 instead of 0.232). Guard: the emulated calendar must equal the truth's calendar day for day; check the per-year day counts of every build against the training files.
 
+- M3 (12-05): the `climx-annual` kernel v1 searched `/kaggle/input/**/*<stem>.nc` and found the competition's lite files before the full-resolution mirror, so it "confirmed" the lite series against themselves in 86 s. Caught because the run was far too fast and the numbers were identical to 4 decimals. Guard: every kernel that reads the organizers' files prints the path and asserts the grid size (192 x 288); a check that agrees perfectly and instantly is suspect.
+
 ## Questions the leaderboard will answer
 - How far below the lite CV a lite-grid, NN-upscaled emulator lands on full-res truth (ledger row 1), i.e. how much full resolution is worth.

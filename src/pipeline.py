@@ -52,6 +52,9 @@ def run(ctx, store, drv, target_key, thr, cfg):
     sm = dict(cfg["smooth"], grid=ctx["grid"]) if cfg.get("smooth") and part == "land" else None
     resp = Response().fit(ctx["mean"], ctx["logsd"], P, smooth=sm, cells=ctx["cells"]).to(store.device)
     g_t = drv.level(target_key, ctx["early"])[165:]
+    if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
+        f0 = drv.predict(target_key)[165]
+        g_t = f0 + (g_t - f0) * cfg.get("g_scale", 1.0) + cfg.get("g_off", 0.0)
     same = [[i for i, (k, j, y) in enumerate(pool) if k != "hist" and y == 2015 + n] for n in range(len(cfg.get("same_frac", ())))]
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
               asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7))

@@ -121,6 +121,7 @@ class Response:
         Aw = A * w[:, None]
         G = Aw.T @ A + ridge * np.diag([0.0] + [1.0] * P.shape[1])
         self.S = np.linalg.solve(G, Aw.T)                                   # (p+1, n)
+        self.A, self.Ginv_diag = A, np.diag(np.linalg.inv(G))
         self.M = month_matrix()
         self.mean = {v: self._solve(a, "mean") for v, a in mean.items()}    # (p+1, 365, N) float32
         self.logsd = {v: self._solve(a, "logsd") for v, a in logsd.items()}
@@ -128,10 +129,22 @@ class Response:
 
     def _solve(self, y, what):
         n, m, N = y.shape
-        c = (self.S @ y.reshape(n, -1).astype(np.float64)).reshape(-1, m, N)   # (p+1, 12, N)
+        yf = y.reshape(n, -1).astype(np.float64)
+        cf = self.S @ yf
+        c = cf.reshape(-1, m, N)                                               # (p+1, 12, N)
         sm = self._smooth
         if sm and what in sm.get("what", ("logsd",)):
-            c[1:] = smooth_params(c[1:], sm.get("grid"), sm.get("box", 0), sm.get("season", False))
+            cs = smooth_params(c[1:], sm.get("grid"), sm.get("box", 0), sm.get("season", False))
+            kappa = sm.get("kappa")
+            if kappa is None:                                                  # plain smoothing
+                c[1:] = cs
+            else:                                                              # keep the cell's own slope where it differs
+                res = yf - self.A @ cf                                         # from its neighbourhood by more than its noise
+                s2 = (res ** 2).sum(0) / max(n - self.A.shape[1], 1)           # residual variance per (month, cell)
+                se2 = (self.Ginv_diag[1:, None] * s2[None]).reshape(-1, m, N)  # squared standard error of each slope
+                d = c[1:] - cs
+                lam = d ** 2 / (d ** 2 + kappa * se2 + 1e-30)
+                c[1:] = cs + lam * d
         if self._cells is not None:
             c = c[:, :, self._cells]
         return torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32))
