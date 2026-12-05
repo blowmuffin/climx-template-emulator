@@ -29,11 +29,24 @@ class Store:
         full[self.land_index] = False
         self.ocean_index = np.flatnonzero(full)
 
-    def raw(self, key, v, part):
+    def _info(self, key, v, part):
+        """(path, data offset, shape, dtype) of a store array. Years are read with plain file reads:
+        memory-mapped stores made the resident memory of a GPU session grow to its limit (stalls on 12-05)."""
         k = (key, v, part)
         if k not in self._mm:
-            self._mm[k] = np.load(os.path.join(self.keys[key]["dir"], f"{key}_{v}_{part}.npy"), mmap_mode="r")
+            path = os.path.join(self.keys[key]["dir"], f"{key}_{v}_{part}.npy")
+            m = np.load(path, mmap_mode="r")
+            self._mm[k] = (path, int(m.offset), tuple(m.shape), m.dtype)
+            del m
         return self._mm[k]
+
+    def raw(self, key, v, part, j0, j1=None):
+        """Years j0..j1-1 of a store array as an in-memory array (j1 - j0, 365, N); one year (365, N) if j1 is None."""
+        path, off, shape, dt = self._info(key, v, part)
+        n = 1 if j1 is None else j1 - j0
+        per = shape[1] * shape[2]
+        a = np.fromfile(path, dtype=dt, count=n * per, offset=off + j0 * per * dt.itemsize).reshape(n, shape[1], shape[2])
+        return a[0] if j1 is None else a
 
     def decode(self, a: np.ndarray, v: str) -> torch.Tensor:
         if v == "pr":
@@ -45,7 +58,7 @@ class Store:
         """Daily fields of year index j of a key: var -> (365, N) float32 on the device (K, mm/day)."""
         out = {}
         for v in VARS:
-            a = self.raw(key, v, part)[j]
+            a = self.raw(key, v, part, j)
             out[v] = self.decode(a if cells is None else a[:, cells], v)
         return out
 
@@ -61,8 +74,8 @@ class Store:
         ys = [j for j, y, _ in self.years("hist", part) if 1961 <= y <= 1990]
         out = {}
         for name, v, q in [("tx90", "tasmax", 90.0), ("tn10", "tasmin", 10.0), ("pr95", "pr", 95.0)]:
-            a = self.raw("hist", v, part)[ys[0]:ys[-1] + 1]
-            a = np.asarray(a if cells is None else a[:, :, cells])
+            a = self.raw("hist", v, part, ys[0], ys[-1] + 1)
+            a = a if cells is None else a[:, :, cells]
             if v == "pr":                      # as the official code: percentile of the kg m-2 s-1 field, then to mm/day
                 t = F.percentile_doy(a.astype(np.float32) / np.float32(86400.0), q) * 86400.0
             else:

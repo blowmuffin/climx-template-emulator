@@ -46,7 +46,7 @@ for hold in holds:
     if tl:
         k0 = 0
         for key in (["hist"] if use_hist else []) + train:
-            gg = drv.template_level(train[0] if key == "hist" else key, int(o.get("gearly", 0)), tl)
+            gg = drv.template_level(train[0] if key == "hist" else key, int(o.get("gearly", 0)), tl, float(o.get("tlw", 1)))
             gg = gg[:165] if key == "hist" else gg[165:]
             for j, nd in enumerate(lite.META[key]["ndays"]):
                 if nd == 365 and lite.META[key]["years"][j] >= histfrom:

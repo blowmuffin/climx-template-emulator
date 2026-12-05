@@ -136,14 +136,14 @@ class Driver:
             g[165:165 + early] += self.early_anomaly(early)
         return g
 
-    def template_level(self, key, early=5, window=5):
+    def template_level(self, key, early=5, window=5, weight=1.0):
         """Warming level of the years of a TRAINING run hist -> key, used when they serve as templates:
         the forced fit, the shared early anomaly, and a `window`-year running mean of what remains of
         the run's own residual (its slow internal variability and, in the historical years, the volcanic
         episodes that the forcing file does not contain). window <= 1: no residual term."""
         g = self.level(key, early)
         if window and window > 1:
-            g = g + running(series(key)[1] - g, window)
+            g = g + weight * running(series(key)[1] - g, window)
         return g
 
     def fast_slow(self, key, split=10.0):
