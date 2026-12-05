@@ -38,7 +38,7 @@ def official(ds: xr.Dataset, hist: xr.Dataset) -> np.ndarray:
     return np.stack([idx[c].values[:, :, 0] for c in COLS], 1)             # (years, 15, n)
 
 
-def run(store, n_cells=150, members=(0, 100), K=128, truth_key="ssp370", early=5):
+def run(store, n_cells=150, members=(0, 100), K=128, truth_key="ssp370", early=2, tlevel=5, amp=0.9, pr_clip=0.0):
     cells = np.linspace(0, store.n_land - 1, n_cells).astype(int)
     thr = store.thresholds("land", cells)
     hy = [j for j, y, _ in store.years("hist") if 1961 <= y <= 1990]
@@ -51,7 +51,7 @@ def run(store, n_cells=150, members=(0, 100), K=128, truth_key="ssp370", early=5
     report("truth " + truth_key, fast, official(as_dataset(f, 2015), hist))
     # (b) emulated members of SSP2-4.5
     drv = Driver().fit(SSPS)
-    pool, g = P.make_pool(store, ["hist"] + SSPS, "land", drv, SSPS, early, 5)
+    pool, g = P.make_pool(store, ["hist"] + SSPS, "land", drv, SSPS, early, tlevel)
     get = lambda i: store.get(pool[i][0], pool[i][1], "land", cells)
     mean, logsd = monthly_stats(get, len(pool))
     resp = Response().fit(mean, logsd, g[:, None]).to(store.device)
@@ -60,9 +60,9 @@ def run(store, n_cells=150, members=(0, 100), K=128, truth_key="ssp370", early=5
     for r in members:
         r = min(r, picks.shape[1] - 1)
         pk = picks[:, [r]]
-        fast = emulate(get, g[:, None], g_t[:, None], pk, resp, thr, batch=1)
+        fast = emulate(get, g[:, None], g_t[:, None], pk, resp, thr, batch=1, amp=amp, pr_clip=pr_clip)
         parts = [resp.apply(get(int(pk[y, 0])), g[int(pk[y, 0])][None], g_t[y][None], 364 if y == 85 else 365,
-                            pr_units="kg") for y in range(86)]
+                            pr_units="kg", amp=amp, pr_clip=pr_clip) for y in range(86)]
         f = {v: torch.cat([p[v] for p in parts], 0).cpu().numpy() for v in VARS}
         report(f"ssp245 member {r}", fast, official(as_dataset(f, 2015, pr_is_kg=True), hist))
 

@@ -129,8 +129,10 @@ class Response:
 
     def _solve(self, y, what):
         n, m, N = y.shape
-        yf = y.reshape(n, -1).astype(np.float64)
-        cf = self.S @ yf
+        y2 = y.reshape(n, -1)
+        cf = np.empty((self.S.shape[0], y2.shape[1]))
+        for c0 in range(0, y2.shape[1], 40000):                                # in blocks of cells: no full float64 copy
+            cf[:, c0:c0 + 40000] = self.S @ y2[:, c0:c0 + 40000].astype(np.float64)
         c = cf.reshape(-1, m, N)                                               # (p+1, 12, N)
         sm = self._smooth
         if sm and what in sm.get("what", ("logsd",)):
@@ -139,8 +141,10 @@ class Response:
             if kappa is None:                                                  # plain smoothing
                 c[1:] = cs
             else:                                                              # keep the cell's own slope where it differs
-                res = yf - self.A @ cf                                         # from its neighbourhood by more than its noise
-                s2 = (res ** 2).sum(0) / max(n - self.A.shape[1], 1)           # residual variance per (month, cell)
+                s2 = np.empty(y2.shape[1])                                      # from its neighbourhood by more than its noise
+                for c0 in range(0, y2.shape[1], 40000):
+                    r = y2[:, c0:c0 + 40000].astype(np.float64) - self.A @ cf[:, c0:c0 + 40000]
+                    s2[c0:c0 + 40000] = (r ** 2).sum(0) / max(n - self.A.shape[1], 1)   # residual variance per (month, cell)
                 se2 = (self.Ginv_diag[1:, None] * s2[None]).reshape(-1, m, N)  # squared standard error of each slope
                 d = c[1:] - cs
                 lam = d ** 2 / (d ** 2 + kappa * se2 + 1e-30)
@@ -196,37 +200,39 @@ class Response:
 
 
 def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
-    """Monthly mean (pr: log mean) and log daily spread of each pool year; optionally the last four
-    days of pr of each year (for 5-day sums across year boundaries). get(i) -> dict var -> (365, N) tensor."""
-    mean = {v: [] for v in VARS}
-    logsd = {k: [] for v in TEMPS for k in (v, v + "_lo", v + "_hi")}
-    tails = []
+    """Monthly mean (pr: log mean) and log daily spread (all days, days below the mean, days above) of
+    each pool year; optionally the last four days of pr of each year (for 5-day sums across year
+    boundaries). get(i) -> dict var -> (365, N) tensor. Arrays are preallocated (float32)."""
     seg = [np.flatnonzero(MONTH == m) for m in range(12)]
+    mean, logsd, tails = {}, {}, []
     for i in range(n):
         x = get(i)
+        if i == 0:
+            N = x["tas"].shape[1]
+            mean = {v: np.empty((n, 12, N), np.float32) for v in VARS}
+            logsd = {k: np.empty((n, 12, N), np.float32) for v in TEMPS for k in (v, v + "_lo", v + "_hi")}
         for v in VARS:
             a = x[v]
             mm = torch.stack([a[s[0]:s[-1] + 1].mean(0) for s in seg])            # (12, N)
             if v == "pr":
-                mean[v].append(torch.log(mm.clamp(min=1e-3)).cpu().numpy())
-            else:
-                mean[v].append(mm.cpu().numpy())
-                sd = torch.stack([a[s[0]:s[-1] + 1].std(0) for s in seg])
-                logsd[v].append(torch.log(sd.clamp(min=1e-2)).cpu().numpy())
-                lo, hi = [], []
-                for k, s in enumerate(seg):                       # spread of the days below / above the month's mean
-                    dev = a[s[0]:s[-1] + 1] - mm[k]
-                    neg = dev < 0
-                    lo.append(torch.sqrt((dev ** 2 * neg).sum(0) / neg.sum(0).clamp(min=1)))
-                    hi.append(torch.sqrt((dev ** 2 * ~neg).sum(0) / (~neg).sum(0).clamp(min=1)))
-                logsd[v + "_lo"].append(torch.log(torch.stack(lo).clamp(min=1e-2)).cpu().numpy())
-                logsd[v + "_hi"].append(torch.log(torch.stack(hi).clamp(min=1e-2)).cpu().numpy())
+                mean[v][i] = torch.log(mm.clamp(min=1e-3)).cpu().numpy()
+                continue
+            mean[v][i] = mm.cpu().numpy()
+            sd, lo, hi = [], [], []
+            for k, s in enumerate(seg):
+                d = a[s[0]:s[-1] + 1]
+                sd.append(d.std(0))
+                dev = d - mm[k]
+                neg = dev < 0
+                lo.append(torch.sqrt((dev ** 2 * neg).sum(0) / neg.sum(0).clamp(min=1)))
+                hi.append(torch.sqrt((dev ** 2 * ~neg).sum(0) / (~neg).sum(0).clamp(min=1)))
+            for key, val in ((v, sd), (v + "_lo", lo), (v + "_hi", hi)):
+                logsd[key][i] = torch.log(torch.stack(val).clamp(min=1e-2)).cpu().numpy()
         if with_tails:
             tails.append(x["pr"][-4:].clone())
         if progress and (i + 1) % 50 == 0:
             progress(i + 1, n)
-    out = ({v: np.stack(a) for v, a in mean.items()}, {v: np.stack(a) for v, a in logsd.items()})
-    return out + (torch.stack(tails),) if with_tails else out
+    return (mean, logsd, torch.stack(tails)) if with_tails else (mean, logsd)
 
 
 # ----------------------------------------------------------------------------- members

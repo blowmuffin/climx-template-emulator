@@ -34,5 +34,8 @@
 
 - M3 (12-05): the `climx-annual` kernel v1 searched `/kaggle/input/**/*<stem>.nc` and found the competition's lite files before the full-resolution mirror, so it "confirmed" the lite series against themselves in 86 s. Caught because the run was far too fast and the numbers were identical to 4 decimals. Guard: every kernel that reads the organizers' files prints the path and asserts the grid size (192 x 288); a check that agrees perfectly and instantly is suspect.
 
+- M4 (12-05): three GPU kernels stalled silently in their second hold-out after the pipeline began to keep full-land statistics per hold-out. I lost about an hour waiting on logs that had stopped. Guards: one hold-out per kernel; memory printed in the log; if a kernel's live log is silent for more than 3x the time of its last step, treat it as stalled and remove it.
+- F14 (12-05): the lite files' emission means are not faithful global means (SO2 up to 8% off, differently per scenario), the lite GMST is (constant offset). The driver now uses annual series computed from the full files.
+
 ## Questions the leaderboard will answer
 - How far below the lite CV a lite-grid, NN-upscaled emulator lands on full-res truth (ledger row 1), i.e. how much full resolution is worth.

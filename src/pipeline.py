@@ -17,6 +17,19 @@ def log(*a):
     print(f"[{time.time() - T0:7.0f}s]", *a, flush=True)
 
 
+def mem():
+    """Host and GPU memory in GB, for the logs (GPU kernels stalled once when a second hold-out ran in one session)."""
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        s = f"ram used {vm.used / 2**30:.1f} of {vm.total / 2**30:.1f} GB, rss {psutil.Process().memory_info().rss / 2**30:.1f}"
+    except Exception:
+        s = "ram ?"
+    if torch.cuda.is_available():
+        s += f", gpu {torch.cuda.memory_allocated() / 2**30:.1f} alloc / {torch.cuda.memory_reserved() / 2**30:.1f} reserved"
+    return s
+
+
 def make_pool(store, keys, part, drv, train_ssps, early=5, window=5):
     """Template years (365-day years only) with their warming level (Driver.template_level)."""
     pool, g = [], []
@@ -80,7 +93,7 @@ def loso(store, hold, cfg):
     drv = Driver().fit(train)
     cells = np.arange(store.n_land)[:: cfg.get("cv_stride", 1)]
     thr = store.thresholds("land", cells)
-    log(f"hold={hold}: thresholds ready, {len(cells)} cells")
+    log(f"hold={hold}: thresholds ready, {len(cells)} cells; " + mem())
     ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5))
     yrs = store.years(hold, "land")
     truth = truth_indices(lambda j: store.get(hold, j, "land", cells), len(yrs), [nd for _, _, nd in yrs], thr)
@@ -94,6 +107,12 @@ def loso(store, hold, cfg):
         log(f"LOSO hold={hold} {var or 'base'} K={c['K']} stride={cfg.get('cv_stride', 1)}: nNSE={tot:.5f} late={lt:.5f}  "
             + " ".join(f"{n}={p:.3f}" for n, p in zip(COLS, per)))
         res.append(dict(variant=var, total=tot, per=[float(x) for x in per]))
+        log("   " + mem())
+    del ctx
+    import gc
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     return res, truth, pred
 
 

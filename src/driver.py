@@ -29,6 +29,7 @@ CACHE = Path(os.environ.get("CLIMX_CACHE", Path(__file__).resolve().parents[1] /
 
 SSPS = ["ssp126", "ssp370", "ssp585"]
 TAUS = (2.0, 8.0, 30.0, 120.0, 500.0)
+TARGET = os.environ.get("CLIMX_LEVEL", "G")      # "G": global-mean tas; "L": mean tas over the scored land regions
 _cache: dict = {}
 
 
@@ -42,9 +43,9 @@ def running(x: np.ndarray, w: int) -> np.ndarray:
 def series(key: str):
     """(forcing matrix 1850-2100 (251, 10), annual gmst (251,) or None) for the run hist -> key."""
     if not _cache:
-        _cache.update(np.load(CACHE / "annual.npz"))
+        _cache.update(np.load(CACHE / os.environ.get("CLIMX_ANNUAL", "annual.npz")))
     F = np.concatenate([_cache["F_hist1"], _cache["F_" + key]], 0)
-    g = None if key == "ssp245" else np.concatenate([_cache["G_hist"], _cache["G_" + key]])
+    g = None if key == "ssp245" else np.concatenate([_cache[TARGET + "_hist"], _cache[TARGET + "_" + key]])
     return F, g
 
 
@@ -95,8 +96,9 @@ class Driver:
             A.append(self.design(F, z)[sl]); y.append(g[sl]); w.append(ww[sl])
         A, y, sw = np.concatenate(A), np.concatenate(y), np.sqrt(np.concatenate(w))
         Aw = A * sw[:, None]
-        q, _ = nnls(np.concatenate([Aw, -Aw[:, :1]], 1), (y - 287.0) * sw)
-        coef = np.concatenate([[q[0] - q[-1] + 287.0], q[1:-1]])
+        y0 = float(np.round(y.mean()))
+        q, _ = nnls(np.concatenate([Aw, -Aw[:, :1]], 1), (y - y0) * sw)
+        coef = np.concatenate([[q[0] - q[-1] + y0], q[1:-1]])
         return coef, (A @ coef - y) * sw
 
     def fit(self, keys):

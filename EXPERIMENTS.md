@@ -2,7 +2,23 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-05 03:55-05:30 IST: smoothing and shrinkage natively, candidate v2, full-land hold-out
+### 12-05 06:10-06:45 IST: exact native series for the driver, larger official-code check, stalled kernels
+
+- **`climx-annual` v2** (CPU, 54 min, grid assertion): annual global-mean tas and emission means from the full files (`cache/annual_native.npz`). Against the lite-based series: GMST differs by a constant +0.26 K (weighting) with sd 0.003-0.007 K and a drift of -0.02 K over 2015-2100 in SSP3-7.0/5-8.5; **the lite SO2 mean is not a faithful global mean**: native/lite = 1.01 in the historical years, 0.924 in 2015 of every SSP, then 0.97 (126), 1.006 (245), 0.98 (370), 0.95 (585) by 2100. Driver refitted on the native series: hold-out rmse 0.108 / 0.033 / 0.054 K (lite series: 0.113 / 0.034 / 0.058); SSP2-4.5 warming since 2015: +0.48 (2030), +0.93 (2050), +1.34 (2075), +1.53 (2100) against +0.46 / +0.94 / +1.35 / +1.52. **Adopted**: `cache/annual.npz` now holds the native F_ and G_ series (lite copy in `cache/annual_lite.npz`).
+- **`climx-verify` v3** (600 land cells x 86 years, v2 settings, xclim 0.59.1): truth of SSP3-7.0 and members 0, 60, 127 of SSP2-4.5: **0 differences on all 15 indices**.
+- **Adaptive smoothing, hold 370, stride 3** (`climx-emu-cv5`, base 0.17683): 0.17690 (spread, kappa 1), 0.17694 (spread+mean, kappa 1), 0.17705 (kappa 4), 0.17700 (9x9, kappa 2); with shift x1.0 instead of x0.9: 0.17515. So the x0.9 gain is not slope noise, and smoothing adds 0.0002: not adopted.
+- **Stalls:** `climx-emu-cv3b`, `-cv4`, `-cv5` all stopped producing output in their **second** hold-out (after a 3.5x slowdown in cv5) and were deleted after 10-35 min of silence; cv1/cv2 (two hold-outs each, older pipeline with statistics on the cell subset) had been fine. Likely memory pressure on the GPU machines from full-land statistics held twice. Changes: statistics arrays preallocated, regression in blocks of cells (no float64 copy of the whole array), context freed after each hold-out, memory logged (`pipeline.mem`), **one hold-out per kernel**. Lost: the v1-like variant on SSP1-2.6 full land (v2 there: 0.03863).
+- **Pushed 06:45:** `climx-emu-b3` (v2 settings, native-series driver -> `native_K128_v3.parquet`), `climx-emu-cv6b` (hold 126, stride 3: driver offset +-0.1 K and trend x1.1 / x0.9); `climx-emu-cv6a` (hold 370) waits for a slot.
+
+## 12-05 05:30-06:10 IST: v2 on all land cells, adaptive smoothing, land-mean index
+
+- **Full-land hold-outs, v2 settings** (`climx-emu-cv4`): **SSP3-7.0 0.17612, SSP1-2.6 0.03863** (v1-like settings on 370: 0.17403; on 126: running).
+- **Significance-aware smoothing** (`climx-emu-cv5`, stride 3, hold 370; base = v2 settings 0.17683): log-spread slopes, 5x5, kappa 1: 0.17690. No gain on top of the x0.9 shrink; other variants running.
+- **Land-mean tas as the warming index** (lite, `CLIMX_LEVEL=L`, K=64): 0.24000 / 0.05310 against 0.24004 / 0.05856 with the global mean. Rejected: its hold-out fit is relatively worse (0.198 / 0.052 / 0.092 K).
+- `climx-emu-cv3b` hung at "templates 42/169" for 25 min and was deleted; its hold-126 values for shift x0.9 / x0.8 with template levels were lost (cv2b gave +0.0003 for x0.9 without them).
+- Upload copy of v2 with float64 columns: `subs/native_K128_v2_f64.parquet`, SHA-256 743edeb4f7416952d28b55f2109fddf83d9f3e184d6a64a6c3a238091af90995 (values equal to the float32 file).
+
+## 12-05 03:55-05:30 IST: smoothing and shrinkage natively, candidate v2, full-land hold-out
 
 **Native variants with template levels (tlevel 5), hold 370, stride 3** (`climx-emu-cv3a` (deleted to free a GPU slot after 2 results), `climx-emu-cv3b`; base 0.17482, i.e. +0.0007 from the template levels):
 | variant | 370 | note |
