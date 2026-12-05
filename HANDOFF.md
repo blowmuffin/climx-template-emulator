@@ -2,8 +2,18 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## CURRENT STATE — 12-05 03:03 IST: first native candidate built and validated, waiting for the user's yes; native variant sweeps running
+## CURRENT STATE — 12-05 05:45 IST: candidate v2 ready and validated, waiting for the user's yes; more native tests running
 
+1. **Read `PLAN.md`, `docs/PROBLEM.md`, `docs/COMMUNITY.md`, `LESSONS.md` F7-F13 + M1-M3.** Public LB = final ranking. Target > 0.12458; plateau 0.100-0.111. User (12-05 ~01:05): keep developing till 21:00 IST, do the very best, analyse each failure.
+2. **Submitted so far:** only B1 lite (-0.49641). The 12-05 UTC slot opened 05:30 IST and is unused. **Every upload needs the user's yes.**
+3. **Upload candidate: `subs/native_K128_v2_f64.parquet`** (float64 copy of `subs/native_K128_v2.parquet`, same dtypes as the file that already scored; SHA-256 743edeb4f7416952d28b55f2109fddf83d9f3e184d6a64a6c3a238091af90995; float32 original 864aebe6...). Settings: K=128 nearest templates in warming level, template levels from each run's 5-yr smoothed residual (`Driver.template_level`), shared early anomaly 2015-16, mean shift x0.9 + spread ratio, precipitation unchanged, 364-day 2100, 8 members on unscored cells. **Full-land native hold-out: 0.17612 on SSP3-7.0** (v1-like settings 0.17403); SSP1-2.6 running in `climx-emu-cv4` (v1, stride 3: 0.0387). Ledger row 4 predicts 0.103 (0.088-0.120). Command when approved: `python -m kaggle competitions submit -c climx-main-track -f "subs/native_K128_v2_f64.parquet" -m "native template mapping K128 v2"`, then list submissions, log score.
+4. **Running on Kaggle (05:45):** `climx-emu-cv4` (GPU, full land, v2 vs v1 settings, hold 126 phase), `climx-emu-cv5` (GPU, stride 3: significance-aware smoothing of slopes, 6 variants), `climx-annual` v2 (CPU: exact native global-mean tas and emission series -> `annual_native.npz`, to refit the driver; v1 had read the lite files by mistake). Built and waiting for a GPU slot: `kernels/climx_emu_cv6` (driver sensitivity natively: g +-0.1 K, trend x1.1 / x0.9). Two GPU sessions at most; `climx-emu-cv3a/b` were deleted (cv3b had hung for 25 min).
+5. **What the evidence says** (EXPERIMENTS.md): the emulator is near its ceiling on hold-outs; member count (64-223), asymmetric spread, plain spatial smoothing, precipitation tweaks: no gain natively. Gains kept: template levels (+0.0007 native 370, +0.001/+0.0014 lite), early anomaly for 2 years, shift x0.9 (+0.002 native 370, +0.0003 on 126). The decisive unknown is the SSP2-4.5 warming path: a 0.1 K offset cost 0.018 on the lite SSP1-2.6 hold-out. All non-linear driver forms agree within 0.03 K; the linear form is 0.1 K warmer and clearly worse on every hold-out.
+6. **Next:** read cv4/cv5/annual; if the native series differ from lite, refit the driver and rebuild; run cv6; write `docs/MODEL_CARD.md` updates; ask the user for the upload. After the first native LB score: decide the next pre-registered comparison (PLAN.md).
+7. **Laptop:** lite only. Use system `python -m kaggle` (venv CLI lacks `six`). Live logs: `timeout 25 python -m kaggle kernels logs -f ayushkasare/<slug> | tail`.
+
+## History
+### 12-05 03:03 block (superseded)
 1. **Read `PLAN.md`, `docs/PROBLEM.md`, `docs/COMMUNITY.md`, `LESSONS.md` F7-F13.** Public LB = final ranking. Target > 0.12458; plateau 0.100-0.111. User (12-05 ~01:05): "keep developing till 9 pm ... do the very best; at each failed step think where we went wrong".
 2. **Submitted so far:** only B1 lite (-0.49641, 12-05 01:02 IST). 10 slots left; the next opens 12-05 05:30 IST. **Every upload needs the user's yes.**
 3. **Candidate ready: `subs/native_K128_v1.parquet`** (SHA-256 eb4f5a61125d15904c372a3c5eaad9d772ec863606984380cb23f9ec2ecabe5e, 194 MB, float32, format checked, land values between the SSP1-2.6 and SSP3-7.0 truths on every index, 8,388 land cells with GSL 365 -> 364 in 2100). Native hold-outs (every 3rd land cell, K=128): **0.174 (SSP3-7.0), 0.039 (SSP1-2.6)**; the public recipe (0.180 / 0.036) scored 0.10015. Ledger row 3 predicts 0.100 (0.085-0.115); it may land higher if the plateau's linear drivers are ~0.1 K too warm for SSP2-4.5 (ours is non-linear and 0.1 K lower; a 0.1 K offset cost 0.018 on the lite SSP1-2.6 hold-out).
@@ -12,7 +22,6 @@
 6. **Next:** read cv2a/b, build v2 (fixed CWD operator is already in the code), compare with v1 on the same hold-outs, keep the ledger current, ask the user for the upload of the better file. Then: lossless stores only if needed; second final = a driver hedge.
 7. **Laptop:** lite only (`research/lite_cv.py`, ~1 min per hold-out at K=64). The venv Kaggle CLI is broken (no `six`): use system `python -m kaggle`.
 
-## History
 ### 12-05 01:50 block (superseded)
 1. **Read `PLAN.md` (the route to first place), then `docs/PROBLEM.md`, `docs/COMMUNITY.md`, `LESSONS.md` F7-F10.** The public LB is the final ranking (no hidden split). Target: > 0.12458. Plateau of ~120 teams at 0.100-0.111.
 2. **Submitted:** 12-05 01:02 IST `subs/analog_K16_s11_l1.parquet` (B1 lite) on the user's instruction -> **-0.49641**. 10 slots left (next opens 05:30 IST 12-05). **Every further upload needs the user's yes.**
