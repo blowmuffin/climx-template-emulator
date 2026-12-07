@@ -2,6 +2,12 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-07 11:40- IST: build plan v7, sharded CPU build (in progress)
+
+- Code (commit 90a8e63): `pipeline.build_part` / `shard_cells` (land cells in 6 contiguous ranges, np.array_split; statistics and fits on all cells as before, then the subset), `emu_body.py` CFG `shard` = {part: land, i, n} or {part: ocean} writes `shard_<name>_<tag>.npz` (float32 indices, flat grid index, cfg), optional `threads`; `src/join_shards.py` joins (every grid cell exactly once, one cfg) and writes the float32 parquet + float64 copy; `research/check_v7.py` (stage-4 checks).
+- Stage 1, local stores (K=12, K_ocean=4, C1+C2+C3 on, 12:43 IST): unsharded build_test parquet and 3 land shards + ocean joined: **same SHA-256** (14d7843a...). Caveat: the local shards have 48 cells each, so BLAS block-size effects at full size are not covered by this test.
+- Stage 2, timing (`climx-emu-v7s0`, shard 0 of 6 = 4,646 land cells, C1+C3, batch 12): Kaggle CPU = 4 cpus, torch 2 threads; statistics pass 577 s (all 27,871 cells, 308 pool years); first quarter of the 258 templates 1,123 s. `climx-emu-v7s1` with 4 threads: first quarter 1,299 s (slower; threads left at the default 2). Estimate ~2 h per shard of 6. **Kaggle limit: 5 concurrent CPU sessions** ("Maximum batch CPU session count of 5 reached" on the 6th push).
+
 ## 12-07 09:26-10:35 IST: build plan v6, stage A (lite) and B (local dry run)
 
 Code (commit b617f28, all options off by default): `core.nearest_picks` (wscale/wcand distance-weighted repeats, exclude), `Response.centring` + `center=` in emulate/emulate_tm (pool centring on daily temperatures), `Response.apply(pw, pw_sd, corr)`, `Driver.so2_fast`, `pipeline.members` (shared by lite_cv and native runs: same_lvl, so2), lite_cv options samelvl/wscale/wcand/center/so2/so2tau. Later (uncommitted at this point): `qdm` precipitation quantile-delta mapping (`pr_quantiles`, `fit_quantiles`, `qdm_ratio`).
@@ -35,6 +41,7 @@ Stage B (local stores, K=12, stride 2, hold 370): base 0.19345, C1 0.19410, C1 f
 Off check after the QDM code: 0.24130 / 0.05947 again (commit c910f2e).
 
 **Stage C blocked (GPU queue).** `climx-emu-v6a` (hold 370, pushed 10:19) and `climx-emu-v6b` (hold 126, 10:33): variants base, C1, C2 1.5, C3 0.5, C1+C3, C1+C2+C3 (K=128, stride 3); both still QUEUED at 11:36 (v6a 77 min) after `climx-emu-b4` had sat 2 h queued (deleted by the main session). Probably the weekly GPU quota. `kernels/climx_emu_v6c` (hold 585) built, not pushed. CPU fallback `climx-emu-v6cpu` (hold 370) / `-v6cpub` (hold 126), stride 9, variants base, C1+C3, C1+C2+C3, started at once (CPU sessions are not queued) but run ~25 min per quarter of the templates, i.e. ~2 h per variant: results not before ~16:00; left running (LOSO lines appear in their logs per variant). Should have done: check the GPU queue (b4 queued since 08:36) before writing the plan's stage C; a CPU run needs far fewer cells (stride 27) or members to be useful within an hour.
+CPU fallback, base variant (read 12:38 IST, stride 9, K=128): hold 370 **0.17791** (late 0.05025; took 6522 s), hold 126 **0.03915** (late 0.00932; 5731 s); close to the stride-3 GPU references 0.1768 / 0.0396. The C1+C3 and C1+C2+C3 lines follow in the same logs (~1.5 h each).
 Recommended for the next file, on lite evidence only (no native confirmation yet): v3 settings + `same_frac=[0.6,0.31,0.16,0.08,0.04]` (template level) + `center=0.5`; `wscale=1.5` only if a native hold-out confirms it (passes at K=128 on lite, not at K=64). Not: SO2 predictor, QDM, forced-level same-year mapping.
 
 ### 12-07 09:20 IST: shared memory across scenarios (lite diagnostic)
