@@ -2,6 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-07 16:55 IST (build v7, Opus agent; in progress)
+- Sharded CPU build of `native_K128_v6` (v3 settings + same-year share 60/31/16/8/4 % + pool centring 0.5) on Kaggle CPU notebooks `climx-emu-v7s0..s5` (land, 6 shards) + `-v7so` (ocean). Done and downloaded: s0, s1, s2, ocean (`cache/v7/<shard>/`). Running: s3 (since 14:19), s4 (14:45), s5 (15:19), each ~2.6 h; `-v7w0` (wscale on, shard 0) runs only as an identity check against s0.
+- Settings by the plan rule from the CPU hold-outs: C1+C2+C3 won (370 0.18007 / 126 0.03948 vs C1+C3 0.17905 / 0.03948, base 0.17791 / 0.03915), but wscale 1.5 gives the same picks as C1+C3 for SSP2-4.5 (EXPERIMENTS top block), so the C1+C3 shards are that file.
+- To resume: download each finished shard `python -m kaggle kernels output ayushkasare/climx-emu-v7sN -p cache/v7/sN`; join `.venv/Scripts/python.exe -P src/join_shards.py cache/v7 native_K128_v6 subs`; check `.venv/Scripts/python.exe -P research/check_v7.py cache/v7 native_K128_v6 subs/native_K128_v6.parquet`. Not uploaded; needs the user's yes.
+- Kaggle allows 5 concurrent CPU sessions; CPU notebooks are 4 cpus / 2 torch threads (4 threads was slower).
+
 ## UPDATE 12-07 10:31 IST
 - `climx-emu-b4` (v3 + precipitation scaling) deleted: 2 h in the queue/running with no log line (user saw it running in the UI; the API said QUEUED). No v4 file exists. Its gain on hold-outs was within noise (-0.0004 / +0.0001 / +0.0025), so it is not re-run by itself; precipitation scaling is re-tested inside build v6.
 - Opus agent is executing `plans/BUILD_v6.md` (stage A, lite). Uncommitted edits in `src/core.py`, `src/pipeline.py`, `research/lite_cv.py` are the agent's.
