@@ -90,7 +90,7 @@ def run(ctx, store, drv, target_key, thr, cfg):
 def loso(store, hold, cfg):
     """Hold-out score(s). cfg['variants']: list of dicts that override cfg, all scored on one prepared pool."""
     train = [k for k in SSPS if k != hold]
-    drv = Driver().fit(train)
+    drv = Driver(**cfg.get("driver", {})).fit(train)
     cells = np.arange(store.n_land)[:: cfg.get("cv_stride", 1)]
     thr = store.thresholds("land", cells)
     log(f"hold={hold}: thresholds ready, {len(cells)} cells; " + mem())
@@ -119,7 +119,7 @@ def loso(store, hold, cfg):
 def build_test(store, cfg):
     """Full-grid mean indices (86, 15, nlat*nlon) for SSP2-4.5: all members on the scored land cells,
     K_ocean members of the same emulator (thinned template pool) on the unscored cells."""
-    drv = Driver().fit(SSPS)
+    drv = Driver(**cfg.get("driver", {})).fit(SSPS)
     early = cfg.get("early", 5)
     out = np.empty((86, 15, len(store.lat) * len(store.lon)), np.float32)
     thr = store.thresholds("land")

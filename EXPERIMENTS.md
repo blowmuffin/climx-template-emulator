@@ -2,7 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-07 09:09 IST: submission 2, native v3 -> public 0.10185
+### 12-07 09:20 IST: shared memory across scenarios (lite diagnostic)
+
+`research/shared_memory.py`: correlation across land cells of per-cell index residuals (from each run's 21-yr running mean) between pairs of training SSPs. 2015: WSDI +0.64, SU +0.48, TR +0.47, R10mm +0.41, R95p +0.38, SDII +0.36, TNn +0.27, TXx +0.24; 2016-17: WSDI +0.46, SU +0.23, others < 0.2; 2018-20: ~0; 2021-25: TR +0.37, WSDI +0.30, SU +0.20 (edge of the running mean, not trusted); after 2026: ~0. Reading: only 2015 (and weakly 2016-17) is shared. With three same-year templates the best weight is about 0.6 and the gain about +0.001 in total: real but not the missing 0.02.
+
+## 12-07 09:09 IST: submission 2, native v3 -> public 0.10185
 
 `subs/native_K128_v3_f64.parquet`, SHA-256 741ef7a06fb4e26b814263ed5703b4925217714498508f9be2000e7d4ce5546e, ref 59472778, uploaded 09:09 IST after the user's "Yes, upload v3", one upload (the CLI took >10 min; the submissions list was checked instead of re-running). **Public 0.10185** (ledger row 5 predicted 0.103). Rebuild: `kernels/make.py emu("climx-emu-b3", dict(K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, name="native_K128_v3", batch=4, holds=[], test=True))` on stores `climx-store-a/b` with `cache/annual.npz` (native series). `climx-emu-b4` (precipitation scaling on) still queued at 09:10.
 
