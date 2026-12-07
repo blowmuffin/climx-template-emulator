@@ -41,19 +41,21 @@ def make_pool(store, keys, part, drv, train_ssps, early=5, window=5):
     return pool, np.array(g)
 
 
-def prepare(store, drv, train_ssps, part, cells, early=5, window=5):
+def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False):
     """Template pool, warming levels and monthly statistics. Statistics are taken on ALL cells of the
     part (one pass over the store), so that fitted parameters can be smoothed in space before a subset
     of cells (cells) is emulated."""
     pool, g = make_pool(store, ["hist"] + list(train_ssps), part, drv, train_ssps, early, window)
     full = lambda i: store.get(pool[i][0], pool[i][1], part, None)
-    mean, logsd, tails = monthly_stats(full, len(pool), with_tails=True, progress=lambda a, b: log(f"   stats {a}/{b}"))
+    quant = {} if qdm else None
+    mean, logsd, tails = monthly_stats(full, len(pool), with_tails=True, progress=lambda a, b: log(f"   stats {a}/{b}"),
+                                       quant=quant)
     if cells is not None:
         tails = tails[:, :, torch.as_tensor(cells, device=tails.device)]
     get = lambda i: store.get(pool[i][0], pool[i][1], part, cells)
     index = store.land_index if part == "land" else store.ocean_index
     return dict(pool=pool, g=g, get=get, mean=mean, logsd=logsd, tails=tails, part=part, early=early, cells=cells,
-                grid=(index, len(store.lat), len(store.lon)))
+                grid=(index, len(store.lat), len(store.lon)), quant=(quant or {}).get("q"))
 
 
 def members(pool, g, g_t, drv, target_key, early, cfg):
@@ -105,9 +107,12 @@ def run(ctx, store, drv, target_key, thr, cfg):
     P, P_t, src = mb["P"], mb["P_t"], mb["src"]
     n = len(pool)
     sm = dict(cfg["smooth"], grid=ctx["grid"]) if cfg.get("smooth") and part == "land" else None
-    resp = Response().fit(ctx["mean"], ctx["logsd"], P[:n], smooth=sm, cells=ctx["cells"]).to(store.device)
+    resp = Response().fit(ctx["mean"], ctx["logsd"], P[:n], smooth=sm, cells=ctx["cells"])
+    if cfg.get("qdm"):
+        resp.fit_quantiles(ctx["quant"], ctx["cells"])
+    resp = resp.to(store.device)
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
-              asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), **mb["opts"])
+              asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), qdm=cfg.get("qdm", 0.0), **mb["opts"])
     get, tails = ctx["get"], ctx["tails"]
     if len(src) > n:
         get = lambda i, _g=ctx["get"]: _g(int(src[i]))
@@ -138,7 +143,8 @@ def loso(store, hold, cfg):
     cells = np.arange(store.n_land)[:: cfg.get("cv_stride", 1)]
     thr = store.thresholds("land", cells)
     log(f"hold={hold}: thresholds ready, {len(cells)} cells; " + mem())
-    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5))
+    anyq = bool(cfg.get("qdm")) or any(v.get("qdm") for v in cfg.get("variants", [{}]))
+    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq)
     yrs = store.years(hold, "land")
     truth = truth_indices(lambda j: store.get(hold, j, "land", cells), len(yrs), [nd for _, _, nd in yrs], thr)
     sc = store.scorer(cells)
@@ -168,11 +174,12 @@ def build_test(store, cfg):
     out = np.empty((86, 15, len(store.lat) * len(store.lon)), np.float32)
     thr = store.thresholds("land")
     log("test: land thresholds ready")
-    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5)), store, drv, "ssp245", thr, cfg)
+    q = bool(cfg.get("qdm"))
+    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5), q), store, drv, "ssp245", thr, cfg)
     out[:, :, store.land_index] = land
     if store.n_ocean:
         thr_o = store.thresholds("ocean")
-        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5)), store, drv, "ssp245", thr_o, cfg)
+        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5), q), store, drv, "ssp245", thr_o, cfg)
     assert np.isfinite(out).all()
     return out, land
 

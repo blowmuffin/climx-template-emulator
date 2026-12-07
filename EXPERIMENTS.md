@@ -2,6 +2,36 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-07 09:26-10:35 IST: build plan v6, stage A (lite) and B (local dry run)
+
+Code (commit b617f28, all options off by default): `core.nearest_picks` (wscale/wcand distance-weighted repeats, exclude), `Response.centring` + `center=` in emulate/emulate_tm (pool centring on daily temperatures), `Response.apply(pw, pw_sd, corr)`, `Driver.so2_fast`, `pipeline.members` (shared by lite_cv and native runs: same_lvl, so2), lite_cv options samelvl/wscale/wcand/center/so2/so2tau. Later (uncommitted at this point): `qdm` precipitation quantile-delta mapping (`pr_quantiles`, `fit_quantiles`, `qdm_ratio`).
+Off check: lite 0.24130 / 0.05947 (= reference, 5 decimals); local store dry run (K=12, stride 2) base 0.19345 and test parquet identical to the old code.
+
+Lite, `histfrom=1961 tlevel=5 gearly=2 amp=0.9 pr_clip=0`, hold 370 / hold 126 (late = 2071-2100 unchanged unless noted):
+| variant | K | 370 | 126 | verdict |
+|---|---|---|---|---|
+| reference | 64 | 0.24130 | 0.05947 | |
+| C1 same-year 60/31/16/8/4%, template level | 64 | 0.24194 | 0.05964 | pass |
+| C1 same, forced level (samelvl=fit) | 64 | 0.24177 | 0.05964 | below threshold |
+| C1 same 60/31% (2015-16 only) | 64 | 0.24187 | 0.05971 | pass |
+| C1 same 60/31%, samelvl=fit | 64 | 0.24173 | 0.05979 | below threshold |
+| C2 wscale 0.5 | 64 | 0.24055 | 0.05939 | fail |
+| C2 wscale 1.0 | 64 | 0.24152 | 0.05947 | fail (+0.0002) |
+| C2 wscale 1.5 | 64 | 0.24162 | 0.05947 | fail (+0.0003) |
+| reference | 128 | 0.23962 | 0.06255 | |
+| C2 wscale 1.0 | 128 | 0.24259 | 0.06238 | fail (126 -0.0002) |
+| C2 wscale 1.5 | 128 | 0.24140 | 0.06255 | pass at the native K (+0.0018 / 0) |
+| C3 centre 0.5 | 64 | 0.24321 | 0.06066 | pass (+0.0019 / +0.0012) |
+| C3 centre 0.75 | 64 | 0.24364 | 0.06052 | pass |
+| C3 centre 1.0 | 64 | 0.24375 | 0.05996 | pass |
+| C3 centre 0.5 | 128 | 0.24089 | 0.06305 | pass |
+| C4 SO2 weight 0.5 | 64 | 0.24306 | 0.04660 | fail (126 -0.013) |
+| C4 SO2 weight 1.0 | 64 | 0.24230 | 0.02214 | fail |
+| C1 + C3 (0.5) | 64 | 0.24357 | 0.06085 | +0.0023 / +0.0014 (additive) |
+| C1 + C2 1.5 + C3 0.5 | 128 | 0.24301 | 0.06346 | +0.0034 / +0.0009 |
+Stage B (local stores, K=12, stride 2, hold 370): base 0.19345, C1 0.19410, C1 fit-level ok, C2 1.5 0.19345, C3 0.20274, SO2 0.19422, C1+C2+C3 0.20289; test build with C1+C2+C3 on: finite, 18576 rows. No errors.
+Stage C pushed: `climx-emu-v6a` (hold 370, pushed 10:19, queued) and `climx-emu-v6b` (hold 126, 10:33); variants base, C1, C2 1.5, C3 0.5, C1+C3, C1+C2+C3 (K=128, stride 3). `climx-emu-b4` was deleted by the main session (2 h queued, no log).
+
 ### 12-07 09:20 IST: shared memory across scenarios (lite diagnostic)
 
 `research/shared_memory.py`: correlation across land cells of per-cell index residuals (from each run's 21-yr running mean) between pairs of training SSPs. 2015: WSDI +0.64, SU +0.48, TR +0.47, R10mm +0.41, R95p +0.38, SDII +0.36, TNn +0.27, TXx +0.24; 2016-17: WSDI +0.46, SU +0.23, others < 0.2; 2018-20: ~0; 2021-25: TR +0.37, WSDI +0.30, SU +0.20 (edge of the running mean, not trusted); after 2026: ~0. Reading: only 2015 (and weakly 2016-17) is shared. With three same-year templates the best weight is about 0.6 and the gain about +0.001 in total: real but not the missing 0.02.

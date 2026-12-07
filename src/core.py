@@ -160,6 +160,8 @@ class Response:
     def to(self, device):
         self.mean = {v: a.to(device) for v, a in self.mean.items()}
         self.logsd = {v: a.to(device) for v, a in self.logsd.items()}
+        if getattr(self, "q", None) is not None:
+            self.q = self.q.to(device)
         return self
 
     def level(self, coef, P):
@@ -203,7 +205,7 @@ class Response:
 
     def apply(self, x: dict, Pi, Py, D: int = 365, spread: bool = True, pr_clip: float = 0.7,
               amp: float = 1.0, kind: str = "both", pr_units: str = "mm", asym: bool = False,
-              pw=None, pw_sd=None, corr=None) -> dict:
+              pw=None, pw_sd=None, corr=None, qdm: float = 0.0) -> dict:
         """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days.
         kind: 'both', 'T' (temperatures only) or 'P' (precipitation only). pw / pw_sd: weight of each
         predictor's part in the mean shift / the spread change (None: all 1). corr: var -> (365, N)
@@ -226,18 +228,73 @@ class Response:
                     y = y - corr[v]
                 out[v] = y[:D]
         if kind in ("both", "P"):
-            out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units)[:D]
+            out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units, qdm=qdm)[:D]
         return out
 
-    def apply_pr(self, pr, Pi, Py, pr_clip: float = 0.7, last4: bool = False, units: str = "mm"):
+    def apply_pr(self, pr, Pi, Py, pr_clip: float = 0.7, last4: bool = False, units: str = "mm", qdm: float = 0.0):
         """Precipitation of a template year moved from state Pi to Py. last4: pr holds only the last
-        four days of the year (the tail used for 5-day sums across the year boundary)."""
+        four days of the year (the tail used for 5-day sums across the year boundary). qdm > 0: quantile-
+        delta mapping with that strength instead of the monthly scaling (fit_quantiles first)."""
+        if qdm:
+            kg = pr * self.qdm_ratio(pr, Pi, Py, qdm, last4) / KG
+            return kg if units == "kg" else kg * KG
         h = torch.clamp(self.delta(self.mean["pr"], Py, Pi), -pr_clip, pr_clip)
         kg = pr * torch.exp(h[-4:] if last4 else h) / KG                    # the daily field as written to file
         return kg if units == "kg" else kg * KG                             # mm/day exactly as the official code converts it
 
+    def fit_quantiles(self, q: np.ndarray, cells=None, eps: float = 0.1):
+        """q: (n, 4, L, N_all) seasonal daily-pr quantiles of the pool years (pr_quantiles); linear in P like
+        the monthly response (same weights). Kept as (p+1, 4, L, N) on the device of to()."""
+        n = q.shape[0]
+        c = (self.S @ q.reshape(n, -1).astype(np.float64)).reshape((self.S.shape[0],) + q.shape[1:])
+        if cells is not None:
+            c = c[..., cells]
+        self.q = torch.from_numpy(c.astype(np.float32))
+        self.q_eps = eps
+        return self
 
-def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
+    def qdm_ratio(self, pr, Pi, Py, strength, last4=False):
+        """Multiplicative factor of each day (D, N): per season block, the ratio of the fitted quantile at
+        state Pi + strength (Py - Pi) to the one at Pi, interpolated in the template value between the
+        knots (constant beyond the ends); dry days stay dry."""
+        q = self.q
+        dpi = torch.as_tensor(np.asarray(Pi, np.float64) - self.P0, dtype=torch.float32, device=pr.device)
+        dpt = torch.as_tensor(np.asarray(Pi, np.float64) + strength * (np.asarray(Py, np.float64) - np.asarray(Pi, np.float64))
+                              - self.P0, dtype=torch.float32, device=pr.device)
+        qs = torch.cummax(q[0] + torch.tensordot(dpi, q[1:], dims=1), dim=1).values      # (4, L, N), monotone knots
+        qt = torch.cummax(q[0] + torch.tensordot(dpt, q[1:], dims=1), dim=1).values
+        r = (qt.clamp(min=0) + self.q_eps) / (qs.clamp(min=0) + self.q_eps)              # (4, L, N)
+        D = pr.shape[0]
+        blocks = [3] if last4 else [b for b in range(4)]
+        out = torch.ones_like(pr)
+        for b in blocks:
+            d0, d1 = (0, D) if last4 else (int(SEASON_START[b]), int(min(SEASON_START[b + 1], D)))
+            if d1 <= d0:
+                continue
+            x = pr[d0:d1].T.contiguous()                                                  # (N, d)
+            k = qs[b].T.contiguous()                                                      # (N, L)
+            rr = r[b].T.contiguous()
+            L = k.shape[1]
+            idx = torch.searchsorted(k, x)                                                # 0..L
+            lo, hi = (idx - 1).clamp(0, L - 1), idx.clamp(0, L - 1)
+            klo, khi = torch.gather(k, 1, lo), torch.gather(k, 1, hi)
+            w = torch.where(khi > klo, (x - klo) / (khi - klo).clamp(min=1e-12), torch.zeros_like(x))
+            rlo, rhi = torch.gather(rr, 1, lo), torch.gather(rr, 1, hi)
+            out[d0:d1] = (rlo + w * (rhi - rlo)).T
+        return out
+
+
+SEASON_START = np.array([0, 90, 181, 273, 365])          # JFM, AMJ, JAS, OND day ranges of a 365-day year
+QLEVELS = (0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.995)
+
+
+def pr_quantiles(x_pr: torch.Tensor, levels=QLEVELS) -> torch.Tensor:
+    """(4, L, N) quantiles of daily pr (mm/day, all days) in the four season blocks of one year."""
+    lv = torch.as_tensor(levels, dtype=torch.float32, device=x_pr.device)
+    return torch.stack([torch.quantile(x_pr[SEASON_START[b]:SEASON_START[b + 1]].float(), lv, dim=0) for b in range(4)])
+
+
+def monthly_stats(get, n: int, with_tails: bool = False, progress=None, quant: dict | None = None):
     """Monthly mean (pr: log mean) and log daily spread (all days, days below the mean, days above) of
     each pool year; optionally the last four days of pr of each year (for 5-day sums across year
     boundaries). get(i) -> dict var -> (365, N) tensor. Arrays are preallocated (float32)."""
@@ -268,6 +325,11 @@ def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
                 logsd[key][i] = torch.log(torch.stack(val).clamp(min=1e-2)).cpu().numpy()
         if with_tails:
             tails.append(x["pr"][-4:].clone())
+        if quant is not None:                                                # seasonal pr quantiles for quantile-delta mapping
+            qq = pr_quantiles(x["pr"])
+            if i == 0:
+                quant["q"] = np.empty((n,) + tuple(qq.shape), np.float32)
+            quant["q"][i] = qq.cpu().numpy()
         if progress and (i + 1) % 50 == 0:
             progress(i + 1, n)
     return (mean, logsd, torch.stack(tails)) if with_tails else (mean, logsd)
@@ -400,7 +462,8 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
                 tail = None
                 if name != "first" and kind != "T":
                     tail = torch.cat([resp.apply_pr(tails[int(picks[y - 1, r])], P_pool[int(picks[y - 1, r])],
-                                                    P_tgt[int(y) - 1], pr_clip, last4=True) for y, r in zip(yb, rb)], 1)
+                                                    P_tgt[int(y) - 1], pr_clip, last4=True, qdm=opts.get("qdm", 0.0))
+                                      for y, r in zip(yb, rb)], 1)
                 B = len(yb)
                 th = {k: v.repeat(1, B) for k, v in thr.items()}
                 idx = _indices(X, th, tail, kind).view(15, B, N)

@@ -8,12 +8,13 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  wscale=1.5 [wcand=1] : distance-weighted repeated templates, counts ~ exp(-|dg|/wscale) over the wcand*K nearest
  center=0.5 : pool centring of the mapped temperatures (fraction of the members' mean monthly residual)
  so2=0.5 [so2tau=2] : fast sulphur predictor (orthogonal to the warming level), weight on its mean shift
+ qdm=0.8    : precipitation by quantile-delta mapping (seasonal quantiles linear in the predictors), this strength
 """
 import sys; sys.path.insert(0, "src")
 import time
 import numpy as np, torch
 import lite
-from core import VARS, Response, emulate, monthly_stats, nearest_picks
+from core import VARS, Response, emulate, monthly_stats, nearest_picks, pr_quantiles
 from driver import SSPS, Driver, running, series
 from pipeline import members
 from fastidx import COLS
@@ -101,6 +102,13 @@ for hold in holds:
                 gt_ = lambda i, _s=src: get(int(_s[i]))
             if Pp.shape[1] > 1:
                 rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+        qd = float(o.get("qdm", 0))
+        if qd:
+            qarr = np.stack([pr_quantiles(get(i)["pr"]).numpy() for i in range(len(pool))])
+            if rsp is resp:
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+            rsp.fit_quantiles(qarr)
+            opts = dict(opts, qdm=qd)
         for kind, kk in ([("both", k)] if kp == k else [("T", k), ("P", kp)]):
             if mb is None:
                 picks = nearest_picks(g, g_t, kk, sy, same)
