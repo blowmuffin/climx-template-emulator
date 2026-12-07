@@ -2,7 +2,23 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-05 06:10-06:45 IST: exact native series for the driver, larger official-code check, stalled kernels
+### 12-05 06:45-07:35 IST runs, read 12-07 08:36 IST: driver sensitivity natively, third hold-out, v3
+
+(The session stopped on 12-05 ~07:35 IST and resumed 12-07 08:36 IST. **The 12-05 and 12-06 UTC slots expired unused**; nothing was uploaded.)
+- **v3** (`climx-emu-b3`): `subs/native_K128_v3.parquet` SHA-256 704819f27b49e1c8eaaff6611fe9428c8f65ba0b40944c7f2b91ae049d02c442; float64 copy `native_K128_v3_f64.parquet` 741ef7a06fb4e26b814263ed5703b4925217714498508f9be2000e7d4ce5546e. v2 settings, driver on native series. v3 - v2: TXx rms 0.02 K.
+- **Driver sensitivity, stride 3, native-series driver** (`climx-emu-cv6a/b`):
+| variant | hold 370 | hold 126 |
+|---|---|---|
+| base | 0.17679 | 0.03964 |
+| level +0.1 K | 0.17369 | 0.03047 |
+| level -0.1 K | 0.17273 | 0.04011 |
+| trend x1.1 | 0.16997 | 0.03293 |
+| trend x0.9 | 0.17022 | 0.04264 |
+Reading: on 370 the driver is centred (every perturbation loses 0.003-0.007); on 126 the hold-out driver is known to run warm (GMST +0.135 K mid-century), so cooler variants gain there. No shrink of the trend is justified. A 0.1 K error costs 0.003-0.009.
+- **Third hold-out SSP5-8.5, stride 3** (`climx-emu-cv7c`): base (v3 settings) **0.20839**; shift x1.0: 0.20469; precipitation scaling on: **0.21088**; no spread: 0.20503. Precipitation scaling over the three hold-outs: -0.0004 (370), +0.0001 (126), +0.0025 (585) -> back on for v4. Shift x0.9: +0.002 / +0.0003 / +0.004. Spread: +0.001 / +0.0003 / +0.003.
+- `climx-emu-cv7a/b` (full-land hold-outs of v3) were not pushed.
+
+## 12-05 06:10-06:45 IST: exact native series for the driver, larger official-code check, stalled kernels
 
 - **`climx-annual` v2** (CPU, 54 min, grid assertion): annual global-mean tas and emission means from the full files (`cache/annual_native.npz`). Against the lite-based series: GMST differs by a constant +0.26 K (weighting) with sd 0.003-0.007 K and a drift of -0.02 K over 2015-2100 in SSP3-7.0/5-8.5; **the lite SO2 mean is not a faithful global mean**: native/lite = 1.01 in the historical years, 0.924 in 2015 of every SSP, then 0.97 (126), 1.006 (245), 0.98 (370), 0.95 (585) by 2100. Driver refitted on the native series: hold-out rmse 0.108 / 0.033 / 0.054 K (lite series: 0.113 / 0.034 / 0.058); SSP2-4.5 warming since 2015: +0.48 (2030), +0.93 (2050), +1.34 (2075), +1.53 (2100) against +0.46 / +0.94 / +1.35 / +1.52. **Adopted**: `cache/annual.npz` now holds the native F_ and G_ series (lite copy in `cache/annual_lite.npz`).
 - **`climx-verify` v3** (600 land cells x 86 years, v2 settings, xclim 0.59.1): truth of SSP3-7.0 and members 0, 60, 127 of SSP2-4.5: **0 differences on all 15 indices**.

@@ -2,6 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-07 08:57 IST (read first; the 07:20 block below still holds otherwise)
+- The session stopped 12-05 ~07:35 and resumed 12-07 08:36. **The 12-05 and 12-06 UTC slots expired unused.** Today's slot (12-07 UTC) is open until 05:30 IST 12-08; 9 slots remain incl. today. Lesson: ask the user for the upload as soon as a candidate is ready instead of working on.
+- Candidate ready now: `subs/native_K128_v3_f64.parquet` (ledger row 5). `climx-emu-b4` (v3 + precipitation scaling on, `native_K128_v4`) was pushed 08:36 and is still QUEUED at 08:57 (GPU queue); it would differ from v3 only in the six precipitation indices (hold-outs: -0.0004 / +0.0001 / +0.0025).
+- New native results (EXPERIMENTS top block): driver centred on hold 370 (+-0.1 K and trend +-10% all lose 0.003-0.007); hold 585 base 0.2084, shift x0.9 confirmed (+0.004).
+
 ## CURRENT STATE — 12-05 07:20 IST: candidate v3 ready and validated, waiting for the user's yes
 
 1. **Read `PLAN.md`, `docs/PROBLEM.md`, `docs/COMMUNITY.md`, `LESSONS.md` (F7-F14, M1-M4).** Public LB = final ranking. Target > 0.12458; plateau 0.100-0.111. User (12-05 ~01:05): keep developing till 21:00 IST, do the very best, analyse each failure.
