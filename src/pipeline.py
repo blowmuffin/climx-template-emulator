@@ -184,6 +184,27 @@ def build_test(store, cfg):
     return out, land
 
 
+def shard_cells(n_land: int, n_shards: int, i: int) -> np.ndarray:
+    """Land cells of shard i of n_shards: contiguous ranges (np.array_split of 0..n_land-1)."""
+    return np.array_split(np.arange(n_land), n_shards)[i]
+
+
+def build_part(store, cfg, part="land", cells=None):
+    """Mean indices (86, 15, n) for SSP2-4.5 on one part of the grid, for the sharded build (CPU notebooks).
+    part 'land' with cells = a subset of the land cells (a shard; None = all), or 'ocean' (cells must be
+    None). Same fits as build_test: driver, template levels, picks and the response are global or per
+    cell, and the monthly statistics are taken on all cells of the part before the subset is kept, so a
+    shard gives the values of the same cells in an unsharded build."""
+    assert part == "land" or cells is None
+    drv = Driver(**cfg.get("driver", {})).fit(SSPS)
+    thr = store.thresholds(part, cells)
+    log(f"part {part}: thresholds ready, {thr['tx90'].shape[1]} cells; " + mem())
+    ctx = prepare(store, drv, SSPS, part, cells, cfg.get("early", 5), cfg.get("tlevel", 5), bool(cfg.get("qdm")))
+    out = run(ctx, store, drv, "ssp245", thr, cfg)
+    assert np.isfinite(out).all()
+    return out
+
+
 def write_submission(full: np.ndarray, path: str):
     """(86, 15, n_cells) in lat-ascending, lon-ascending flat order -> parquet (row_id + 15 columns)."""
     import pandas as pd
