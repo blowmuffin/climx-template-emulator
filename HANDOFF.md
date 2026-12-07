@@ -2,6 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## PAUSED 12-07 18:04 IST (user closed the laptop; read first)
+- No agent and no local job is running. Kaggle: `climx-emu-v7w0` (identity check only) may still be running; `climx-emu-v6a/v6b` (GPU) still QUEUED since the morning, harmless, delete if the GPU is needed.
+- Next action: ask the user's yes for `subs/native_K128_v6_f64.parquet` (ledger row 6, predicted 0.1025). Slot opens 05:30 IST 12-08; 8 slots remain to the deadline. Main session verified the file hash and the six hold-out lines against the agent's report.
+- After that: the gap to first place (0.1246) is still unexplained; plateau ingredients are worth about +0.001. Next plan must be a new idea, not more tuning.
+
 ## UPDATE 12-07 18:05 IST (build v7 done, Opus agent)
 - **Candidate ready, not uploaded: `subs/native_K128_v6_f64.parquet`** (SHA-256 9caad5c2088e82cd4a21f3d0ea3fb42ac2310205f2a61947573ea482d5ce2059; float32 original `native_K128_v6.parquet` 3693f7de...). v3 settings + same-year share 60/31/16/8/4 % + pool centring 0.5. All stage-4 checks pass (EXPERIMENTS top block). Native CPU hold-outs (stride 9): 370 0.17905 vs base 0.17791, 126 0.03948 vs 0.03915. Needs a ledger row in PREDICTIONS.md and the user's yes; upload command: `python -m kaggle competitions submit -c climx-main-track -f "subs/native_K128_v6_f64.parquet" -m "native K128 v6: same-year share + pool centring"`.
 - Built on Kaggle CPU notebooks `climx-emu-v7s0..s5` (land, 6 shards) + `-v7so` (ocean), outputs in `cache/v7/<shard>/`; `-v7w0` (wscale on, shard 0) runs only as an identity check against s0.
