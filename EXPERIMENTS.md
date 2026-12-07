@@ -30,7 +30,12 @@ Lite, `histfrom=1961 tlevel=5 gearly=2 amp=0.9 pr_clip=0`, hold 370 / hold 126 (
 | C1 + C3 (0.5) | 64 | 0.24357 | 0.06085 | +0.0023 / +0.0014 (additive) |
 | C1 + C2 1.5 + C3 0.5 | 128 | 0.24301 | 0.06346 | +0.0034 / +0.0009 |
 Stage B (local stores, K=12, stride 2, hold 370): base 0.19345, C1 0.19410, C1 fit-level ok, C2 1.5 0.19345, C3 0.20274, SO2 0.19422, C1+C2+C3 0.20289; test build with C1+C2+C3 on: finite, 18576 rows. No errors.
-Stage C pushed: `climx-emu-v6a` (hold 370, pushed 10:19, queued) and `climx-emu-v6b` (hold 126, 10:33); variants base, C1, C2 1.5, C3 0.5, C1+C3, C1+C2+C3 (K=128, stride 3). `climx-emu-b4` was deleted by the main session (2 h queued, no log).
+| C5 precipitation QDM strength 0.8 (seasonal, 8 levels, eps 0.1) | 64 | 0.24113 | 0.05954 | fail |
+| C1 + C3 + C5 | 64 | 0.24338 | 0.06094 | no gain over C1 + C3 |
+Off check after the QDM code: 0.24130 / 0.05947 again (commit c910f2e).
+
+**Stage C blocked (GPU queue).** `climx-emu-v6a` (hold 370, pushed 10:19) and `climx-emu-v6b` (hold 126, 10:33): variants base, C1, C2 1.5, C3 0.5, C1+C3, C1+C2+C3 (K=128, stride 3); both still QUEUED at 11:36 (v6a 77 min) after `climx-emu-b4` had sat 2 h queued (deleted by the main session). Probably the weekly GPU quota. `kernels/climx_emu_v6c` (hold 585) built, not pushed. CPU fallback `climx-emu-v6cpu` (hold 370) / `-v6cpub` (hold 126), stride 9, variants base, C1+C3, C1+C2+C3, started at once (CPU sessions are not queued) but run ~25 min per quarter of the templates, i.e. ~2 h per variant: results not before ~16:00; left running (LOSO lines appear in their logs per variant). Should have done: check the GPU queue (b4 queued since 08:36) before writing the plan's stage C; a CPU run needs far fewer cells (stride 27) or members to be useful within an hour.
+Recommended for the next file, on lite evidence only (no native confirmation yet): v3 settings + `same_frac=[0.6,0.31,0.16,0.08,0.04]` (template level) + `center=0.5`; `wscale=1.5` only if a native hold-out confirms it (passes at K=128 on lite, not at K=64). Not: SO2 predictor, QDM, forced-level same-year mapping.
 
 ### 12-07 09:20 IST: shared memory across scenarios (lite diagnostic)
 
