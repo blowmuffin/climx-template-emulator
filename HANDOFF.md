@@ -2,6 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-07 10:31 IST
+- `climx-emu-b4` (v3 + precipitation scaling) deleted: 2 h in the queue/running with no log line (user saw it running in the UI; the API said QUEUED). No v4 file exists. Its gain on hold-outs was within noise (-0.0004 / +0.0001 / +0.0025), so it is not re-run by itself; precipitation scaling is re-tested inside build v6.
+- Opus agent is executing `plans/BUILD_v6.md` (stage A, lite). Uncommitted edits in `src/core.py`, `src/pipeline.py`, `research/lite_cv.py` are the agent's.
+- Guard: a Kaggle notebook with no log line 15 min after start is stalled; record and remove it.
+
 ## UPDATE 12-07 09:40 IST (read first)
 - Peer research refreshed: `docs/COMMUNITY_1207.md`. We are rank 89 of 365 (0.10185); rank 2 is 0.11072, ranks 6-30 are 0.1060-0.1081, top 0.12458 unchanged since 10-02. arsen123's public recipe (0.10015) uses a **linear** driver (0.1 K warmer than ours) and otherwise the same class of emulator: so the two warming paths score about the same and the driver is not the missing 0.02. Ingredients it has that we lack: same-year share 60/31/16/8/4% for 2015-19, distance-weighted repeated analogs, an SO2 regressor (orthogonal to GMST) for temperature and rain, precipitation quantile-delta mapping, pool centring (subtract half the pool-mean residual on the daily fields), hist pool from 1933.
 - Own tests 12-07: shared weather across SSPs only in 2015 (strong) and 2016-17 (weak): worth ~+0.001 (`research/shared_memory.py`). Free CH4 / non-CO2 weights do not move the SSP2-4.5 path (`research/driver_ch4.py`). `kernels/climx_emu_b5` (linear driver, cfg `driver={"quad": False}`) is built, not pushed. `climx-emu-b4` still QUEUED at 09:16 (GPU queue or quota).
