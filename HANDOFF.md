@@ -2,8 +2,9 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## UPDATE 12-07 16:55 IST (build v7, Opus agent; in progress)
-- Sharded CPU build of `native_K128_v6` (v3 settings + same-year share 60/31/16/8/4 % + pool centring 0.5) on Kaggle CPU notebooks `climx-emu-v7s0..s5` (land, 6 shards) + `-v7so` (ocean). Done and downloaded: s0, s1, s2, ocean (`cache/v7/<shard>/`). Running: s3 (since 14:19), s4 (14:45), s5 (15:19), each ~2.6 h; `-v7w0` (wscale on, shard 0) runs only as an identity check against s0.
+## UPDATE 12-07 18:05 IST (build v7 done, Opus agent)
+- **Candidate ready, not uploaded: `subs/native_K128_v6_f64.parquet`** (SHA-256 9caad5c2088e82cd4a21f3d0ea3fb42ac2310205f2a61947573ea482d5ce2059; float32 original `native_K128_v6.parquet` 3693f7de...). v3 settings + same-year share 60/31/16/8/4 % + pool centring 0.5. All stage-4 checks pass (EXPERIMENTS top block). Native CPU hold-outs (stride 9): 370 0.17905 vs base 0.17791, 126 0.03948 vs 0.03915. Needs a ledger row in PREDICTIONS.md and the user's yes; upload command: `python -m kaggle competitions submit -c climx-main-track -f "subs/native_K128_v6_f64.parquet" -m "native K128 v6: same-year share + pool centring"`.
+- Built on Kaggle CPU notebooks `climx-emu-v7s0..s5` (land, 6 shards) + `-v7so` (ocean), outputs in `cache/v7/<shard>/`; `-v7w0` (wscale on, shard 0) runs only as an identity check against s0.
 - Settings by the plan rule from the CPU hold-outs: C1+C2+C3 won (370 0.18007 / 126 0.03948 vs C1+C3 0.17905 / 0.03948, base 0.17791 / 0.03915), but wscale 1.5 gives the same picks as C1+C3 for SSP2-4.5 (EXPERIMENTS top block), so the C1+C3 shards are that file.
 - To resume: download each finished shard `python -m kaggle kernels output ayushkasare/climx-emu-v7sN -p cache/v7/sN`; join `.venv/Scripts/python.exe -P src/join_shards.py cache/v7 native_K128_v6 subs`; check `.venv/Scripts/python.exe -P research/check_v7.py cache/v7 native_K128_v6 subs/native_K128_v6.parquet`. Not uploaded; needs the user's yes.
 - Kaggle allows 5 concurrent CPU sessions; CPU notebooks are 4 cpus / 2 torch threads (4 threads was slower).
