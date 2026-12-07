@@ -7,6 +7,14 @@ Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.
 - Code (commit 90a8e63): `pipeline.build_part` / `shard_cells` (land cells in 6 contiguous ranges, np.array_split; statistics and fits on all cells as before, then the subset), `emu_body.py` CFG `shard` = {part: land, i, n} or {part: ocean} writes `shard_<name>_<tag>.npz` (float32 indices, flat grid index, cfg), optional `threads`; `src/join_shards.py` joins (every grid cell exactly once, one cfg) and writes the float32 parquet + float64 copy; `research/check_v7.py` (stage-4 checks).
 - Stage 1, local stores (K=12, K_ocean=4, C1+C2+C3 on, 11:43 IST): unsharded build_test parquet and 3 land shards + ocean joined: **same SHA-256** (14d7843a...). Caveat: the local shards have 48 cells each, so BLAS block-size effects at full size are not covered by this test.
 - Stage 2, timing (`climx-emu-v7s0`, shard 0 of 6 = 4,646 land cells, C1+C3, batch 12): Kaggle CPU = 4 cpus, torch 2 threads; statistics pass 577 s (all 27,871 cells, 308 pool years); first quarter of the 258 templates 1,123 s. `climx-emu-v7s1` with 4 threads: first quarter 1,299 s (slower; threads left at the default 2). Estimate ~2 h per shard of 6. **Kaggle limit: 5 concurrent CPU sessions** ("Maximum batch CPU session count of 5 reached" on the 6th push).
+- Full-resolution CPU hold-outs (stride 9 = 3,097 land cells, K=128; `cache/v6cpu`, `cache/v6cpub`), total (late 2071-2100):
+| variant | hold 370 | hold 126 | sum |
+|---|---|---|---|
+| base (v3 settings) | 0.177908 (0.05025) | 0.039150 (0.00932) | 0.217058 |
+| C1+C3 (same-year 60/31/16/8/4 %, centre 0.5) | 0.179049 (0.05148) | 0.039479 (0.00994) | 0.218528 |
+| C1+C2+C3 (+ wscale 1.5) | 0.180066 (0.05393) | 0.039479 (identical to C1+C3 to 17 digits) | 0.219545 |
+  Plan rule: both qualify (neither below base); **C1+C2+C3 has the larger sum -> chosen** (16:10 IST). On SSP1-2.6 wscale 1.5 changes nothing at all (also on lite at K=128: 0.06255 both); not investigated.
+- Shards: C1+C3 shards (`climx-emu-v7s0..s5`, `-v7so`, name `native_K128_v6`) were started speculatively before the decision; s0/s1/s2 done in 9,027 / 9,994 / 9,481 s (outputs `cache/v7/s0..s2`); s3-s5 and ocean left running as a complete fallback file. C1+C2+C3 shards `climx-emu-v7w0..w5`, `-v7wo` (name `native_K128_v6w`) pushed from 16:12 IST into free slots.
 
 ## 12-07 09:26-10:35 IST: build plan v6, stage A (lite) and B (local dry run)
 
