@@ -2,6 +2,10 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-07 09:12 IST (read first)
+- **Submission 2: `native_K128_v3_f64.parquet` -> public 0.10185** (ref 59472778; predicted 0.103). We are on the plateau; top 0.12458. 8 slots left (12-08 ... 12-15); next opens 05:30 IST 12-08.
+- Open question now: where the missing 0.023 is. Hold-outs say the emulator is near its ceiling given the warming path, so the candidates are (a) the SSP2-4.5 warming path (ours vs linear form differ by 0.10 K; one pre-registered A/B on the board would tell which side is better), (b) something the top team does that we have not thought of.
+
 ## UPDATE 12-07 08:57 IST (read first; the 07:20 block below still holds otherwise)
 - The session stopped 12-05 ~07:35 and resumed 12-07 08:36. **The 12-05 and 12-06 UTC slots expired unused.** Today's slot (12-07 UTC) is open until 05:30 IST 12-08; 9 slots remain incl. today. Lesson: ask the user for the upload as soon as a candidate is ready instead of working on.
 - Candidate ready now: `subs/native_K128_v3_f64.parquet` (ledger row 5). `climx-emu-b4` (v3 + precipitation scaling on, `native_K128_v4`) was pushed 08:36 and is still QUEUED at 08:57 (GPU queue); it would differ from v3 only in the six precipitation indices (hold-outs: -0.0004 / +0.0001 / +0.0025).

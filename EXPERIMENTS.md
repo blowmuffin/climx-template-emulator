@@ -2,7 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-### 12-05 06:45-07:35 IST runs, read 12-07 08:36 IST: driver sensitivity natively, third hold-out, v3
+### 12-07 09:09 IST: submission 2, native v3 -> public 0.10185
+
+`subs/native_K128_v3_f64.parquet`, SHA-256 741ef7a06fb4e26b814263ed5703b4925217714498508f9be2000e7d4ce5546e, ref 59472778, uploaded 09:09 IST after the user's "Yes, upload v3", one upload (the CLI took >10 min; the submissions list was checked instead of re-running). **Public 0.10185** (ledger row 5 predicted 0.103). Rebuild: `kernels/make.py emu("climx-emu-b3", dict(K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, name="native_K128_v3", batch=4, holds=[], test=True))` on stores `climx-store-a/b` with `cache/annual.npz` (native series). `climx-emu-b4` (precipitation scaling on) still queued at 09:10.
+
+## 12-05 06:45-07:35 IST runs, read 12-07 08:36 IST: driver sensitivity natively, third hold-out, v3
 
 (The session stopped on 12-05 ~07:35 IST and resumed 12-07 08:36 IST. **The 12-05 and 12-06 UTC slots expired unused**; nothing was uploaded.)
 - **v3** (`climx-emu-b3`): `subs/native_K128_v3.parquet` SHA-256 704819f27b49e1c8eaaff6611fe9428c8f65ba0b40944c7f2b91ae049d02c442; float64 copy `native_K128_v3_f64.parquet` 741ef7a06fb4e26b814263ed5703b4925217714498508f9be2000e7d4ce5546e. v2 settings, driver on native series. v3 - v2: TXx rms 0.02 K.
