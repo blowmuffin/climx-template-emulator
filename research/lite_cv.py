@@ -4,6 +4,10 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  drv=oracle : target warming level = 21-yr smoothed GMST of the held-out run (cost of the driver)
  same=f0,f1 : fraction of members that use the same calendar year of the training SSPs in 2015, 2016, ...
  quad=1     : response quadratic in the warming level
+ samelvl=fit: same-year templates mapped from their forced level (fit + early anomaly), not their template level
+ wscale=1.5 [wcand=1] : distance-weighted repeated templates, counts ~ exp(-|dg|/wscale) over the wcand*K nearest
+ center=0.5 : pool centring of the mapped temperatures (fraction of the members' mean monthly residual)
+ so2=0.5 [so2tau=2] : fast sulphur predictor (orthogonal to the warming level), weight on its mean shift
 """
 import sys; sys.path.insert(0, "src")
 import time
@@ -11,6 +15,7 @@ import numpy as np, torch
 import lite
 from core import VARS, Response, emulate, monthly_stats, nearest_picks
 from driver import SSPS, Driver, running, series
+from pipeline import members
 from fastidx import COLS
 
 o = dict(a.split("=") for a in sys.argv[1:])
@@ -84,13 +89,29 @@ for hold in holds:
         sy = [[i for i, (key, jj) in enumerate(pool) if key != "hist" and jj == j] for j in range(len(same))]
         kp = int(o.get("Kp", k))
         pred = None
+        cfgm = dict(same_frac=same, same_lvl=o.get("samelvl", "level"), wscale=float(o.get("wscale", 0)),
+                    wcand=float(o.get("wcand", 1)), center=float(o.get("center", 0)), so2=float(o.get("so2", 0)),
+                    so2_tau=float(o.get("so2tau", 2)))
+        mb = None if (quad or cheat) else members([(kk_, jj, lite.META[kk_]["years"][jj]) for kk_, jj in pool], g, g_t,
+                                                  drv, hold, ne, cfgm)
+        Pp, Pt, gt_, rsp, opts = P_pool, feat(g_t), get, resp, {}
+        if mb is not None:
+            Pp, Pt, opts, src = mb["P"], mb["P_t"], mb["opts"], mb["src"]
+            if len(src) > len(pool):
+                gt_ = lambda i, _s=src: get(int(_s[i]))
+            if Pp.shape[1] > 1:
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)])
         for kind, kk in ([("both", k)] if kp == k else [("T", k), ("P", kp)]):
-            picks = nearest_picks(g, g_t, kk, sy, same)
+            if mb is None:
+                picks = nearest_picks(g, g_t, kk, sy, same)
+            else:
+                picks = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"])
             if cheat:                                # the kk nearest years in time of the held-out run itself, never the same year
                 oj = np.array([pool[i][1] for i in own])
                 picks = np.stack([np.array(own)[np.argsort(np.abs(oj - y) + 1000 * (oj == y), kind="stable")[:kk]] for y in range(86)])
-            r = emulate(get, P_pool, feat(g_t), picks, resp, thr, batch=16, spread=spread, amp=amp, kind=kind,
-                        pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))))
+            center = rsp.centring(mean, Pp, picks, cfgm["center"], None if mb is None else mb["src"])                 if (cfgm["center"] and kind != "P") else None
+            r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
+                        pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **opts)
             pred = r if pred is None else pred + r
         np.save(f"cache/pred_lite_{hold}_{o.get('tag', 'x')}.npy", pred.astype(np.float32))
         tot, per = sc.score(tr, pred)

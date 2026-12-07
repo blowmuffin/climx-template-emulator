@@ -146,6 +146,13 @@ class Driver:
             g = g + weight * running(series(key)[1] - g, window)
         return g
 
+    def so2_fast(self, key, tau=2.0):
+        """(251,): the driver's sulphur forcing term of run hist -> key (W m-2, fitted s_so2, s0), passed
+        through a one-box response with time scale tau years (a fast aerosol predictor)."""
+        C = components(series(key)[0])
+        s0 = np.exp(self.z[1])
+        return box(self.z[0] * (np.log1p(C[:, 5] / s0) - np.log1p(1.0 / s0)), tau)
+
     def fast_slow(self, key, split=10.0):
         """(251, 2): the warming carried by the fast boxes (tau < split years) and by the slow ones."""
         D = self.design(series(key)[0], self.z)[:, 1:] * self.coef[1:]

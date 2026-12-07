@@ -56,33 +56,77 @@ def prepare(store, drv, train_ssps, part, cells, early=5, window=5):
                 grid=(index, len(store.lat), len(store.lon)))
 
 
+def members(pool, g, g_t, drv, target_key, early, cfg):
+    """Predictor rows of the (possibly extended) template pool and of the target years, shared by the
+    lite CV and the native runs. pool: [(key, j, year)], g: template levels, g_t: target levels (Y,).
+    Returns dict(P (n_ext, p), P_t (Y, p), src (n_ext,) pool row of each entry, same, exclude, opts)."""
+    n = len(pool)
+    gx, src = list(g), list(range(n))
+    sf = cfg.get("same_frac", ())
+    same = [[i for i, (k, j, y) in enumerate(pool) if k != "hist" and y == 2015 + m] for m in range(len(sf))]
+    exclude = []
+    if sf and cfg.get("same_lvl", "level") == "fit":     # same-year templates keep their weather: level = forced fit + early anomaly
+        for m, ids in enumerate(same):
+            new = []
+            for i in ids:
+                k, j, y = pool[i]
+                new.append(len(gx)); exclude.append(len(gx))
+                gx.append(drv.level(k, early)[y - 1850]); src.append(i)
+            same[m] = new
+    gx, src = np.array(gx), np.array(src)
+    P, P_t = gx[:, None], g_t[:, None]
+    opts = {}
+    w = cfg.get("so2", 0.0)
+    if w:                                                # fast sulphur predictor, orthogonal to the warming level over the pool
+        tau = cfg.get("so2_tau", 2.0)
+        ser = {k: drv.so2_fast(k, tau) for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
+        e = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
+        A = np.stack([np.ones(len(gx)), gx], 1)
+        bb = np.linalg.lstsq(A[:n], e[:n], rcond=None)[0]
+        e_t = drv.so2_fast(target_key, tau)[165:]
+        P = np.stack([gx, e - A @ bb], 1)
+        P_t = np.stack([g_t, e_t - np.stack([np.ones(len(g_t)), g_t], 1) @ bb], 1)
+        opts = dict(pw=(1.0, w), pw_sd=(1.0, 0.0))
+    return dict(P=P, P_t=P_t, src=src, same=same, exclude=exclude, opts=opts)
+
+
 def run(ctx, store, drv, target_key, thr, cfg):
     """Mean indices (86, 15, N) of the emulator for target_key from a prepared pool.
     cfg: K (temperature members), K_pr (precipitation members, default K), spread, asym, amp, pr_clip,
-    smooth (dict box, season, what), same_frac, batch; K_ocean for the unscored part."""
-    pool, g, part = ctx["pool"], ctx["g"], ctx["part"]
-    P = g[:, None]
-    sm = dict(cfg["smooth"], grid=ctx["grid"]) if cfg.get("smooth") and part == "land" else None
-    resp = Response().fit(ctx["mean"], ctx["logsd"], P, smooth=sm, cells=ctx["cells"]).to(store.device)
+    smooth (dict box, season, what), same_frac, same_lvl ('level' | 'fit'), wscale / wcand (distance-
+    weighted repeats), center (pool-centring fraction), so2 / so2_tau (fast sulphur predictor weight),
+    batch; K_ocean for the unscored part."""
+    pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
         f0 = drv.predict(target_key)[165]
         g_t = f0 + (g_t - f0) * cfg.get("g_scale", 1.0) + cfg.get("g_off", 0.0)
-    same = [[i for i, (k, j, y) in enumerate(pool) if k != "hist" and y == 2015 + n] for n in range(len(cfg.get("same_frac", ())))]
-    kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
-              asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7))
+    mb = members(pool, ctx["g"], g_t, drv, target_key, ctx["early"], cfg)
+    P, P_t, src = mb["P"], mb["P_t"], mb["src"]
     n = len(pool)
+    sm = dict(cfg["smooth"], grid=ctx["grid"]) if cfg.get("smooth") and part == "land" else None
+    resp = Response().fit(ctx["mean"], ctx["logsd"], P[:n], smooth=sm, cells=ctx["cells"]).to(store.device)
+    kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
+              asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), **mb["opts"])
+    get, tails = ctx["get"], ctx["tails"]
+    if len(src) > n:
+        get = lambda i, _g=ctx["get"]: _g(int(src[i]))
+        tails = ctx["tails"][torch.as_tensor(src, device=ctx["tails"].device)]
     Kt = min(cfg["K"] if part == "land" else cfg.get("K_ocean", 8), n)
     Kp = min(cfg.get("K_pr", cfg["K"]) if part == "land" else cfg.get("K_ocean", 8), n)
     out = None
     for kind, K in ([("both", Kt)] if Kt == Kp else [("T", Kt), ("P", Kp)]):
-        picks = nearest_picks(g, g_t, K, same, cfg.get("same_frac", ()))
-        dg = np.abs(g[picks] - g_t[:, None])
+        picks = nearest_picks(P[:, 0], P_t[:, 0], K, mb["same"], cfg.get("same_frac", ()), cfg.get("wscale", 0.0),
+                              cfg.get("wcand", 1.0), mb["exclude"])
+        dg = np.abs(P[picks, 0] - P_t[:, None, 0])
         used = len(np.unique(picks))
         log(f"   {part} {kind}: pool {n} years, K={K}, |dg| mean {dg.mean():.3f} max {dg.max():.3f}, templates used {used}")
+        center = None
+        if cfg.get("center") and kind != "P":
+            center = resp.centring(ctx["mean"], P, picks, cfg["center"], src, ctx["cells"], store.device)
         step = max(1, used // 4)
         prog = lambda a, b: (a % step == 0 or a == b) and log(f"   templates {a}/{b}")
-        r = emulate_tm(ctx["get"], ctx["tails"], P, g_t[:, None], picks, resp, thr, progress=prog, kind=kind, **kw)
+        r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, **kw)
         out = r if out is None else out + r
     return out
 

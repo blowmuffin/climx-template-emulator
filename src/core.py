@@ -123,7 +123,10 @@ class Response:
         self.S = np.linalg.solve(G, Aw.T)                                   # (p+1, n)
         self.A, self.Ginv_diag = A, np.diag(np.linalg.inv(G))
         self.M = month_matrix()
-        self.mean = {v: self._solve(a, "mean") for v, a in mean.items()}    # (p+1, 365, N) float32
+        self.mean, self.mean_m = {}, {}
+        for v, a in mean.items():
+            self.mean[v] = self._solve(a, "mean")                               # (p+1, 365, N) float32
+            self.mean_m[v] = self._last_monthly                                 # (p+1, 12, N) numpy
         self.logsd = {v: self._solve(a, "logsd") for v, a in logsd.items()}
         return self
 
@@ -151,6 +154,7 @@ class Response:
                 c[1:] = cs + lam * d
         if self._cells is not None:
             c = c[:, :, self._cells]
+        self._last_monthly = c.astype(np.float32)                              # (p+1, 12, N), kept for pool centring
         return torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32))
 
     def to(self, device):
@@ -163,29 +167,63 @@ class Response:
         dp = torch.as_tensor(np.asarray(P, np.float64) - self.P0, dtype=torch.float32, device=coef.device)
         return coef[0] + torch.tensordot(dp, coef[1:], dims=1)
 
-    def delta(self, coef, Pa, Pb):
-        dp = torch.as_tensor(np.asarray(Pa, np.float64) - np.asarray(Pb, np.float64), dtype=torch.float32,
-                             device=coef.device)
+    def delta(self, coef, Pa, Pb, w=None):
+        """Fitted change from Pb to Pa; w (p,): weight of each predictor's part (None: all 1)."""
+        dp = np.asarray(Pa, np.float64) - np.asarray(Pb, np.float64)
+        if w is not None:
+            dp = dp * np.asarray(w, np.float64)
+        dp = torch.as_tensor(dp, dtype=torch.float32, device=coef.device)
         return torch.tensordot(dp, coef[1:], dims=1)
 
+    def centring(self, mean: dict, P_pool, picks, frac: float, src=None, cells=None, device="cpu") -> dict:
+        """Pool centring (daily-field correction, one fraction for all cells and indices): for each target
+        year, frac x the mean over its members of the template's monthly-mean residual from the fitted
+        response at the template's own state. mean: var -> (n, 12, N_all) pool monthly means (the statistics
+        given to fit); picks (Y, R) index rows of P_pool; src maps those rows to rows of mean (duplicated
+        pool entries); cells: subset of N_all. Returns var -> (Y, 12, N) float32 tensors (subtract)."""
+        Y, R = picks.shape
+        rows = picks if src is None else np.asarray(src)[picks]
+        n = next(iter(mean.values())).shape[0]
+        Wt = np.zeros((Y, n))
+        for y in range(Y):
+            np.add.at(Wt[y], rows[y], 1.0 / R)
+        Pbar = np.asarray(P_pool, np.float64)[picks].mean(1)                              # (Y, p)
+        out = {}
+        for v in TEMPS:
+            a = mean[v]
+            Na = a.shape[2]
+            keep = np.arange(Na) if cells is None else np.asarray(cells)
+            mb = np.empty((Y, 12, len(keep)))
+            for m in range(12):                                                             # month by month: no float64 copy of the pool
+                mb[:, m] = Wt @ a[:, m, keep].astype(np.float64)
+            c = self.mean_m[v].astype(np.float64)                                           # (p+1, 12, N)
+            fit = c[0][None] + np.einsum("yp,pmn->ymn", Pbar - self.P0, c[1:])
+            out[v] = torch.from_numpy((frac * (mb - fit)).astype(np.float32)).to(device)
+        return out
+
     def apply(self, x: dict, Pi, Py, D: int = 365, spread: bool = True, pr_clip: float = 0.7,
-              amp: float = 1.0, kind: str = "both", pr_units: str = "mm", asym: bool = False) -> dict:
+              amp: float = 1.0, kind: str = "both", pr_units: str = "mm", asym: bool = False,
+              pw=None, pw_sd=None, corr=None) -> dict:
         """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days.
-        kind: 'both', 'T' (temperatures only) or 'P' (precipitation only)."""
+        kind: 'both', 'T' (temperatures only) or 'P' (precipitation only). pw / pw_sd: weight of each
+        predictor's part in the mean shift / the spread change (None: all 1). corr: var -> (365, N)
+        subtracted from the mapped temperatures (pool centring)."""
         out = {}
         if kind in ("both", "T"):
             for v in TEMPS:
-                d = amp * self.delta(self.mean[v], Py, Pi)
+                d = amp * self.delta(self.mean[v], Py, Pi, pw)
                 if spread and v in self.logsd:
                     mu_i = self.level(self.mean[v], Pi)
                     if asym:                                      # the cold and the warm side of the distribution scale separately
-                        f = torch.where(x[v] < mu_i, torch.exp(self.delta(self.logsd[v + "_lo"], Py, Pi)),
-                                        torch.exp(self.delta(self.logsd[v + "_hi"], Py, Pi)))
+                        f = torch.where(x[v] < mu_i, torch.exp(self.delta(self.logsd[v + "_lo"], Py, Pi, pw_sd)),
+                                        torch.exp(self.delta(self.logsd[v + "_hi"], Py, Pi, pw_sd)))
                     else:
-                        f = torch.exp(self.delta(self.logsd[v], Py, Pi))
+                        f = torch.exp(self.delta(self.logsd[v], Py, Pi, pw_sd))
                     y = mu_i + d + (x[v] - mu_i) * f
                 else:
                     y = x[v] + d
+                if corr is not None:
+                    y = y - corr[v]
                 out[v] = y[:D]
         if kind in ("both", "P"):
             out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units)[:D]
@@ -236,18 +274,46 @@ def monthly_stats(get, n: int, with_tails: bool = False, progress=None):
 
 
 # ----------------------------------------------------------------------------- members
-def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=()):
+def largest_remainder(w, n: int) -> np.ndarray:
+    """Integer counts summing to n, proportional to the weights w (largest-remainder rounding)."""
+    q = np.asarray(w, np.float64) / np.sum(w) * n
+    c = np.floor(q).astype(int)
+    r = n - c.sum()
+    if r > 0:
+        c[np.argsort(-(q - c), kind="stable")[:r]] += 1
+    return c
+
+
+def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1.0, exclude=None):
     """(n_years, K) pool indices: the K nearest templates in warming level for each target year.
     same[j]: pool indices of calendar year j (0 = first target year) in the training SSPs; a share
     same_frac[j] of the members of target year j uses them (all runs branch from the same 2014 state,
-    so the first years share weather; one fixed share per year, forum 757634)."""
-    order = np.argsort(np.abs(np.asarray(g_pool)[None, :] - np.asarray(g_tgt)[:, None]), axis=1, kind="stable")
+    so the first years share weather; one fixed share per year, forum 757634).
+    wscale > 0: distance-weighted repeats; the remaining members are spread over the round(wcand*n)
+    nearest templates with counts proportional to exp(-|dg| / wscale) (largest remainder).
+    exclude: pool indices that are never picked as nearest templates (duplicated same-year entries)."""
+    g_pool, g_tgt = np.asarray(g_pool, np.float64), np.asarray(g_tgt, np.float64)
+    dist = np.abs(g_pool[None, :] - g_tgt[:, None])
+    if exclude is not None and len(exclude):
+        dist[:, np.asarray(exclude)] = np.inf
+    order = np.argsort(dist, axis=1, kind="stable")
     picks = order[:, :K].copy()
-    for j, f in enumerate(same_frac):
+    for j in range(len(g_tgt)):
+        f = same_frac[j] if j < len(same_frac) else 0.0
         n = int(round(f * K))
-        if n and same and same[j]:
-            rest = [i for i in order[j] if i not in set(same[j])][: K - n]
-            picks[j] = np.array((list(same[j]) * K)[:n] + rest)
+        sm = list(same[j]) if (n and same and j < len(same) and same[j]) else []
+        n = n if sm else 0
+        if not n and not wscale:
+            continue
+        cand = [i for i in order[j] if i not in set(sm)] if sm else list(order[j])
+        if wscale:
+            nc = max(1, int(round(wcand * (K - n))))
+            cand = np.array(cand[:nc])
+            cnt = largest_remainder(np.exp(-dist[j, cand] / wscale), K - n)
+            rest = list(np.repeat(cand, cnt))
+        else:
+            rest = cand[: K - n]
+        picks[j] = np.array((sm * K)[:n] + rest)
     return picks
 
 
@@ -262,9 +328,26 @@ def _indices(X, th, tail, kind):
     return out
 
 
+_MT: dict = {}
+
+
+def _daily_corr(center, y):
+    """Monthly pool-centring correction of target year y -> var -> (365, N) on its device (None if off)."""
+    if center is None:
+        return None
+    out = {}
+    for v, c in center.items():
+        key = str(c.device)
+        if key not in _MT:
+            _MT[key] = torch.as_tensor(month_matrix(), dtype=torch.float32, device=c.device)
+        out[v] = _MT[key] @ c[y]
+    return out
+
+
 def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
-            progress=None, kind: str = "both", pr_clip: float = 0.7, **opts) -> np.ndarray:
-    """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member."""
+            progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, **opts) -> np.ndarray:
+    """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member.
+    center: var -> (n_years, 12, N) pool-centring correction (Response.centring) or None."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=thr["tx90"].device)
@@ -275,8 +358,9 @@ def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int
         tail = None
         for yi in range(Y):
             D = last_days if yi == Y - 1 else 365
+            cr = _daily_corr(center, yi) if kind != "P" else None
             parts = [resp.apply(get(int(picks[yi, r])), P_pool[int(picks[yi, r])], P_tgt[yi], D, kind=kind,
-                                pr_clip=pr_clip, **opts) for r in rs]
+                                pr_clip=pr_clip, corr=cr, **opts) for r in rs]
             X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
             acc[yi] += _indices(X, th, tail, kind).view(15, B, N).sum(1).to(torch.float64)
             if kind != "T":
@@ -292,7 +376,7 @@ def pool_tails(get, n: int) -> torch.Tensor:
 
 
 def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
-               progress=None, kind: str = "both", pr_clip: float = 0.7, **opts) -> np.ndarray:
+               progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, **opts) -> np.ndarray:
     """Same result as `emulate`, computed template by template: each template year is loaded once and
     mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
     precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`."""
@@ -310,7 +394,8 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
             D = last_days if name == "last" else 365
             for b0 in range(0, len(yy), batch):
                 yb, rb = yy[b0:b0 + batch], rr[b0:b0 + batch]
-                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind=kind, pr_clip=pr_clip, **opts) for y in yb]
+                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind=kind, pr_clip=pr_clip,
+                                    corr=_daily_corr(center, int(y)) if kind != "P" else None, **opts) for y in yb]
                 X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
                 tail = None
                 if name != "first" and kind != "T":
