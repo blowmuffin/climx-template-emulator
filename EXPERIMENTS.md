@@ -5,7 +5,7 @@ Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.
 ## 12-07 11:40- IST: build plan v7, sharded CPU build (in progress)
 
 - Code (commit 90a8e63): `pipeline.build_part` / `shard_cells` (land cells in 6 contiguous ranges, np.array_split; statistics and fits on all cells as before, then the subset), `emu_body.py` CFG `shard` = {part: land, i, n} or {part: ocean} writes `shard_<name>_<tag>.npz` (float32 indices, flat grid index, cfg), optional `threads`; `src/join_shards.py` joins (every grid cell exactly once, one cfg) and writes the float32 parquet + float64 copy; `research/check_v7.py` (stage-4 checks).
-- Stage 1, local stores (K=12, K_ocean=4, C1+C2+C3 on, 12:43 IST): unsharded build_test parquet and 3 land shards + ocean joined: **same SHA-256** (14d7843a...). Caveat: the local shards have 48 cells each, so BLAS block-size effects at full size are not covered by this test.
+- Stage 1, local stores (K=12, K_ocean=4, C1+C2+C3 on, 11:43 IST): unsharded build_test parquet and 3 land shards + ocean joined: **same SHA-256** (14d7843a...). Caveat: the local shards have 48 cells each, so BLAS block-size effects at full size are not covered by this test.
 - Stage 2, timing (`climx-emu-v7s0`, shard 0 of 6 = 4,646 land cells, C1+C3, batch 12): Kaggle CPU = 4 cpus, torch 2 threads; statistics pass 577 s (all 27,871 cells, 308 pool years); first quarter of the 258 templates 1,123 s. `climx-emu-v7s1` with 4 threads: first quarter 1,299 s (slower; threads left at the default 2). Estimate ~2 h per shard of 6. **Kaggle limit: 5 concurrent CPU sessions** ("Maximum batch CPU session count of 5 reached" on the 6th push).
 
 ## 12-07 09:26-10:35 IST: build plan v6, stage A (lite) and B (local dry run)

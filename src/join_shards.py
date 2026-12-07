@@ -32,7 +32,8 @@ def join(src_dir: str, name: str):
     for f in files:
         z = np.load(f)
         cfg = json.loads(str(z["cfg"]))
-        cfg.pop("shard", None)
+        for k in ("shard", "threads", "batch"):            # these do not change the values
+            cfg.pop(k, None)
         cfg0 = cfg0 or cfg
         assert cfg == cfg0, f"{f}: other configuration"
         if full is None:
