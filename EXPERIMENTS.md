@@ -2,6 +2,26 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 10:37 IST: lite tests after the decomposition (K=128, hist from 1961, centring 0.5 as reference); builds
+
+Lite, hold 370 / hold 126 (`cache/log_lcv_1208a/b/c.txt`), reference centring 0.5 = 0.24089 / 0.06305:
+
+| variant | 370 | 126 | reading |
+|---|---|---|---|
+| centring 0.75 | 0.24125 | 0.06299 | flat |
+| centring 1.0 | 0.24149 | 0.06277 | flat |
+| centring 1.0 + quadratic response | 0.24016 | 0.06222 | worse |
+| centring 0.75 + quadratic response | 0.24003 | 0.06220 | worse |
+| hist pool from 1850 | 0.24085 | 0.06381 | +0.0008 on 126 only; native stores start in 1961, not worth a re-pack |
+| precipitation from 220 members, unchanged | 0.23395 | 0.06190 | worse: far templates need the scaling |
+| precipitation from 220 members, scaling on (pr_clip 0.7) | 0.24037 | 0.06156 | see numbers |
+
+Hold SSP5-8.5 (interpolation in aerosols): reference 0.26522; sulphur predictor weight 0.5 / 1.0: 0.26556 / 0.26572. No gain worth the risk seen on 126 (-0.013).
+
+Reading: on the hold-outs this emulator family is exhausted; every remaining option is worth <= 0.001. The choices hold-outs cannot settle are SSP2-4.5-specific (warming path first).
+
+Builds: `climx-emu-b7` -> `subs/native_K128_v7lin(_f64).parquet` done and checked (ledger row 7). `climx-emu-b6` (v7 = v3 + centring, our driver) QUEUED on GPU since 08:40; fallback pushed 10:25 on CPU shards `climx-emu-v8s0..s4` (name `native_K128_v7`, 6 land shards; `-v8s5` and `-v8so` are pushed by a background loop when two shards finish). Join: `.venv/Scripts/python.exe -P src/join_shards.py cache/v8 native_K128_v7 subs`.
+
 ## 12-08 08:47 IST: GPU hold-outs of v6 ingredients (stride 3), score decomposition, shared low-frequency test
 
 **GPU hold-outs** (`climx-emu-v6a` SSP3-7.0, `-v6b` SSP1-2.6, finished overnight; every 3rd land cell, K=128):
