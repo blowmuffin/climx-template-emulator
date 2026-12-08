@@ -2,6 +2,22 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 17:55 IST: hypothesis tests while the fast/slow build runs; the "regional response error" is multi-decadal internal variability; split member counts flat natively
+
+**Split member counts, native hold-out SSP3-7.0** (`climx-emu-v9a`, stride 3, centring 0.5): K=128 0.17801; temperature 180 / rain 96 0.17814; 180 / 128 0.17791; 128 / 96 0.17824; 160 / 128 0.17797. All within +-0.0002: below the 0.0005 gate, **not adopted** (`-v9b` on SSP1-2.6 still queued; it cannot change the decision).
+
+**Four hypotheses on the native hold-out arrays** (`research/hypo1.py`):
+- Amplitude of the predicted change (pooled slope of truth on prediction): 370 temperature indices 1.01-1.16 (right size), rain 1.0-1.5 (we under-predict the rain change when the target is beyond the pool); 126 0.57-0.90 for temperature (the left-out path is 0.1 K too warm on a run that warms only 0.5 K).
+- Share of the squared error by period (2015-44 / 2045-72 / 2073-2100) equals the share of the truth's variance for every index: no period is worse than the others.
+- Edge years 2015, 2016, 2099, 2100: land-mean standardized error within +-0.25 except WSDI 2100 on 370 (-0.43) and CSDI 2016 on 126 (-0.51); nothing systematic in the 364-day year.
+- Year-by-year land-mean error of the two hold-outs: correlation -0.2..+0.25, no index shows a common calendar-year signal.
+
+**Polar and northern regions** (`research/hypo2.py`): in northern Europe (region 16) frost days in the truth rise 110.8 -> 116.7 on SSP1-2.6 while we predict 115.4 -> 109.0; on SSP3-7.0 the truth falls 120 -> 78 and we predict 115 -> 90. Arctic Russia (region 28) has 293.8 frost days in 2015-44 on SSP3-7.0 and 286.9 on SSP1-2.6, under nearly the same forcing.
+
+**What it is** (`research/hypo3.py`, `research/hypo4.py`, lite annual-mean tas): the largest late errors sit in the land cells north of 60 N (+0.4..+0.8 K on 126, -0.5..-0.8 K on 370). Lagged, cumulative and fast/slow predictors do not remove them (126 late z2 6.7 -> 18-20 with a lag term; 370 4.1 -> 4.4). Residuals of the land mean north of 60 N from the full fit, 30-year means: hist blocks +0.30, -0.27, -0.21, +0.15, -0.07; **2015-44: SSP1-2.6 +0.30, SSP3-7.0 -0.20, SSP5-8.5 +0.11 K**, with an interannual sd of 0.49 K (white noise would give 0.09 K). The three runs differ by 0.5 K in the first 30 years under almost the same forcing and with different signs: this is multi-decadal internal variability of the high latitudes, not a forced response, and its phase is not shared through the 2014 state. 30-60 N land: hist blocks +-0.3, SSP runs mostly below 0.1. Tropics: below 0.1 everywhere.
+
+Reading: most of the excess per-cell offset of the temperature indices (block of 16:25) is the truth's own multi-decadal variability at high latitudes, which no emulator can predict; the antisymmetric errors of the two hold-outs come from each run sitting in the other's training pool. The case for the fast/slow variant is weaker than when it was planned; it stays a board comparison with no expected gain, to be judged after the agent's lite numbers.
+
 ## 12-08 16:25 IST: search for a lever of 0.005: per-cell offsets are bias, not noise, but no predictor we can validate removes it
 
 1. **Offsets by period** (`research/offset_windows.py`, native hold-out arrays): z2 = n x (window-mean pred - truth)^2 / interannual variance; sampling noise alone gives 1.3-1.5. Rain indices: 1.3-1.7 in 2015-44 and 2043-72, 1.5-2.8 in 2071-2100. Temperature indices: 1.4-3.0 / 1.8-5.2 / 2.2-6.1 (worst TR 5.2-6.1 and WSDI 3.6-3.9 on 126, FD 5.5 on 370 late). Excess over noise is worth about 0.01 nNSE per temperature index, 0.005-0.006 in total (estimate).

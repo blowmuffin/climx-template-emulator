@@ -40,6 +40,7 @@
 - F16 (12-08): the board confirms the driver. v7lin (linear path, +0.07..+0.10 K) scored 0.09508 against 0.10185 for v3: a 0.1 K path error costs ~0.008 on the board, as on hold-outs, and the optimum lies within about -0.05..+0.02 K of our path. The public recipe's path equals ours until 2050 and is +0.05..+0.09 K warm after; its emulator is no better than ours.
 
 - M5 (12-07): two daily slots (12-05, 12-06 UTC) expired with a validated candidate on disk, because I kept developing instead of stopping to ask for the upload, and the session then ended. Guard: the moment a candidate passes the gate, end the turn with the upload question; improvements go into the next day's file.
+- F17 (12-08): land north of 60 N has multi-decadal internal variability of +-0.3 K in 30-year means (the three SSP runs differ by 0.5 K in 2015-44 under the same forcing, signs not shared). It shows up as a 'regional response error' in the hold-outs (worth ~0.005) that no predictor removes; it is noise of the truth, not a lever. Check 30-year residuals of all runs before building a second predictor (`research/hypo4.py`).
 
 ## Questions the leaderboard will answer
 - How far below the lite CV a lite-grid, NN-upscaled emulator lands on full-res truth (ledger row 1), i.e. how much full resolution is worth.
