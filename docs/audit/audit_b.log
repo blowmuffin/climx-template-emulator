@@ -1,0 +1,121 @@
+[      0s pid7] PART b OPT {'thin_extra': 1, 'temp_chunks': 3, 'lite_step': 6, 'procs': 4, 'inventory': ['ssp126', 'ssp370'], 'stats': ['ssp126', 'ssp370'], 'lite': ['ssp126', 'ssp370'], 'lite_year': {'ssp126': 2057, 'ssp370': 2057}}
+[      0s pid7] cpu 4 disk free GB 19.5
+[      0s pid7] ram GB 31.3
+[      0s pid7] full ssp126 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp126.nc 30.87 GB
+[      0s pid7] full ssp370 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp370.nc 30.85 GB
+[      0s pid7] lite ssp126 /kaggle/input/competitions/climx-main-track/archive/NorESM2-MM_r1i1p1f1_with_forcing_subsampled_16_train_ssp126.nc
+[      0s pid7] lite ssp370 /kaggle/input/competitions/climx-main-track/archive/NorESM2-MM_r1i1p1f1_with_forcing_subsampled_16_train_ssp370.nc
+[      8s pid7] land cells 27871 regions 46
+[      8s pid7] inventory ssp126 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp126.nc 30.873 GB
+[     20s pid7] inventory ssp370 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp370.nc 30.848 GB
+[     32s pid7] 16 tasks on 4 processes: [('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp126.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_stats', 'cing_train_ssp370.nc'), ('task_lite', 'cing_train_ssp126.nc'), ('task_lite', 'cing_train_ssp370.nc')]
+[     34s pid32]    C _forcing_train_ssp126.nc pr year 2015 (1/86) 2s
+[     38s pid29]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2015 (1/29) 6s
+[     38s pid30]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2044 (1/29) 6s
+[     38s pid31]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2073 (1/28) 6s
+[     55s pid32]    C _forcing_train_ssp126.nc pr year 2025 (11/86) 23s
+[     75s pid32]    C _forcing_train_ssp126.nc pr year 2035 (21/86) 43s
+[     92s pid29]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2025 (11/29) 60s
+[     92s pid31]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2083 (11/28) 61s
+[     92s pid30]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2054 (11/29) 61s
+[     95s pid32]    C _forcing_train_ssp126.nc pr year 2045 (31/86) 63s
+[    115s pid32]    C _forcing_train_ssp126.nc pr year 2055 (41/86) 83s
+[    135s pid32]    C _forcing_train_ssp126.nc pr year 2065 (51/86) 103s
+[    146s pid29]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2035 (21/29) 114s
+[    146s pid30]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2064 (21/29) 115s
+[    146s pid31]    C _forcing_train_ssp126.nc tas+tasmax+tasmin year 2093 (21/28) 115s
+[    155s pid32]    C _forcing_train_ssp126.nc pr year 2075 (61/86) 123s
+[    175s pid32]    C _forcing_train_ssp126.nc pr year 2085 (71/86) 143s
+[    184s pid7] collected C _forcing_train_ssp126.nc ['tas', 'tasmax', 'tasmin'] 152s
+[    187s pid36]    C _forcing_train_ssp126.nc huss year 2015 (1/86) 2s
+[    190s pid7] collected C _forcing_train_ssp126.nc ['tas', 'tasmax', 'tasmin'] 159s
+[    191s pid7] collected C _forcing_train_ssp126.nc ['tas', 'tasmax', 'tasmin'] 159s
+[    192s pid37]    C _forcing_train_ssp126.nc psl year 2015 (1/86) 2s
+[    193s pid38]    C _forcing_train_ssp126.nc sfcWind year 2015 (1/86) 2s
+[    196s pid32]    C _forcing_train_ssp126.nc pr year 2095 (81/86) 164s
+[    204s pid36]    C _forcing_train_ssp126.nc huss year 2025 (11/86) 19s
+[    205s pid7] collected C _forcing_train_ssp126.nc ['pr'] 173s
+[    208s pid37]    C _forcing_train_ssp126.nc psl year 2025 (11/86) 18s
+[    209s pid38]    C _forcing_train_ssp126.nc sfcWind year 2025 (11/86) 19s
+[    211s pid39]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2015 (1/29) 5s
+[    221s pid36]    C _forcing_train_ssp126.nc huss year 2035 (21/86) 35s
+[    224s pid37]    C _forcing_train_ssp126.nc psl year 2035 (21/86) 33s
+[    226s pid38]    C _forcing_train_ssp126.nc sfcWind year 2035 (21/86) 35s
+[    237s pid36]    C _forcing_train_ssp126.nc huss year 2045 (31/86) 52s
+[    240s pid37]    C _forcing_train_ssp126.nc psl year 2045 (31/86) 49s
+[    243s pid38]    C _forcing_train_ssp126.nc sfcWind year 2045 (31/86) 52s
+[    254s pid36]    C _forcing_train_ssp126.nc huss year 2055 (41/86) 68s
+[    256s pid37]    C _forcing_train_ssp126.nc psl year 2055 (41/86) 65s
+[    260s pid38]    C _forcing_train_ssp126.nc sfcWind year 2055 (41/86) 69s
+[    261s pid39]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2025 (11/29) 56s
+[    271s pid36]    C _forcing_train_ssp126.nc huss year 2065 (51/86) 85s
+[    272s pid37]    C _forcing_train_ssp126.nc psl year 2065 (51/86) 82s
+[    277s pid38]    C _forcing_train_ssp126.nc sfcWind year 2065 (51/86) 87s
+[    290s pid36]    C _forcing_train_ssp126.nc huss year 2075 (61/86) 104s
+[    290s pid37]    C _forcing_train_ssp126.nc psl year 2075 (61/86) 100s
+[    296s pid38]    C _forcing_train_ssp126.nc sfcWind year 2075 (61/86) 105s
+[    307s pid37]    C _forcing_train_ssp126.nc psl year 2085 (71/86) 117s
+[    308s pid36]    C _forcing_train_ssp126.nc huss year 2085 (71/86) 122s
+[    315s pid38]    C _forcing_train_ssp126.nc sfcWind year 2085 (71/86) 124s
+[    316s pid39]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2035 (21/29) 111s
+[    324s pid37]    C _forcing_train_ssp126.nc psl year 2095 (81/86) 133s
+[    325s pid36]    C _forcing_train_ssp126.nc huss year 2095 (81/86) 140s
+[    332s pid7] collected C _forcing_train_ssp126.nc ['psl'] 142s
+[    332s pid38]    C _forcing_train_ssp126.nc sfcWind year 2095 (81/86) 141s
+[    334s pid7] collected C _forcing_train_ssp126.nc ['huss'] 148s
+[    338s pid40]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2044 (1/29) 5s
+[    339s pid41]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2073 (1/28) 5s
+[    341s pid7] collected C _forcing_train_ssp126.nc ['sfcWind'] 150s
+[    343s pid42]    C _forcing_train_ssp370.nc pr year 2015 (1/86) 2s
+[    358s pid7] collected C _forcing_train_ssp370.nc ['tas', 'tasmax', 'tasmin'] 152s
+[    359s pid43]    C _forcing_train_ssp370.nc huss year 2015 (1/86) 2s
+[    361s pid42]    C _forcing_train_ssp370.nc pr year 2025 (11/86) 20s
+[    376s pid43]    C _forcing_train_ssp370.nc huss year 2025 (11/86) 18s
+[    380s pid42]    C _forcing_train_ssp370.nc pr year 2035 (21/86) 39s
+[    387s pid40]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2054 (11/29) 55s
+[    389s pid41]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2083 (11/28) 55s
+[    393s pid43]    C _forcing_train_ssp370.nc huss year 2035 (21/86) 35s
+[    399s pid42]    C _forcing_train_ssp370.nc pr year 2045 (31/86) 58s
+[    409s pid43]    C _forcing_train_ssp370.nc huss year 2045 (31/86) 52s
+[    417s pid42]    C _forcing_train_ssp370.nc pr year 2055 (41/86) 77s
+[    426s pid43]    C _forcing_train_ssp370.nc huss year 2055 (41/86) 68s
+[    436s pid42]    C _forcing_train_ssp370.nc pr year 2065 (51/86) 95s
+[    437s pid40]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2064 (21/29) 105s
+[    439s pid41]    C _forcing_train_ssp370.nc tas+tasmax+tasmin year 2093 (21/28) 105s
+[    442s pid43]    C _forcing_train_ssp370.nc huss year 2065 (51/86) 84s
+[    454s pid42]    C _forcing_train_ssp370.nc pr year 2075 (61/86) 114s
+[    459s pid43]    C _forcing_train_ssp370.nc huss year 2075 (61/86) 101s
+[    473s pid42]    C _forcing_train_ssp370.nc pr year 2085 (71/86) 132s
+[    474s pid7] collected C _forcing_train_ssp370.nc ['tas', 'tasmax', 'tasmin'] 140s
+[    476s pid43]    C _forcing_train_ssp370.nc huss year 2085 (71/86) 119s
+[    477s pid44]    C _forcing_train_ssp370.nc psl year 2015 (1/86) 2s
+[    478s pid7] collected C _forcing_train_ssp370.nc ['tas', 'tasmax', 'tasmin'] 145s
+[    480s pid45]    C _forcing_train_ssp370.nc sfcWind year 2015 (1/86) 2s
+[    492s pid44]    C _forcing_train_ssp370.nc psl year 2025 (11/86) 17s
+[    493s pid43]    C _forcing_train_ssp370.nc huss year 2095 (81/86) 135s
+[    493s pid42]    C _forcing_train_ssp370.nc pr year 2095 (81/86) 152s
+[    496s pid45]    C _forcing_train_ssp370.nc sfcWind year 2025 (11/86) 19s
+[    501s pid7] collected C _forcing_train_ssp370.nc ['huss'] 143s
+[    502s pid7] collected C _forcing_train_ssp370.nc ['pr'] 161s
+[    509s pid44]    C _forcing_train_ssp370.nc psl year 2035 (21/86) 34s
+[    515s pid45]    C _forcing_train_ssp370.nc sfcWind year 2035 (21/86) 37s
+[    520s pid46]    D done _forcing_train_ssp126.nc 20s
+[    521s pid7] collected D _forcing_train_ssp126.nc  20s
+[    521s pid47]    D done _forcing_train_ssp370.nc 19s
+[    521s pid7] collected D _forcing_train_ssp370.nc  19s
+[    525s pid44]    C _forcing_train_ssp370.nc psl year 2045 (31/86) 50s
+[    531s pid45]    C _forcing_train_ssp370.nc sfcWind year 2045 (31/86) 53s
+[    539s pid44]    C _forcing_train_ssp370.nc psl year 2055 (41/86) 64s
+[    546s pid45]    C _forcing_train_ssp370.nc sfcWind year 2055 (41/86) 68s
+[    554s pid44]    C _forcing_train_ssp370.nc psl year 2065 (51/86) 79s
+[    562s pid45]    C _forcing_train_ssp370.nc sfcWind year 2065 (51/86) 84s
+[    568s pid44]    C _forcing_train_ssp370.nc psl year 2075 (61/86) 93s
+[    576s pid45]    C _forcing_train_ssp370.nc sfcWind year 2075 (61/86) 99s
+[    582s pid44]    C _forcing_train_ssp370.nc psl year 2085 (71/86) 107s
+[    592s pid45]    C _forcing_train_ssp370.nc sfcWind year 2085 (71/86) 114s
+[    596s pid44]    C _forcing_train_ssp370.nc psl year 2095 (81/86) 121s
+[    603s pid7] collected C _forcing_train_ssp370.nc ['psl'] 128s
+[    606s pid45]    C _forcing_train_ssp370.nc sfcWind year 2095 (81/86) 128s
+[    613s pid7] collected C _forcing_train_ssp370.nc ['sfcWind'] 135s
+[    613s pid7] done; json at /kaggle/working/audit_b.json
+[    613s pid7] files {'audit_b.log': 10130, 'audit_b.json': 441662}

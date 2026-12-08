@@ -46,6 +46,20 @@ def emu(slug, cfg, gpu=True, body="emu_body.py", extra=()):
     return d
 
 
+def audit(slug, part, opt):
+    """Read-only data audit (plans/AUDIT_full.md): research/audit_full.py (above its LOCAL CLI marker) + audit_body.py,
+    on the full-resolution mirror; the competition's lite files are attached for section D."""
+    root = HERE.parent
+    lib = (root / "research" / "audit_full.py").read_text(encoding="utf-8").split("# === LOCAL CLI ===")[0]
+    body = (HERE / "audit_body.py").read_text(encoding="utf-8")
+    d = HERE / slug.replace("-", "_")
+    d.mkdir(exist_ok=True)
+    code = slug.replace("-", "_") + ".py"
+    (d / code).write_text(f"PART = {part!r}\nOPT = {opt!r}\n" + lib + body, encoding="utf-8", newline="\n")
+    (d / "kernel-metadata.json").write_text(json.dumps(meta(slug, slug, code, [MIRROR]), indent=1))
+    return d
+
+
 if __name__ == "__main__":
     store("A"); store("B")
     print("built", [p.name for p in HERE.iterdir() if p.is_dir()])

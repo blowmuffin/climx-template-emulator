@@ -2,6 +2,16 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 15:56 IST: audit of the full-resolution release (plans/AUDIT_full.md; report `docs/DATA_AUDIT.md`)
+
+Private CPU notebooks `climx-audit-t` (timing, 497 s), `-a` (hist1+hist2, sections E/F/G; 6,637 s), `-b` (ssp126+ssp370; 613 s), `-c` (ssp585; 308 s); code `research/audit_full.py`, `kernels/audit_body.py`, `kernels/make.py: audit()`, tables `research/audit_report.py`; JSON in `cache/audit/`, logs in `docs/audit/`. Every daily value of all 7 variables in all 5 model files was read; D, E, F sampled as stated in the report.
+1. Data are clean: 0 non-finite, 0 fill, 0 stuck days, 0 negative pr, 0 tasmax<tasmin or tas outside [tasmin, tasmax]; only 2014 and 2100 have 364 days (31 Dec missing). No file holds SSP2-4.5 model output.
+2. Lite = exact unweighted 16x16 block mean of the full field (rms 1.8e-5 K). Annual global-mean tas equals `cache/annual.npz` to 1e-13 K.
+3. SSP runs start almost identical on 2015-01-01 (rms difference 1.3 % of its later level) and separate within 2-4 weeks (7-day ratio > 0.5 by day 13-15, > 0.9 by day 18-27). The hist->SSP join is ordinary weather.
+4. Aerosols identical in all scenarios through Dec 2015; SO4_PR = SO2/39 and BC_N = 9 BC_AX exactly (three independent aerosol fields). SSP-era files all carry ssp126 global attributes.
+5. R95p threshold (1961-90) never zero but < 1 mm/day on some day in 13,963 of 27,871 land cells; 39 cells have the tasmax p90 threshold at 273.15 K. East Antarctica = 5,652 cells (1/46 of the score).
+Could matter: copying the shared first ~2-3 weeks of January 2015 from the training SSPs (few 1e-4 at most, testable on hold-outs); caution with any precipitation transform of the drizzle tail. No change to the submitted pipeline implied.
+
 ## 12-08 13:10 IST: data audit (user: "evaluate the data first ... fair approach, within the rules")
 
 1. **`sample_submission.parquet` holds no information on the target**: every cell is constant in time (time-sd 0.003 K for TXx), global-mean TXx 294.2 K against our 298-299 K, Rx5day 10.9 mm against 92; it is the organizers' climatology baseline (indices of a mean annual cycle). Its last year also has 364 days.

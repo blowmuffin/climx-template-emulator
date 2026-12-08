@@ -1,0 +1,48 @@
+[      0s pid7] PART t OPT {'inventory': ['hist2', 'forcings_all', 'ssp245'], 'stats': ['hist2'], 'years': 2, 'thin_extra': 1, 'temp_chunks': 1, 'lite': ['hist2'], 'lite_year': {'hist2': 1932}, 'lite_step': 6, 'base': [1932, 1933], 'join': (60, 30), 'forcing': True, 'procs': 4}
+[      0s pid7] cpu 4 disk free GB 19.5
+[      0s pid7] ram GB 31.3
+[      0s pid7] full forcings_all /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_forcings_all.nc 6.02 GB
+[      0s pid7] full hist1 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_hist_train_1850_1931.nc 29.41 GB
+[      0s pid7] full hist2 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_hist_train_1932_2014.nc 29.74 GB
+[      0s pid7] full ssp126 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp126.nc 30.87 GB
+[      0s pid7] full ssp245 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_test_forcings_ssp245.nc 1.28 GB
+[      0s pid7] full ssp370 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp370.nc 30.85 GB
+[      0s pid7] full ssp585 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_train_ssp585.nc 30.83 GB
+[      0s pid7] lite hist2 /kaggle/input/competitions/climx-main-track/archive/NorESM2-MM_r1i1p1f1_with_forcing_subsampled_16_hist_train_1932_2014.nc
+[      8s pid7] land cells 27871 regions 46
+[      8s pid7] inventory hist2 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_hist_train_1932_2014.nc 29.742 GB
+[     19s pid7] inventory forcings_all /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_forcings_all.nc 6.022 GB
+[     20s pid7] inventory ssp245 /kaggle/input/datasets/dtdoww/climx-full-resolution-data/NorESM2-MM_r1i1p1f1_with_forcing_test_forcings_ssp245.nc 1.282 GB
+[     20s pid7] 9 tasks on 4 processes: [('task_base', 't_train_1932_2014.nc'), ('task_join', 't_train_1850_1931.nc'), ('task_forcing', 'cing_forcings_all.nc'), ('task_stats', 't_train_1932_2014.nc'), ('task_stats', 't_train_1932_2014.nc'), ('task_stats', 't_train_1932_2014.nc'), ('task_stats', 't_train_1932_2014.nc'), ('task_stats', 't_train_1932_2014.nc'), ('task_lite', 't_train_1932_2014.nc')]
+[     26s pid32]    C _hist_train_1932_2014.nc tas+tasmax+tasmin year 1932 (1/2) 6s
+[     27s pid30]    E done 7s
+[     27s pid7] collected E None  7s
+[     28s pid29]    F pr done 8s
+[     30s pid36]    C _hist_train_1932_2014.nc pr year 1932 (1/2) 2s
+[     32s pid7] collected C _hist_train_1932_2014.nc ['pr'] 4s
+[     32s pid7] collected C _hist_train_1932_2014.nc ['tas', 'tasmax', 'tasmin'] 11s
+[     34s pid37]    C _hist_train_1932_2014.nc huss year 1932 (1/2) 2s
+[     34s pid38]    C _hist_train_1932_2014.nc psl year 1932 (1/2) 2s
+[     34s pid29]    F tasmax done 14s
+[     35s pid7] collected C _hist_train_1932_2014.nc ['psl'] 4s
+[     35s pid7] collected C _hist_train_1932_2014.nc ['huss'] 4s
+[     37s pid39]    C _hist_train_1932_2014.nc sfcWind year 1932 (1/2) 2s
+[     39s pid7] collected C _hist_train_1932_2014.nc ['sfcWind'] 4s
+[     41s pid29]    F tasmin done 20s
+[     41s pid7] collected F _hist_train_1932_2014.nc  20s
+[     53s pid40]    D done _hist_train_1932_2014.nc 18s
+[     53s pid7] collected D _hist_train_1932_2014.nc  18s
+[     87s pid31]    G BC_AX done 66s
+[    164s pid31]    G BC_N done 143s
+[    243s pid31]    G OM_NI done 223s
+[    328s pid31]    G SO2 done 308s
+[    412s pid31]    G SO4_PR done 392s
+[    412s pid31]    G CO2_LBC done 392s
+[    412s pid31]    G CH4_LBC done 392s
+[    412s pid31]    G N2O_LBC done 392s
+[    412s pid31]    G CFC11eq_LBC done 392s
+[    413s pid31]    G CF2CL2_LBC done 392s
+[    497s pid31]    G done 477s
+[    497s pid7] collected G None  477s
+[    497s pid7] done; json at /kaggle/working/audit_t.json
+[    497s pid7] files {'audit_t.json': 100983, 'audit_t.log': 4019}
