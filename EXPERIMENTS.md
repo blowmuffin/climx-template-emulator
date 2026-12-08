@@ -2,6 +2,18 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 16:05 IST: re-review of our own hold-out notebooks by region and index; ours against the public recipe's published hold-outs
+
+`research/region_index.py` (arrays of `climx-emu-v6a/-v6b`, stride 3, official region weighting; reproduces 0.17882 / 0.03995):
+- **Where the hold-out score comes from.** Per-index region means, 370 / 126: GSL 0.598 / 0.536, WSDI 0.465 / 0.018, TR 0.391 / 0.078, TXx 0.316 / 0.009, SU 0.309 / 0.030, FD 0.215 / 0.020, TNn 0.206 / -0.018, ID 0.204 / 0.024, CSDI 0.004 / -0.013, the six rain indices -0.009..+0.002 / -0.013..-0.015. On SSP1-2.6, GSL alone is 0.036 of the 0.040 total.
+- **GSL is the calendar quirk**: it scores 0.96-1.00 in every tropical and subtropical region (truth is 365 days each year and 364 in 2100; we reproduce the 364-day 2100) and about 0.0-0.3 in the mid and high latitudes where it is a real climate signal. The same quirk gives FD/ID 0.6-0.67 in East Antarctica. Calendar cells (`tail_cells.py`): SU 201, TR 582, FD 1,663, ID 1,490, GSL 2,899 of 9,291, scoring 0.95-1.00.
+- **Rain indices are slightly negative in every region** on both hold-outs (no region stands out), i.e. the sampling-noise floor; with each cell's 86-year mean set to the truth's they would reach about +0.00..+0.01. No region or index shows a repairable failure; the worst single entries are SU in region 0 (-0.26 on 370) and WSDI in region 42 (-0.14 on 126), each 1/690 of the score.
+- Mean offset per cell ("unbias" gain) is spread evenly: +0.007 (GSL) to +0.027-0.038 (FD, TR, WSDI) per index, +0.016 / +0.019 in total.
+
+Ours against arsen123's published native hold-outs (theirs all land cells, ours every 3rd): SSP1-2.6 **0.0400 vs 0.0360**, SSP3-7.0 0.1780 vs 0.1803, SSP5-8.5 0.2084 (0.2109 with precipitation scaling) vs 0.2165. Their recipe is ahead by 0.002 and 0.006-0.008 on the two high scenarios and behind by 0.004 on the low one; on the board ours is ahead (0.10185 vs 0.10015). The SSP5-8.5 gap fits the earlier finding that a rain signal exists there that needs extrapolation in warming (their quantile mapping of rain); for the interior SSP2-4.5 it did not pay on our tests (QDM failed on 126).
+
+Reading: on the board roughly 0.04 of our 0.10 is the calendar quirk and most of the rest is six temperature indices; rain contributes about zero and cannot contribute much (oracle 0.02-0.05). Nothing in this review opens a route to 0.107+.
+
 ## 12-08 15:57 IST: native check of split member counts started (GPU hold-outs, stride 3)
 
 After the full-data audit (block below: data clean, no new lever), the one open candidate from lite is tested natively: `climx-emu-v9a` (hold SSP3-7.0) and `-v9b` (hold SSP1-2.6), private, GPU, batch 8, every 3rd land cell. Variants, all with centring 0.5: K=128 (= v7 reference), temperature 180 / rain 96, 180 / 128, 128 / 96, 160 / 128. Lite gave +0.001 for 180/96. Adopt only if both hold-outs gain more than 0.0005. Results: pending.
