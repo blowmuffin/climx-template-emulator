@@ -2,7 +2,7 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-## 12-08 18:20 IST: two more budgets closed (pool size, near-saturated cells); what the top of the board may have
+## 12-08 17:57 IST: two more budgets closed (pool size, near-saturated cells); what the top of the board may have
 
 - **Effective pool size** (`research/pool_neff.py`, K nearest in warming level, 5-yr levels; SSP2-4.5 path approximated by 0.57 x SSP1-2.6 + 0.43 x SSP3-7.0): the 86-year mean of the SSP2-4.5 prediction rests on about 190 independent template years of 308 (257 distinct years used); hold-outs 139 / 164 / 158 of 223. Pool noise in a cell's mean is therefore 86/190 = 0.45 of the truth's own noise; using all 308 years would save 0.17/86 in R2, about 0.001 in nNSE per noise-limited index. Hist from 1850 changes nothing at K=128 (190.9). **A larger or better-used pool is not a lever.**
 - **Near-saturated cells** (`research/nearsat.py`): cells whose truth is 365 in 70-99 % of the years are 1-6 % of the valid cells per index and score 0.00-0.16 with us; a perfect smooth predictor with the 2100 dip gets 0.02-0.21 there. No prize. Exact calendar cells (truth 365 every year, 364 in 2100) are 46 % of the valid GSL cells, 26 % FD, 24 % ID, 11 % TR, 4 % SU and score 0.95-1.00 with us. A prediction of "mode plus the 2100 dip" alone would score 0.44 (GSL), 0.24 (FD), 0.23 (ID) cell-mean: the calendar quirk is the largest single block of everybody's score.
