@@ -2,6 +2,16 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 16:25 IST: search for a lever of 0.005: per-cell offsets are bias, not noise, but no predictor we can validate removes it
+
+1. **Offsets by period** (`research/offset_windows.py`, native hold-out arrays): z2 = n x (window-mean pred - truth)^2 / interannual variance; sampling noise alone gives 1.3-1.5. Rain indices: 1.3-1.7 in 2015-44 and 2043-72, 1.5-2.8 in 2071-2100. Temperature indices: 1.4-3.0 / 1.8-5.2 / 2.2-6.1 (worst TR 5.2-6.1 and WSDI 3.6-3.9 on 126, FD 5.5 on 370 late). Excess over noise is worth about 0.01 nNSE per temperature index, 0.005-0.006 in total (estimate).
+2. **The truth's noise is white** (`research/red_noise.py`): variance ratio of 5/10/20-year block means and lag-1 autocorrelation (+0.01..+0.06) are the same for temperature and rain indices. The excess is therefore our bias, not decadal variability of the truth.
+3. **Not the warming path**: lite hold-outs with the true 21-yr GMST of the held-out run (`drv=oracle`, `cache/log_lcv_1208g.txt`): 370 0.24019 against 0.23993, 126 0.06614 against about 0.063. +0.0003 / +0.003.
+4. **It is a regional error of the mean response** (`research/response_z.py`, lite, seasonal means of tas/tasmax/tasmin, 30-year windows, same z2): warming level alone 4.6 (126) / 2.9 (370) / 4.9 (585) on average, 6-9 late; with the true warming level still 3.5 / 3.0 / 4.4. That is about 0.15 K of regional error in a 30-year annual mean, invisible to the decadal monthly metric of `response_cv.py` but enough to shift count indices by 1-2 noise units.
+5. **No second predictor reduces it**: quadratic 5.6 / 2.8 / 5.3; warming rate 6.9 / 2.6 / 6.3; fast/slow 4.6 / 2.8 / 5.6; local sulphur 4.6 / 3.3 / 4.8; hist from 1961, 1980 or none: equal or worse. Each hold-out removes a scenario at an edge of the forcing space (lowest, highest, most aerosol), so every extra predictor is extrapolated there.
+
+Reading: the hold-outs contain about 0.005 of regional response error, but whether SSP2-4.5 (interior to the three training scenarios) has it cannot be measured, and nothing validated removes it. No build follows. Candidates for a board comparison only (rule N3, training-justified, not validated): fast/slow response (changes SSP2-4.5 local means by 0.10 K rms late, `fs_effect.py`).
+
 ## 12-08 16:05 IST: re-review of our own hold-out notebooks by region and index; ours against the public recipe's published hold-outs
 
 `research/region_index.py` (arrays of `climx-emu-v6a/-v6b`, stride 3, official region weighting; reproduces 0.17882 / 0.03995):
