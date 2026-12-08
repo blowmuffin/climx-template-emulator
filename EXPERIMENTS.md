@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 15:57 IST: native check of split member counts started (GPU hold-outs, stride 3)
+
+After the full-data audit (block below: data clean, no new lever), the one open candidate from lite is tested natively: `climx-emu-v9a` (hold SSP3-7.0) and `-v9b` (hold SSP1-2.6), private, GPU, batch 8, every 3rd land cell. Variants, all with centring 0.5: K=128 (= v7 reference), temperature 180 / rain 96, 180 / 128, 128 / 96, 160 / 128. Lite gave +0.001 for 180/96. Adopt only if both hold-outs gain more than 0.0005. Results: pending.
+Housekeeping: the redundant CPU re-build of v7 (`climx-emu-v8s0..s4` complete, `-v8s5`/`-v8so` never pushed; the waiting loop had failed on a missing `bc`) is dropped; the GPU-built `subs/native_K128_v7_f64.parquet` stays the candidate. Kaggle CLI note: the venv's kaggle package fails on a missing `six`; `python -m kaggle` (system Python) works.
+
 ## 12-08 15:56 IST: audit of the full-resolution release (plans/AUDIT_full.md; report `docs/DATA_AUDIT.md`)
 
 Private CPU notebooks `climx-audit-t` (timing, 497 s), `-a` (hist1+hist2, sections E/F/G; 6,637 s), `-b` (ssp126+ssp370; 613 s), `-c` (ssp585; 308 s); code `research/audit_full.py`, `kernels/audit_body.py`, `kernels/make.py: audit()`, tables `research/audit_report.py`; JSON in `cache/audit/`, logs in `docs/audit/`. Every daily value of all 7 variables in all 5 model files was read; D, E, F sampled as stated in the report.
