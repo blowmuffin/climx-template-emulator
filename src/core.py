@@ -157,21 +157,55 @@ class Response:
         self._last_monthly = c.astype(np.float32)                              # (p+1, 12, N), kept for pool centring
         return torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32))
 
+    def fit_extra(self, mean: dict, e: np.ndarray, w: float, cells=None, vars=TEMPS):
+        """Extra predictor that acts only on the mean shift of the temperatures (build v8: the slow part of
+        the warming made orthogonal to the warming level). e (n,): its values over the fitting pool (the rows
+        given to fit), orthogonal to [1, P] there, so its OLS slope in the joint fit equals the plain
+        regression on e (centred) and the slopes of fit() keep their values. Stored per var as (365, N);
+        apply() reads the predictor as the trailing column of Pi / Py (column len(P0)) and adds
+        w x slope x (e_y - e_i) to the mean shift (under amp). Precipitation, spread, mu(P_i) and pool
+        centring use fit()'s response only. A degenerate e (sd < 1e-6) gives zero slopes."""
+        e = np.asarray(e, np.float64)
+        e = e - e.mean()
+        ee = float(e @ e)
+        self.extra_ok = bool(e.std() > 1e-6)
+        self.extra, self.extra_m, self.extra_w = {}, {}, float(w)
+        for v in vars:
+            a = mean[v]
+            n, m, N = a.shape
+            y2 = a.reshape(n, -1)
+            c = np.zeros(y2.shape[1])
+            if self.extra_ok:
+                for c0 in range(0, y2.shape[1], 40000):
+                    c[c0:c0 + 40000] = (e / ee) @ y2[:, c0:c0 + 40000].astype(np.float64)
+            c = c.reshape(m, N)
+            if cells is not None:
+                c = c[:, cells]
+            self.extra_m[v] = c.astype(np.float32)                                # (12, N)
+            self.extra[v] = torch.from_numpy(np.einsum("dm,mn->dn", self.M, c).astype(np.float32))
+        return self
+
     def to(self, device):
         self.mean = {v: a.to(device) for v, a in self.mean.items()}
         self.logsd = {v: a.to(device) for v, a in self.logsd.items()}
         if getattr(self, "q", None) is not None:
             self.q = self.q.to(device)
+        if getattr(self, "extra", None) is not None:
+            self.extra = {v: a.to(device) for v, a in self.extra.items()}
         return self
+
+    def _p(self, P):
+        """The first p entries of a predictor row (p = predictors of fit); trailing extra columns dropped."""
+        return np.asarray(P, np.float64)[..., :len(self.P0)]
 
     def level(self, coef, P):
         """coef (p+1, 365, N), P (p,) -> (365, N) fitted field at state P."""
-        dp = torch.as_tensor(np.asarray(P, np.float64) - self.P0, dtype=torch.float32, device=coef.device)
+        dp = torch.as_tensor(self._p(P) - self.P0, dtype=torch.float32, device=coef.device)
         return coef[0] + torch.tensordot(dp, coef[1:], dims=1)
 
     def delta(self, coef, Pa, Pb, w=None):
         """Fitted change from Pb to Pa; w (p,): weight of each predictor's part (None: all 1)."""
-        dp = np.asarray(Pa, np.float64) - np.asarray(Pb, np.float64)
+        dp = self._p(Pa) - self._p(Pb)
         if w is not None:
             dp = dp * np.asarray(w, np.float64)
         dp = torch.as_tensor(dp, dtype=torch.float32, device=coef.device)
@@ -189,7 +223,7 @@ class Response:
         Wt = np.zeros((Y, n))
         for y in range(Y):
             np.add.at(Wt[y], rows[y], 1.0 / R)
-        Pbar = np.asarray(P_pool, np.float64)[picks].mean(1)                              # (Y, p)
+        Pbar = self._p(P_pool)[picks].mean(1)                                             # (Y, p)
         out = {}
         for v in TEMPS:
             a = mean[v]
@@ -211,9 +245,15 @@ class Response:
         predictor's part in the mean shift / the spread change (None: all 1). corr: var -> (365, N)
         subtracted from the mapped temperatures (pool centring)."""
         out = {}
+        xd = None
+        if kind in ("both", "T") and getattr(self, "extra", None) is not None and self.extra_ok:
+            p = len(self.P0)                                      # extra predictor = column p of the rows
+            xd = self.extra_w * (float(np.asarray(Py, np.float64)[p]) - float(np.asarray(Pi, np.float64)[p]))
         if kind in ("both", "T"):
             for v in TEMPS:
                 d = amp * self.delta(self.mean[v], Py, Pi, pw)
+                if xd is not None:
+                    d = d + amp * xd * self.extra[v]
                 if spread and v in self.logsd:
                     mu_i = self.level(self.mean[v], Pi)
                     if asym:                                      # the cold and the warm side of the distribution scale separately
@@ -258,6 +298,7 @@ class Response:
         state Pi + strength (Py - Pi) to the one at Pi, interpolated in the template value between the
         knots (constant beyond the ends); dry days stay dry."""
         q = self.q
+        Pi, Py = self._p(Pi), self._p(Py)
         dpi = torch.as_tensor(np.asarray(Pi, np.float64) - self.P0, dtype=torch.float32, device=pr.device)
         dpt = torch.as_tensor(np.asarray(Pi, np.float64) + strength * (np.asarray(Py, np.float64) - np.asarray(Pi, np.float64))
                               - self.P0, dtype=torch.float32, device=pr.device)

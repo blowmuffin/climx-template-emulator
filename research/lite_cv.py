@@ -8,6 +8,7 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  wscale=1.5 [wcand=1] : distance-weighted repeated templates, counts ~ exp(-|dg|/wscale) over the wcand*K nearest
  center=0.5 : pool centring of the mapped temperatures (fraction of the members' mean monthly residual)
  so2=0.5 [so2tau=2] : fast sulphur predictor (orthogonal to the warming level), weight on its mean shift
+ slow=1 [slowsplit=10] : build v8, slow part of the warming (orthogonal to the level), weight on the temperature mean shift only
  qdm=0.8    : precipitation by quantile-delta mapping (seasonal quantiles linear in the predictors), this strength
 """
 import sys; sys.path.insert(0, "src")
@@ -92,7 +93,7 @@ for hold in holds:
         pred = None
         cfgm = dict(same_frac=same, same_lvl=o.get("samelvl", "level"), wscale=float(o.get("wscale", 0)),
                     wcand=float(o.get("wcand", 1)), center=float(o.get("center", 0)), so2=float(o.get("so2", 0)),
-                    so2_tau=float(o.get("so2tau", 2)))
+                    so2_tau=float(o.get("so2tau", 2)), slow=float(o.get("slow", 0)), slow_split=float(o.get("slowsplit", 10)))
         mb = None if (quad or cheat) else members([(kk_, jj, lite.META[kk_]["years"][jj]) for kk_, jj in pool], g, g_t,
                                                   drv, hold, ne, cfgm)
         Pp, Pt, gt_, rsp, opts = P_pool, feat(g_t), get, resp, {}
@@ -100,7 +101,11 @@ for hold in holds:
             Pp, Pt, opts, src = mb["P"], mb["P_t"], mb["opts"], mb["src"]
             if len(src) > len(pool):
                 gt_ = lambda i, _s=src: get(int(_s[i]))
-            if Pp.shape[1] > 1:
+            if mb["slow"] is not None:                 # slow predictor: response on the other columns + extra slope
+                rsp = Response().fit(mean, logsd, Pp[:len(pool), :mb["slow"]["n_resp"]])
+                rsp.fit_extra(mean, mb["slow"]["e"][:len(pool)], mb["slow"]["w"])
+                print(f"   slow predictor: sd over pool {mb['slow']['e'][:len(pool)].std():.4f} K, usable {rsp.extra_ok}")
+            elif Pp.shape[1] > 1:
                 rsp = Response().fit(mean, logsd, Pp[:len(pool)])
         qd = float(o.get("qdm", 0))
         if qd:

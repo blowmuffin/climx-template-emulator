@@ -89,7 +89,19 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
         P = np.stack([gx, e - A @ bb], 1)
         P_t = np.stack([g_t, e_t - np.stack([np.ones(len(g_t)), g_t], 1) @ bb], 1)
         opts = dict(pw=(1.0, w), pw_sd=(1.0, 0.0))
-    return dict(P=P, P_t=P_t, src=src, same=same, exclude=exclude, opts=opts)
+    slow = None
+    ws = cfg.get("slow", 0.0)
+    if ws:                                               # build v8: slow part of the warming (Driver.fast_slow), orthogonal to the
+        split = cfg.get("slow_split", 10.0)              # warming level over the pool; an extra trailing column of P / P_t that
+        ser = {k: drv.fast_slow(k, split)[:, 1] for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
+        s = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
+        A = np.stack([np.ones(len(gx)), gx], 1)          # acts only on the temperature mean shift (Response.fit_extra)
+        bb = np.linalg.lstsq(A[:n], s[:n], rcond=None)[0]
+        s_t = drv.fast_slow(target_key, split)[165:, 1] - np.stack([np.ones(len(g_t)), g_t], 1) @ bb
+        slow = dict(w=float(ws), e=s - A @ bb, n_resp=P.shape[1])
+        P = np.concatenate([P, slow["e"][:, None]], 1)
+        P_t = np.concatenate([P_t, s_t[:, None]], 1)
+    return dict(P=P, P_t=P_t, src=src, same=same, exclude=exclude, opts=opts, slow=slow)
 
 
 def run(ctx, store, drv, target_key, thr, cfg):
@@ -97,6 +109,7 @@ def run(ctx, store, drv, target_key, thr, cfg):
     cfg: K (temperature members), K_pr (precipitation members, default K), spread, asym, amp, pr_clip,
     smooth (dict box, season, what), same_frac, same_lvl ('level' | 'fit'), wscale / wcand (distance-
     weighted repeats), center (pool-centring fraction), so2 / so2_tau (fast sulphur predictor weight),
+    slow / slow_split (build v8: weight of the slow-warming predictor on the temperature mean shift; 0 = off),
     batch; K_ocean for the unscored part."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
@@ -107,7 +120,13 @@ def run(ctx, store, drv, target_key, thr, cfg):
     P, P_t, src = mb["P"], mb["P_t"], mb["src"]
     n = len(pool)
     sm = dict(cfg["smooth"], grid=ctx["grid"]) if cfg.get("smooth") and part == "land" else None
-    resp = Response().fit(ctx["mean"], ctx["logsd"], P[:n], smooth=sm, cells=ctx["cells"])
+    slow = mb["slow"]
+    resp = Response().fit(ctx["mean"], ctx["logsd"], P[:n] if slow is None else P[:n, :slow["n_resp"]], smooth=sm,
+                          cells=ctx["cells"])
+    if slow is not None:
+        resp.fit_extra(ctx["mean"], slow["e"][:n], slow["w"], ctx["cells"])
+        log(f"   {part} slow predictor: weight {slow['w']}, sd over pool {slow['e'][:n].std():.4f} K, target range "
+            f"[{P_t[:, -1].min():+.3f}, {P_t[:, -1].max():+.3f}], usable {resp.extra_ok}")
     if cfg.get("qdm"):
         resp.fit_quantiles(ctx["quant"], ctx["cells"])
     resp = resp.to(store.device)
