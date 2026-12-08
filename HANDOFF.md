@@ -2,6 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-08 11:30 IST (read first)
+- **Two candidates ready, none uploaded; the user wants to submit at 17:00 IST and said "Wait for v7" this morning.**
+  - `subs/native_K128_v7_f64.parquet` (SHA-256 5243d297...d08a24e2; `climx-emu-b6`; ledger row 8, predicted 0.1027): v3 + centring 0.5. Upload: `python -m kaggle competitions submit -c climx-main-track -f "subs/native_K128_v7_f64.parquet" -m "native K128 v7: pool centring"`.
+  - `subs/native_K128_v7lin_f64.parquet` (ledger row 7, predicted 0.098): same with the linear driver, for the warming-path comparison.
+- Checks on both: 4,755,456 rows, finite, row ids equal to v3's, land means between the SSP1-2.6 and SSP3-7.0 truths on all 15 indices; GSL calendar cells 8,366 (v7) / 8,370 (v7lin) / 8,367 (v3) by the same strict count (the 8,388 quoted earlier used another count).
+- CPU shards `climx-emu-v8s0..s4` (same v7 settings) are now redundant; they finish as an identity check of the GPU file (outputs to `cache/v8`, join with `src/join_shards.py`). A background loop pushes `-v8s5` and `-v8so`.
+- New-idea search 12-08 is logged (EXPERIMENTS top blocks, LESSONS F15): all negative; expected-value ceiling about 0.103-0.105.
+
 ## UPDATE 12-08 09:13 IST (read first)
 - GPU works again (one session at a time). GPU hold-outs stride 3 (`climx-emu-v6a/b`): centring 0.5 helps (+0.0012 / +0.0004), same-year share 2015-19 loses (-0.0003 / -0.0001). **File v6 is withdrawn** (ledger row 6).
 - Built and checked: `subs/native_K128_v7lin_f64.parquet` (SHA-256 6e6eaa72...5c7ae62; v3 + centring, linear driver; `climx-emu-b7`; ledger row 7, predicted 0.098). Checks: 4,755,456 rows, finite, land means between the SSP1-2.6 and SSP3-7.0 truths on every index, 8,370 GSL calendar cells (v3: 8,388).
