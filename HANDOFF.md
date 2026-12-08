@@ -2,6 +2,18 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-08 17:59 IST (read first) — paused by the user ("pause everything i wanna logoff")
+- **Nothing runs locally.** The build agent for `plans/BUILD_v8_fastslow.md` and the waiting loop were stopped mid-work. Kaggle notebooks were left running (remote, private).
+- **Candidate for the 12-09 slot (05:30 IST): v7**, `subs/native_K128_v7_f64.parquet`, ledger row 8 (predicted 0.1027). Needs the user's yes. Best on the board: v3 0.10185; v7lin 0.09508.
+- **Fast/slow variant (v8fs), unfinished, agent's work NOT yet reviewed by the main session:**
+  - Code committed by the agent: 515f4ba (option `slow`, `slow_split` on the temperature mean shift; said to be bit-identical when off). `research/check_v8.py` is untracked and unfinished.
+  - Lite (`cache/log_lcv_1208h*.txt`; hold 370 / 126 / 585): off 0.24089 / 0.06305 / 0.26522; slow 0.5: 0.24121 / 0.06305 / 0.26512; slow 1.0: 0.24111 / 0.06305 / (see log). SSP1-2.6 is identical: the fast/slow split is degenerate in that leave-one-out fit. Gate (no loss > 0.002) passed; no gain shown.
+  - Kaggle: `climx-emu-v10a` (native hold-out pair, GPU) QUEUED; CPU shards of the SSP2-4.5 build `climx-emu-v10s0..s3` RUNNING (name `native_K128_v8fs`, slow=1.0, 6 land shards); `-v10s4`, `-v10s5`, `-v10so` created locally in `kernels/` but NOT pushed. To finish: push those three when sessions free up, download all outputs, join with `src/join_shards.py`, run the file checks of the plan (stage D), read `-v10a`.
+  - No stage B (local dry run) result is recorded; check the agent's commit and rerun the off-identity check before trusting the file.
+  - Since the plan was written, `research/hypo4.py` showed the motivating error is mostly multi-decadal internal variability north of 60 N (LESSONS F17): v8fs has no expected gain; it is a board comparison only, and needs a `PREDICTIONS.md` row before any upload.
+- **Split member counts: not adopted** (native SSP3-7.0 flat within +-0.0002; `climx-emu-v9b` on SSP1-2.6 still QUEUED, cannot change that).
+- **Today's analysis** (EXPERIMENTS blocks 12-08 13:10 to 17:57): full-data audit clean (`docs/DATA_AUDIT.md`); no lever of 0.005 found; pool size, near-saturated cells, calendar cells, edge years, common-year signal, extra response predictors all closed. Kaggle CLI: use system `python -m kaggle` (venv package lacks `six`).
+
 ## UPDATE 12-08 12:29 IST (read first)
 - **Slot of 12-08 used: v7lin -> 0.09508** (ref 59531834). The linear path loses ~0.008; our driver stays, path question closed. Best on the board: v3 0.10185. Next slot 12-09 05:30 IST; candidate `subs/native_K128_v7_f64.parquet` (ledger row 8, predicted 0.1027), needs the user's yes. 7 slots left.
 
