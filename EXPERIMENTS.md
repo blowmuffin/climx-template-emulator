@@ -2,6 +2,15 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 10:50 IST: search for new sources of score (all negative)
+
+1. **Inputs of SSP2-4.5 carry no weather of the run.** The aerosol maps in the test forcing file are prescribed emissions ("Emissions of SO2 from ... in anthrosurf", molecules cm-2 s-1, monthly), not model burdens; greenhouse gases are annual global values. Nothing in the inputs tells which realization the truth is. (The file's daily time axis has 31,389 days = 86 x 365 - 1: the 364-day 2100 again.)
+2. **Catastrophic cells are a small loss** (`research/tail_cells.py`, native hold-out arrays, stride 3): cells with nNSE < -0.2 cost 0.0015 (370) / 0.0020 (126) of the total. Calendar cells (truth saturated to 2099, one day less in 2100) score 0.95-1.00 (GSL 2,899 of 6,312 valid cells at 0.965); making the missed ones exact would add ~0.0015 and would need index-targeted tricks.
+3. **A direct per-cell regression of the indices on the warming level is worse than the emulator** (`research/index_regress.py`, lite, diagnostic only): best variant (hist from 1961, quadratic) 0.2130 / 0.0443 on 370 / 126 against the emulator's 0.2409 / 0.0631. Temperature maxima/minima and precipitation indices come out equal; the regression fails on CSDI/WSDI and count indices. Only on SSP5-8.5 does it show a precipitation signal we miss (Rx5day +0.028, R95p +0.074, SDII +0.047 against our -0.02), which is extrapolation in warming and does not apply to SSP2-4.5.
+4. Shared multi-decadal offsets: none (block above).
+
+Reading: an expected-value emulator is at its ceiling here (about 0.103-0.105 on the board). Scores of 0.107-0.111 are a 0.1 K difference in the warming path away, which no hold-out can settle; the allowed tool is a comparison of training-justified variants on the board (rule N3: comparing yes, systematic fitting no).
+
 ## 12-08 10:37 IST: lite tests after the decomposition (K=128, hist from 1961, centring 0.5 as reference); builds
 
 Lite, hold 370 / hold 126 (`cache/log_lcv_1208a/b/c.txt`), reference centring 0.5 = 0.24089 / 0.06305:

@@ -36,6 +36,7 @@
 
 - M4 (12-05): three GPU kernels stalled silently in their second hold-out after the pipeline began to keep full-land statistics per hold-out. I lost about an hour waiting on logs that had stopped. Guards: one hold-out per kernel; memory printed in the log; if a kernel's live log is silent for more than 3x the time of its last step, treat it as stalled and remove it.
 - F14 (12-05): the lite files' emission means are not faithful global means (SO2 up to 8% off, differently per scenario), the lite GMST is (constant offset). The driver now uses annual series computed from the full files.
+- F15 (12-08): the emulator is at the expected-value ceiling. Per-cell 86-year mean offset costs 0.014-0.018 on hold-outs and is sampling noise (truth + template pool); test inputs are prescribed emissions (no realization information); no shared multi-decadal memory; direct index regression scores below the emulator; stronger centring, quadratic response, longer hist pool, more rain members, sulphur predictor: each <= 0.001. Only centring 0.5 (+0.0012 / +0.0004 native) is kept. What is left is the SSP2-4.5 warming path.
 
 - M5 (12-07): two daily slots (12-05, 12-06 UTC) expired with a validated candidate on disk, because I kept developing instead of stopping to ask for the upload, and the session then ended. Guard: the moment a candidate passes the gate, end the turn with the upload question; improvements go into the next day's file.
 
