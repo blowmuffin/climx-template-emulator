@@ -30,7 +30,7 @@ sc, thr = lite.scorer(), lite.thresholds()
 for hold in holds:
     t0 = time.time()
     train = [k for k in SSPS if k != hold]
-    drv = Driver().fit(train)
+    drv = Driver(quad=bool(int(o.get("dquad", 1)))).fit(train)   # dquad=0: linear driver (comparison only)
     pool, g = [], []
     for key in (["hist"] if use_hist else []) + train:
         gg = drv.predict(train[0] if key == "hist" else key)

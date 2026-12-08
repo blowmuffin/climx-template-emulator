@@ -2,6 +2,22 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 11:51 IST: is a cooler or a warmer SSP2-4.5 path justified from training? No
+
+Driver residuals (truth - fit, K) by period 2018-30 / 2031-50 / 2051-70 / 2071-2100:
+
+| run | LOSO fit | full fit (all three SSPs) |
+|---|---|---|
+| SSP1-2.6 | +0.116 -0.089 -0.130 -0.091 | +0.101 -0.030 -0.023 -0.005 |
+| SSP3-7.0 | -0.020 -0.074 +0.010 -0.013 | -0.012 -0.065 +0.018 -0.009 |
+| SSP5-8.5 | -0.010 +0.110 -0.042 +0.004 | -0.020 +0.100 -0.050 +0.002 |
+
+The warm bias on SSP1-2.6 exists only when that run is left out; in the fit used for the submission the residuals after 2030 are 0.00-0.03 K apart from decadal swings of the runs themselves (e.g. +0.10 K in SSP5-8.5 2031-50). **No cooler offset is justified** (the suggestion of the block below is withdrawn). Linear driver: LOSO residual on SSP1-2.6 -0.15 / -0.29 / -0.38 K after 2030; for SSP2-4.5 it runs +0.07 to +0.10 K above ours. Hist weight 0.3: within 0.02 K of ours.
+
+Lite hold-outs with the linear driver (`dquad=0`, centring 0.5, K=128; `cache/log_lcv_1208d.txt`): 370 0.23825, 126 0.03008, 585 0.25986 against ours 0.24089 / 0.06305 / 0.26522. **The linear path loses on all three hold-outs (-0.003 / -0.033 / -0.005).**
+
+Reading: from training data our path is the best estimate and v7lin should score below v7 (expect ~0.095-0.099). The only way the board can prefer a warmer path is the truth's own decadal variability of GMST (runs deviate 0.05-0.10 K from their forced path for decades). Public-recipe teams with linear drivers reach 0.100-0.111, which is either that, or a better emulator than ours elsewhere. v7lin on the board separates the two.
+
 ## 12-08 11:36 IST: shared calendar-year anomaly of GMST (negative); sign of the driver's hold-out error
 
 `research/common_year.py` (annual native series, LOSO driver): residual of the held-out SSP against the mean residual of the two training SSPs, 2018-2100: correlation -0.02 / -0.18 / -0.16 (annual), +0.40 / +0.15 / +0.10 (11-yr means); subtracting the common part makes the level error worse on 370 and 585 (0.047 -> 0.059, 0.065 -> 0.072) and barely better on 126 (0.117 -> 0.107). No usable calendar-year signal (solar cycle or other forcing common to the SSPs).
