@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 11:36 IST: shared calendar-year anomaly of GMST (negative); sign of the driver's hold-out error
+
+`research/common_year.py` (annual native series, LOSO driver): residual of the held-out SSP against the mean residual of the two training SSPs, 2018-2100: correlation -0.02 / -0.18 / -0.16 (annual), +0.40 / +0.15 / +0.10 (11-yr means); subtracting the common part makes the level error worse on 370 and 585 (0.047 -> 0.059, 0.065 -> 0.072) and barely better on 126 (0.117 -> 0.107). No usable calendar-year signal (solar cycle or other forcing common to the SSPs).
+By-product: mean LOSO level error (truth - driver, 2018-2100): SSP1-2.6 **-0.065 K**, SSP3-7.0 -0.019 K, SSP5-8.5 +0.022 K. The driver runs warm for the low scenario and cool for the highest; for SSP2-4.5 the training evidence points, if anywhere, to a slightly cooler path than ours, the opposite direction of the linear driver (+0.1 K).
+
 ## 12-08 10:50 IST: search for new sources of score (all negative)
 
 1. **Inputs of SSP2-4.5 carry no weather of the run.** The aerosol maps in the test forcing file are prescribed emissions ("Emissions of SO2 from ... in anthrosurf", molecules cm-2 s-1, monthly), not model burdens; greenhouse gases are annual global values. Nothing in the inputs tells which realization the truth is. (The file's daily time axis has 31,389 days = 86 x 365 - 1: the 364-day 2100 again.)
