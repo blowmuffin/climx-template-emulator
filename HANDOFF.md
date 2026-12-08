@@ -2,6 +2,13 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-08 09:13 IST (read first)
+- GPU works again (one session at a time). GPU hold-outs stride 3 (`climx-emu-v6a/b`): centring 0.5 helps (+0.0012 / +0.0004), same-year share 2015-19 loses (-0.0003 / -0.0001). **File v6 is withdrawn** (ledger row 6).
+- Built and checked: `subs/native_K128_v7lin_f64.parquet` (SHA-256 6e6eaa72...5c7ae62; v3 + centring, linear driver; `climx-emu-b7`; ledger row 7, predicted 0.098). Checks: 4,755,456 rows, finite, land means between the SSP1-2.6 and SSP3-7.0 truths on every index, 8,370 GSL calendar cells (v3: 8,388).
+- Still queued 09:15: `climx-emu-b6` -> `native_K128_v7` (v3 + centring, our driver; expected ~0.1027). When done: download to `cache/b6`, same checks as in EXPERIMENTS top block, float64 copy, ledger row.
+- Slot of 12-08 is open; nothing uploaded; the user said "Not yet" to v6 on 12-07. Proposal to the user: v7lin today (learn the warming path), v7 tomorrow, or the reverse.
+- Diagnostics 12-08 (`research/native_decomp.py`, `shared_lowfreq.py`): the emulator is at the noise floor on hold-outs; the per-cell 86-year mean offset (0.014-0.018) is mostly sampling noise; no shared multi-decadal offsets. Remaining uncertainty is SSP2-4.5-specific (driver path, amp).
+
 ## PAUSED 12-07 18:04 IST (user closed the laptop; read first)
 - No agent and no local job is running. Kaggle: `climx-emu-v7w0` (identity check only) may still be running; `climx-emu-v6a/v6b` (GPU) still QUEUED since the morning, harmless, delete if the GPU is needed.
 - Next action: ask the user's yes for `subs/native_K128_v6_f64.parquet` (ledger row 6, predicted 0.1025). Slot opens 05:30 IST 12-08; 8 slots remain to the deadline. Main session verified the file hash and the six hold-out lines against the agent's report.
