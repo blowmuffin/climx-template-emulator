@@ -2,6 +2,9 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-08 12:29 IST (read first)
+- **Slot of 12-08 used: v7lin -> 0.09508** (ref 59531834). The linear path loses ~0.008; our driver stays, path question closed. Best on the board: v3 0.10185. Next slot 12-09 05:30 IST; candidate `subs/native_K128_v7_f64.parquet` (ledger row 8, predicted 0.1027), needs the user's yes. 7 slots left.
+
 ## UPDATE 12-08 11:30 IST (read first)
 - **Two candidates ready, none uploaded; the user wants to submit at 17:00 IST and said "Wait for v7" this morning.**
   - `subs/native_K128_v7_f64.parquet` (SHA-256 5243d297...d08a24e2; `climx-emu-b6`; ledger row 8, predicted 0.1027): v3 + centring 0.5. Upload: `python -m kaggle competitions submit -c climx-main-track -f "subs/native_K128_v7_f64.parquet" -m "native K128 v7: pool centring"`.

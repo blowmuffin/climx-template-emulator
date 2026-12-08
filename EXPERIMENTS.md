@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 12:29 IST: submission 3, v7lin -> public 0.09508
+
+`subs/native_K128_v7lin_f64.parquet`, SHA-256 6e6eaa729635c6a6aaf1b286a3593fb1f4045f0395ee873a683a225ed5c7ae62, ref 59531834, one upload after the user's "Upload v7lin". **Public 0.09508** (ledger row 7: 0.098, range 0.093-0.108). v3 = 0.10185; v7 (same file with our driver) is expected at ~0.1027, so the linear path (+0.07 to +0.10 K) costs ~0.007-0.008 on the board, the size the hold-outs gave for a 0.1 K error (0.003-0.009). With a quadratic loss of 0.5-0.9 per (0.1 K)^2 x 0.01 this puts the board's optimum within about -0.05..+0.02 K of our path: **the warming-path question is closed; our driver stays.**
+Consequence: a public recipe with a linear driver that still scores 0.100 would have to be ~0.005 better than our emulator in its other parts, if its path really is ~0.1 K above ours. Next check: compute that recipe's SSP2-4.5 path from its own code and compare.
+
 ## 12-08 11:51 IST: is a cooler or a warmer SSP2-4.5 path justified from training? No
 
 Driver residuals (truth - fit, K) by period 2018-30 / 2031-50 / 2051-70 / 2071-2100:
