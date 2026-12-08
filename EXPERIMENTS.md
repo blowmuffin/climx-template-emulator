@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 12:30 IST: the public recipe's SSP2-4.5 path, recomputed from its own driver code
+
+arsen123 `v3/gm.py` (ridge on two response boxes 4 / 100 yr of [GHG forcing, SO2 emission], hist from 1850; re-implemented on our native annual series): its SSP2-4.5 level minus ours = -0.027 (2015-17), -0.025 (2018-30), +0.013 (2031-50), +0.052 (2051-70), +0.094 K (2071-2100). So it is not "+0.1 K everywhere": it is equal to ours until mid-century and warm only late (mean +0.04 K). With the board's sensitivity (v7lin: ~0.008 for +0.07..+0.10 K throughout) that path costs roughly 0.002-0.003, which puts that recipe's emulator at ~0.102-0.103 with our driver: **the same as ours; no better emulator is hidden in the public recipe.** Its LOSO residuals on SSP1-2.6 reach -0.23 K late (ours -0.09).
+What lifts teams to 0.107-0.111 remains unexplained by anything public.
+
 ## 12-08 12:29 IST: submission 3, v7lin -> public 0.09508
 
 `subs/native_K128_v7lin_f64.parquet`, SHA-256 6e6eaa729635c6a6aaf1b286a3593fb1f4045f0395ee873a683a225ed5c7ae62, ref 59531834, one upload after the user's "Upload v7lin". **Public 0.09508** (ledger row 7: 0.098, range 0.093-0.108). v3 = 0.10185; v7 (same file with our driver) is expected at ~0.1027, so the linear path (+0.07 to +0.10 K) costs ~0.007-0.008 on the board, the size the hold-outs gave for a 0.1 K error (0.003-0.009). With a quadratic loss of 0.5-0.9 per (0.1 K)^2 x 0.01 this puts the board's optimum within about -0.05..+0.02 K of our path: **the warming-path question is closed; our driver stays.**
