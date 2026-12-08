@@ -2,6 +2,25 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-08 08:47 IST: GPU hold-outs of v6 ingredients (stride 3), score decomposition, shared low-frequency test
+
+**GPU hold-outs** (`climx-emu-v6a` SSP3-7.0, `-v6b` SSP1-2.6, finished overnight; every 3rd land cell, K=128):
+
+| variant | 370 | 126 |
+|---|---|---|
+| base (v3) | 0.17679 | 0.03964 |
+| same-year share 60/31/16/8/4 % | 0.17651 | 0.03951 |
+| wscale 1.5 | 0.17789 | 0.03964 |
+| centring 0.5 | 0.17801 | 0.04005 |
+| same-year + centring (= file v6) | 0.17781 | 0.03995 |
+| same-year + wscale + centring | 0.17882 | 0.03995 |
+
+Reading: **centring helps on both (+0.0012 / +0.0004); the same-year share beyond 2015-16 loses a little on both (-0.0003 / -0.0001)** at three times the cells of the CPU run. File v6 (same-year + centring) is therefore superseded by centring only: `climx-emu-b6` -> `native_K128_v7` (pushed 08:40). wscale changes nothing for SSP2-4.5 (same picks). `climx-emu-b7` -> `native_K128_v7lin` = v7 with the linear driver (`driver={"quad": False}`), for a pure comparison of the two warming paths.
+
+**Where the hold-out score is lost** (`research/native_decomp.py`, plain mean over the 9,291 cells, not region-weighted): pred 0.196 / 0.068 (370 / 126); with each cell's 86-year mean set to the truth's ("unbias") 0.210 / 0.086; plus in-sample scale 0.222 / 0.095; smoothed-truth oracle 0.156 / 0.028 (we are above it through the calendar cells and FD/ID/GSL). The per-cell mean offset costs 0.014-0.018, the size of the gap to the top. For precipitation indices the loss is R^2 ~ 2/86 per cell, i.e. what sampling noise of two 86-year means gives (truth 1/86 unavoidable, our pool the rest); temperature indices on 126 lose ~4/86 (some systematic part: hold-outs extrapolate, the test interpolates).
+
+**Shared multi-decadal offsets: none** (`research/shared_lowfreq.py`): correlation over cells of period-mean (truth - pred) between the two hold-outs is ~0 in 2015-34 and -0.3 to -0.4 after 2045. The negative sign is our own pool noise (each hold-out's templates contain the other's truth), so the pool's sampling noise is a large part of the offset; nothing is shared through the 2014 state beyond 2015-16. (The earlier `shared_memory.py` removed each run's 21-yr mean and could not see this.)
+
 ## 12-07 11:40-18:05 IST: build plan v7, sharded CPU build -> `subs/native_K128_v6.parquet` (not uploaded)
 
 **Result.** `subs/native_K128_v6.parquet` SHA-256 3693f7de0381226403e20718e8480a0c8c24f45a6d31637d2f258a6708ea0dbd (float32, 189 MB); upload copy `subs/native_K128_v6_f64.parquet` SHA-256 9caad5c2088e82cd4a21f3d0ea3fb42ac2310205f2a61947573ea482d5ce2059 (float64, values equal). Settings: v3 + `same_frac=[0.6,0.31,0.16,0.08,0.04]` (template level) + `center=0.5` (= C1+C2+C3 for this target, see below). Joined 18:00 IST from 6 land shards (4,646 / 4,645 x5 cells; 9,027 / 9,994 / 9,481 / 10,908 / 10,654 / 7,174 s) + ocean (27,425 cells, 4,677 s), every grid cell exactly once, one cfg. Rebuild: `kernels/make.py emu("climx-emu-v7s<i>", dict(K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, name="native_K128_v6", batch=12, holds=[], test=False, same_frac=[0.6,0.31,0.16,0.08,0.04], center=0.5, shard=dict(part="land", i=i, n=6)), gpu=False)` (+ `shard=dict(part="ocean")`), then `src/join_shards.py cache/v7 native_K128_v6 subs`.
