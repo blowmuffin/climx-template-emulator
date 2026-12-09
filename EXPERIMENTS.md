@@ -2,7 +2,7 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-## 12-09 08:40 IST: overnight notebooks read; fast/slow variant neutral on the hold-outs; build of v8fs continues
+## 12-09 08:34 IST: overnight notebooks read; fast/slow variant neutral on the hold-outs; build of v8fs continues
 
 - **Split member counts, native SSP1-2.6** (`climx-emu-v9b`, stride 3): K=128 0.04005; 180/96 0.03974; 180/128 0.04014; 128/96 0.03965; 160/128 0.04023. With SSP3-7.0 (0.17801 / 0.17814 / 0.17791 / 0.17824 / 0.17797) no variant gains 0.0005 on both: **closed, not adopted.**
 - **Fast/slow variant** (plan `plans/BUILD_v8_fastslow.md`, agent's code commit 515f4ba, reviewed by the main session 12-09: the extra slope is a plain regression on the slow part made orthogonal to the level over the pool; it enters only the temperature mean shift under amp; with the option off the predictor rows are sliced to the old columns). Lite, hold 370 / 126 / 585 (`cache/log_lcv_1208h*.txt`): off 0.24089 / 0.06305 / 0.26522; weight 0.5: 0.24121 / 0.06305 / 0.26512; weight 1.0: 0.24111 / 0.06305 / 0.26407. SSP1-2.6 is unchanged to five digits (the split has no effect in that leave-one-out fit). Native hold-out SSP3-7.0 (`climx-emu-v10a`, stride 3): v7 settings 0.17801 (identical to the earlier run: the option off changes nothing), slow 1.0 **0.17796**. Neutral everywhere, as expected for a variant the hold-outs cannot judge.
