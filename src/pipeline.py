@@ -58,6 +58,16 @@ def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False):
                 grid=(index, len(store.lat), len(store.lon)), quant=(quant or {}).get("q"))
 
 
+def sulphur_series(route, drv, key, tau):
+    """(251,) sulphur series of run hist -> key for a route: 'reg' = the driver's fast sulphur term (Driver.so2_fast,
+    regression predictor so2), 'sel' = log sulphur (driver.log_so2, second template-choice coordinate so2_sel).
+    Module-level so research scripts can substitute a placebo; submissions use it as is."""
+    if route == "reg":
+        return drv.so2_fast(key, tau)
+    from driver import log_so2
+    return log_so2(key, tau)
+
+
 def members(pool, g, g_t, drv, target_key, early, cfg):
     """Predictor rows of the (possibly extended) template pool and of the target years, shared by the
     lite CV and the native runs. pool: [(key, j, year)], g: template levels, g_t: target levels (Y,).
@@ -81,11 +91,11 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
     w = cfg.get("so2", 0.0)
     if w:                                                # fast sulphur predictor, orthogonal to the warming level over the pool
         tau = cfg.get("so2_tau", 2.0)
-        ser = {k: drv.so2_fast(k, tau) for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
+        ser = {k: sulphur_series("reg", drv, k, tau) for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
         e = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
         A = np.stack([np.ones(len(gx)), gx], 1)
         bb = np.linalg.lstsq(A[:n], e[:n], rcond=None)[0]
-        e_t = drv.so2_fast(target_key, tau)[165:]
+        e_t = sulphur_series("reg", drv, target_key, tau)[165:]
         P = np.stack([gx, e - A @ bb], 1)
         P_t = np.stack([g_t, e_t - np.stack([np.ones(len(g_t)), g_t], 1) @ bb], 1)
         opts = dict(pw=(1.0, w), pw_sd=(1.0, 0.0))
@@ -101,7 +111,48 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
         slow = dict(w=float(ws), e=s - A @ bb, n_resp=P.shape[1])
         P = np.concatenate([P, slow["e"][:, None]], 1)
         P_t = np.concatenate([P_t, s_t[:, None]], 1)
-    return dict(P=P, P_t=P_t, src=src, same=same, exclude=exclude, opts=opts, slow=slow)
+    sel = None
+    sc = cfg.get("so2_sel", 0.0)
+    if sc:                                               # build v9: template choice by level and log sulphur (no regression)
+        tau = cfg.get("so2_tau", 2.0)
+        ser = {k: sulphur_series("sel", drv, k, tau) for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
+        x2 = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
+        x2_t = sulphur_series("sel", drv, target_key, tau)[165:]
+        sel = dict(x2_pool=x2, x2_tgt=x2_t, x2_scale=float(sc))
+    return dict(P=P, P_t=P_t, src=src, same=same, exclude=exclude, opts=opts, slow=slow, sel=sel)
+
+
+def pick_table(pool, src, picks, x2_pool, x2_tgt, g_pool, g_tgt, picks0=None, years0=2015):
+    """Build v9 diagnostic rows per period (2015-44, 2045-72, 2073-2100): share of members by source run, mean
+    |level difference|, mean |log-sulphur difference|, distinct templates, share of members that differ from
+    picks0 (the level-only picks; compared as multisets per target year)."""
+    keys = np.array([pool[int(s)][0] for s in src])
+    rows = []
+    for name, a, b in (("2015-44", 0, 30), ("2045-72", 30, 58), ("2073-2100", 58, 86)):
+        pk = picks[a:b]
+        kk = keys[pk]
+        share = {k: float((kk == k).mean()) for k in ("hist", "ssp126", "ssp370", "ssp585")}
+        dg = float(np.abs(g_pool[pk] - g_tgt[a:b, None]).mean())
+        dx = float(np.abs(x2_pool[pk] - x2_tgt[a:b, None]).mean())
+        distinct = len(np.unique(src[pk]))
+        ch = np.nan
+        if picks0 is not None:
+            diff = 0
+            for y in range(a, b):
+                u0, c0 = np.unique(picks0[y], return_counts=True)
+                u1, c1 = np.unique(picks[y], return_counts=True)
+                d0 = dict(zip(u0, c0))
+                diff += sum(max(c - d0.get(u, 0), 0) for u, c in zip(u1, c1))
+            ch = diff / pk.size
+        rows.append(dict(period=name, share=share, dg=dg, dx=dx, distinct=distinct, changed=ch))
+    return rows
+
+
+def print_pick_table(rows, head=""):
+    for r in rows:
+        s = r["share"]
+        log(f"   {head}{r['period']}: hist {s['hist']:.2f} 126 {s['ssp126']:.2f} 370 {s['ssp370']:.2f} 585 {s['ssp585']:.2f}"
+            f" | |dg| {r['dg']:.3f} K | |dlnSO2| {r['dx']:.3f} | distinct {r['distinct']} | changed {r['changed']:.2f}")
 
 
 def run(ctx, store, drv, target_key, thr, cfg):
@@ -110,7 +161,8 @@ def run(ctx, store, drv, target_key, thr, cfg):
     smooth (dict box, season, what), same_frac, same_lvl ('level' | 'fit'), wscale / wcand (distance-
     weighted repeats), center (pool-centring fraction), so2 / so2_tau (fast sulphur predictor weight),
     slow / slow_split (build v8: weight of the slow-warming predictor on the temperature mean shift; 0 = off),
-    batch; K_ocean for the unscored part."""
+    sd_warm / sd_cold (build v9: strength of the spread change in each cell's warm / cold half-year; absent = off),
+    so2_sel (build v9: scale in K per unit log sulphur of the two-dimensional template choice; 0 = off), batch; K_ocean for the unscored part."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -129,6 +181,10 @@ def run(ctx, store, drv, target_key, thr, cfg):
             f"[{P_t[:, -1].min():+.3f}, {P_t[:, -1].max():+.3f}], usable {resp.extra_ok}")
     if cfg.get("qdm"):
         resp.fit_quantiles(ctx["quant"], ctx["cells"])
+    if "sd_warm" in cfg or "sd_cold" in cfg:             # build v9: half-year strength of the spread change
+        resp.set_halfyear(cfg.get("sd_warm", 1.0), cfg.get("sd_cold", 1.0))
+        log(f"   {part} half-year spread strength: warm {cfg.get('sd_warm', 1.0)}, cold {cfg.get('sd_cold', 1.0)}; "
+            f"warm months per cell, share of cells with Jul in warm half {resp.warm_m[6].mean():.3f}")
     resp = resp.to(store.device)
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
               asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), qdm=cfg.get("qdm", 0.0), **mb["opts"])
@@ -141,7 +197,12 @@ def run(ctx, store, drv, target_key, thr, cfg):
     out = None
     for kind, K in ([("both", Kt)] if Kt == Kp else [("T", Kt), ("P", Kp)]):
         picks = nearest_picks(P[:, 0], P_t[:, 0], K, mb["same"], cfg.get("same_frac", ()), cfg.get("wscale", 0.0),
-                              cfg.get("wcand", 1.0), mb["exclude"])
+                              cfg.get("wcand", 1.0), mb["exclude"], **(mb["sel"] or {}))
+        if mb["sel"] is not None:
+            p0 = nearest_picks(P[:, 0], P_t[:, 0], K, mb["same"], cfg.get("same_frac", ()), cfg.get("wscale", 0.0),
+                               cfg.get("wcand", 1.0), mb["exclude"])
+            print_pick_table(pick_table(pool, src, picks, mb["sel"]["x2_pool"], mb["sel"]["x2_tgt"], P[:, 0], P_t[:, 0], p0),
+                             f"{part} so2_sel {mb['sel']['x2_scale']} ")
         dg = np.abs(P[picks, 0] - P_t[:, None, 0])
         used = len(np.unique(picks))
         log(f"   {part} {kind}: pool {n} years, K={K}, |dg| mean {dg.mean():.3f} max {dg.max():.3f}, templates used {used}")

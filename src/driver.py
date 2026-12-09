@@ -160,6 +160,14 @@ class Driver:
         return np.stack([D[:, f].sum(1), D[:, ~f].sum(1)], 1)
 
 
+def log_so2(key, tau=2.0):
+    """(251,): ln of the global SO2 emission relative to 1850 for run hist -> key, after a one-box response
+    with time scale tau years applied to the ratio (started in equilibrium at 1850: box(ratio - 1) + 1).
+    No fitted parameter enters, so the series is the same in every driver fit (build v9, template choice)."""
+    r = components(series(key)[0])[:, 5]
+    return np.log(box(r - 1.0, tau) + 1.0)
+
+
 def main():
     for hold in SSPS:
         d = Driver().fit([k for k in SSPS if k != hold])

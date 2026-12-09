@@ -10,6 +10,10 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  so2=0.5 [so2tau=2] : fast sulphur predictor (orthogonal to the warming level), weight on its mean shift
  slow=1 [slowsplit=10] : build v8, slow part of the warming (orthogonal to the level), weight on the temperature mean shift only
  qdm=0.8    : precipitation by quantile-delta mapping (seasonal quantiles linear in the predictors), this strength
+ sdw=0 sdc=1 : build v9, strength of the spread change in each cell's warm / cold half-year (absent = off)
+ so2sel=0.4 [so2tau=2] : build v9, template choice by distance in level and scale x log sulphur
+ placebo=<seed> : build v9 (B1), the sulphur series of the active route (so2 and/or so2sel) replaced by a smooth random
+              series (shared 1850-2014, own continuation per scenario), scaled to the real series' sd over the pool
 """
 import sys; sys.path.insert(0, "src")
 import time
@@ -17,7 +21,8 @@ import numpy as np, torch
 import lite
 from core import VARS, Response, emulate, monthly_stats, nearest_picks, pr_quantiles
 from driver import SSPS, Driver, running, series
-from pipeline import members
+import pipeline
+from pipeline import members, pick_table, print_pick_table
 from fastidx import COLS
 
 o = dict(a.split("=") for a in sys.argv[1:])
@@ -27,6 +32,23 @@ holds = o.get("holds", "ssp370,ssp126").split(",")
 same = [float(x) for x in o["same"].split(",")] if "same" in o else []
 quad, histfrom, drvmode = int(o.get("quad", 0)), int(o.get("histfrom", 1850)), o.get("drv", "fit")
 torch.set_num_threads(4)
+
+
+def placebo_curves(seed, L=30):
+    """Smooth random series 1850-2100 per scenario: cumulated random walk whose increments are a trailing L-year
+    mean of white noise; 1850-2014 shared by all scenarios, each continuation from 2015 its own."""
+    rng = np.random.default_rng(seed)
+    zh = rng.standard_normal(165 + L)
+    out = {}
+    for k in ("ssp126", "ssp370", "ssp585", "ssp245"):
+        z = np.concatenate([zh, rng.standard_normal(86)])
+        inc = np.convolve(z, np.ones(L) / L, mode="valid")[-251:]
+        out[k] = np.cumsum(inc)
+    assert all(np.array_equal(out[k][:165], out["ssp126"][:165]) for k in out)
+    return out
+
+
+_real_sulphur = pipeline.sulphur_series
 sc, thr = lite.scorer(), lite.thresholds()
 for hold in holds:
     t0 = time.time()
@@ -93,7 +115,17 @@ for hold in holds:
         pred = None
         cfgm = dict(same_frac=same, same_lvl=o.get("samelvl", "level"), wscale=float(o.get("wscale", 0)),
                     wcand=float(o.get("wcand", 1)), center=float(o.get("center", 0)), so2=float(o.get("so2", 0)),
-                    so2_tau=float(o.get("so2tau", 2)), slow=float(o.get("slow", 0)), slow_split=float(o.get("slowsplit", 10)))
+                    so2_tau=float(o.get("so2tau", 2)), slow=float(o.get("slow", 0)), slow_split=float(o.get("slowsplit", 10)),
+                    so2_sel=float(o.get("so2sel", 0)))
+        if "placebo" in o:                         # B1: replace the sulphur series by a scaled smooth random series
+            pc = placebo_curves(int(o["placebo"]))
+            pyr = [("ssp126" if kk_ == "hist" else kk_, lite.META[kk_]["years"][jj] - 1850) for kk_, jj in pool]
+            fac = {}
+            for route in ("reg", "sel"):
+                rs = {kk_: _real_sulphur(route, drv, kk_, cfgm["so2_tau"]) for kk_ in {a for a, _ in pyr}}
+                fac[route] = np.std([rs[a][b] for a, b in pyr]) / np.std([pc[a][b] for a, b in pyr])
+            pipeline.sulphur_series = lambda route, d_, key, tau, _pc=pc, _f=fac: _f[route] * _pc[key]
+            print(f"   placebo seed {o['placebo']}: scale reg {fac['reg']:.4f} sel {fac['sel']:.4f}")
         mb = None if (quad or cheat) else members([(kk_, jj, lite.META[kk_]["years"][jj]) for kk_, jj in pool], g, g_t,
                                                   drv, hold, ne, cfgm)
         Pp, Pt, gt_, rsp, opts = P_pool, feat(g_t), get, resp, {}
@@ -107,6 +139,12 @@ for hold in holds:
                 print(f"   slow predictor: sd over pool {mb['slow']['e'][:len(pool)].std():.4f} K, usable {rsp.extra_ok}")
             elif Pp.shape[1] > 1:
                 rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+        if "sdw" in o or "sdc" in o:               # build v9: half-year strength of the spread change
+            if rsp is resp:
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+            rsp.set_halfyear(float(o.get("sdw", 1)), float(o.get("sdc", 1)))
+            print(f"   half-year strength warm {o.get('sdw', 1)} cold {o.get('sdc', 1)}; share of cells with Jul warm "
+                  f"{rsp.warm_m[6].mean():.3f}")
         qd = float(o.get("qdm", 0))
         if qd:
             qarr = np.stack([pr_quantiles(get(i)["pr"]).numpy() for i in range(len(pool))])
@@ -118,7 +156,13 @@ for hold in holds:
             if mb is None:
                 picks = nearest_picks(g, g_t, kk, sy, same)
             else:
-                picks = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"])
+                picks = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"],
+                                      **(mb["sel"] or {}))
+                if mb["sel"] is not None:
+                    p0 = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"])
+                    plist = [(kk_, jj, lite.META[kk_]["years"][jj]) for kk_, jj in pool]
+                    print_pick_table(pick_table(plist, mb["src"], picks, mb["sel"]["x2_pool"], mb["sel"]["x2_tgt"],
+                                                Pp[:, 0], Pt[:, 0], p0), f"so2sel {cfgm['so2_sel']} ")
             if cheat:                                # the kk nearest years in time of the held-out run itself, never the same year
                 oj = np.array([pool[i][1] for i in own])
                 picks = np.stack([np.array(own)[np.argsort(np.abs(oj - y) + 1000 * (oj == y), kind="stable")[:kk]] for y in range(86)])

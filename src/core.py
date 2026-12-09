@@ -185,7 +185,24 @@ class Response:
             self.extra[v] = torch.from_numpy(np.einsum("dm,mn->dn", self.M, c).astype(np.float32))
         return self
 
+    def set_halfyear(self, warm: float = 1.0, cold: float = 1.0):
+        """Build v9: strength of the fitted log-spread change, one value for each cell's warm half-year and
+        one for its cold half-year. Warm half-year = the six consecutive calendar months (circular) with the
+        largest sum of the cell's own monthly mean tas at the mean predictor state (intercept of the fitted
+        monthly mean response; per cell, so a shard gives the same assignment). Monthly strengths are carried
+        to days with the response's month-to-day matrix. Stored as self.sd_str (365, N); self.warm_m (12, N)."""
+        c = self.mean_m["tas"][0].astype(np.float64)                         # (12, N) climatology at P0
+        win = np.stack([np.roll(c, -s, 0)[:6].sum(0) for s in range(12)])     # (12 starts, N)
+        s0 = np.argmax(win, 0)                                                # first start on ties
+        mon = (np.arange(12)[:, None] - s0[None, :]) % 12                     # position of month in the window
+        self.warm_m = mon < 6                                                 # (12, N) bool
+        sm = np.where(self.warm_m, float(warm), float(cold))
+        self.sd_str = torch.from_numpy(np.einsum("dm,mn->dn", self.M, sm).astype(np.float32))
+        return self
+
     def to(self, device):
+        if getattr(self, "sd_str", None) is not None:
+            self.sd_str = self.sd_str.to(device)
         self.mean = {v: a.to(device) for v, a in self.mean.items()}
         self.logsd = {v: a.to(device) for v, a in self.logsd.items()}
         if getattr(self, "q", None) is not None:
@@ -256,11 +273,18 @@ class Response:
                     d = d + amp * xd * self.extra[v]
                 if spread and v in self.logsd:
                     mu_i = self.level(self.mean[v], Pi)
-                    if asym:                                      # the cold and the warm side of the distribution scale separately
-                        f = torch.where(x[v] < mu_i, torch.exp(self.delta(self.logsd[v + "_lo"], Py, Pi, pw_sd)),
-                                        torch.exp(self.delta(self.logsd[v + "_hi"], Py, Pi, pw_sd)))
+                    st = getattr(self, "sd_str", None)            # build v9: half-year strength of the spread change
+                    if st is None:
+                        if asym:                                  # the cold and the warm side of the distribution scale separately
+                            f = torch.where(x[v] < mu_i, torch.exp(self.delta(self.logsd[v + "_lo"], Py, Pi, pw_sd)),
+                                            torch.exp(self.delta(self.logsd[v + "_hi"], Py, Pi, pw_sd)))
+                        else:
+                            f = torch.exp(self.delta(self.logsd[v], Py, Pi, pw_sd))
+                    elif asym:
+                        f = torch.where(x[v] < mu_i, torch.exp(st * self.delta(self.logsd[v + "_lo"], Py, Pi, pw_sd)),
+                                        torch.exp(st * self.delta(self.logsd[v + "_hi"], Py, Pi, pw_sd)))
                     else:
-                        f = torch.exp(self.delta(self.logsd[v], Py, Pi, pw_sd))
+                        f = torch.exp(st * self.delta(self.logsd[v], Py, Pi, pw_sd))
                     y = mu_i + d + (x[v] - mu_i) * f
                 else:
                     y = x[v] + d
@@ -387,8 +411,12 @@ def largest_remainder(w, n: int) -> np.ndarray:
     return c
 
 
-def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1.0, exclude=None):
+def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1.0, exclude=None,
+                  x2_pool=None, x2_tgt=None, x2_scale=0.0):
     """(n_years, K) pool indices: the K nearest templates in warming level for each target year.
+    x2_scale > 0 (build v9, template choice in two dimensions): distance = sqrt(dg^2 + (x2_scale * dx2)^2)
+    with a second coordinate x2 (log sulphur) of the pool entries and target years; everything else
+    (same-year share, exclusions, distance-weighted repeats on this distance) is unchanged. 0 = level only.
     same[j]: pool indices of calendar year j (0 = first target year) in the training SSPs; a share
     same_frac[j] of the members of target year j uses them (all runs branch from the same 2014 state,
     so the first years share weather; one fixed share per year, forum 757634).
@@ -397,6 +425,9 @@ def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1
     exclude: pool indices that are never picked as nearest templates (duplicated same-year entries)."""
     g_pool, g_tgt = np.asarray(g_pool, np.float64), np.asarray(g_tgt, np.float64)
     dist = np.abs(g_pool[None, :] - g_tgt[:, None])
+    if x2_scale:
+        dx = x2_scale * (np.asarray(x2_pool, np.float64)[None, :] - np.asarray(x2_tgt, np.float64)[:, None])
+        dist = np.sqrt(dist ** 2 + dx ** 2)
     if exclude is not None and len(exclude):
         dist[:, np.asarray(exclude)] = np.inf
     order = np.argsort(dist, axis=1, kind="stable")
