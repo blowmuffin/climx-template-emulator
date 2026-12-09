@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-09 09:08 IST: submission 4, v7 -> public 0.10262
+
+`subs/native_K128_v7_f64.parquet`, SHA-256 5243d297d22aff4396db1c1501a8b98964523644605bdfa2ac13a3c1d08a24e2 (verified before the upload), ref 59580591, after the user's "Upload v7". Two earlier attempts the same morning failed on the connection (a 10-minute timeout, then a connect timeout to api.kaggle.com) and did not register; the list was checked before each retry, one submission was made. **Public 0.10262** (ledger row 8: 0.1027). v3 0.10185 -> +0.00077: pool centring transfers to the board at the size of the hold-outs (+0.0012 / +0.0004). Best on the board is now v7. Board points: v3 0.10185, v7lin 0.09508, v7 0.10262; the linear path costs 0.0075 against the same emulator.
+
 ## 12-09 08:34 IST: overnight notebooks read; fast/slow variant neutral on the hold-outs; build of v8fs continues
 
 - **Split member counts, native SSP1-2.6** (`climx-emu-v9b`, stride 3): K=128 0.04005; 180/96 0.03974; 180/128 0.04014; 128/96 0.03965; 160/128 0.04023. With SSP3-7.0 (0.17801 / 0.17814 / 0.17791 / 0.17824 / 0.17797) no variant gains 0.0005 on both: **closed, not adopted.**

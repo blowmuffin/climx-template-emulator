@@ -2,6 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-09 09:10 IST (read first)
+- **Slot of 12-09 used: v7 -> 0.10262** (ref 59580591; predicted 0.1027). Best on the board. Next slot 12-10 05:30 IST; 6 slots left to the deadline (12-15 16:29 IST).
+- **v8fs (fast/slow variant)**: hold-outs neutral (native SSP3-7.0 0.17796 vs 0.17801; lite +0.0002 / 0 / -0.001); agent's code reviewed. Build: `climx-emu-v10s0..s3` complete, `-v10s4`, `-v10s5`, `-v10so` running since 08:35. Then: download all seven outputs to `cache/v10`, `src/join_shards.py cache/v10 native_K128_v8fs subs`, stage-D checks of `plans/BUILD_v8_fastslow.md`, a `PREDICTIONS.md` row (expect about v7's score, +-0.003), and the user's yes. No expected gain: a board comparison only.
+- Split member counts: closed, not adopted (both native hold-outs flat).
+- Kaggle CLI: system `python -m kaggle`; uploads can time out, check the submissions list before any retry.
+
 ## UPDATE 12-08 17:59 IST (read first) — paused by the user ("pause everything i wanna logoff")
 - **Nothing runs locally.** The build agent for `plans/BUILD_v8_fastslow.md` and the waiting loop were stopped mid-work. Kaggle notebooks were left running (remote, private).
 - **Candidate for the 12-09 slot (05:30 IST): v7**, `subs/native_K128_v7_f64.parquet`, ledger row 8 (predicted 0.1027). Needs the user's yes. Best on the board: v3 0.10185; v7lin 0.09508.
