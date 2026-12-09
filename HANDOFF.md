@@ -2,7 +2,7 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## UPDATE 12-09 15:45 IST (read first) — K=160 file ready; native centring test queued
+## UPDATE 12-09 15:42 IST (read first) — K=160 file ready; native centring test queued
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). No upload on 12-10 (user: "No, hold the slot"); five slots remain (12-11 .. 12-15), deadline 12-15 16:29 IST.
 - **Two files on disk, unsubmitted, neither with a validated gain:** `subs/native_K128_v8fs_f64.parquet` (66670a93..., ledger row 9) and `subs/native_K160_v7_f64.parquet` (b0b836f9..., ledger row 10, checked 15:41). Ask the user about the 12-11 slot by 22:00 IST on 12-10.
 - **Open lead (`IDEAS.md` A11, A12):** stronger pool centring tested natively. `climx-emu-v12a` (hold SSP3-7.0) and `-v12b` (hold SSP1-2.6), GPU, private, variants centre 0.5 / 0.75 / 1.0, both QUEUED at 15:40 IST. Gate: each hold-out not below 0.5 by more than 0.0005, sum above by 0.0005 or more. If strength matters natively, write `plans/` for A12 (centring for rain and for the daily spread) and give it to an Opus agent.
