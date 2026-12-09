@@ -2,6 +2,12 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-09 11:45 IST: v8fs file built and checked (not uploaded)
+- Parts `climx-emu-v10s0..s5`, `-v10so` complete; joined: `subs/native_K128_v8fs.parquet` (f0af5004…0418d475), `_f64` (66670a93…1c22821), 4,755,456 rows.
+- `research/check_v8.py cache/v10 native_K128_v8fs subs/native_K128_v8fs.parquet`: columns, row ids, finite, `check_submission` pass; parquet land cells equal the shards; precipitation indices identical to v7's CPU shards (land 0..4); against v7's GPU file only R95p differs (5,599 cells, max 7.9 mm, land mean +0.0001: the known CPU/GPU threshold ties); GSL calendar cells 8,370 vs 8,366; all 15 land means inside the range of the three truths.
+- v8fs - v7 on land (2015-44 / 2043-72 / 2071-2100): TXx -0.028 / -0.010 / +0.057 K; TNn +0.039 / +0.014 / -0.078 K; WSDI -0.25 / -0.16 / +0.65 d; SU -0.10 / -0.04 / +0.23 d. Small; cell rms up to 0.2 K late.
+- Ledger row 9: predicted 0.1026 (0.1010-0.1040). No expected gain.
+
 ## 12-09 09:08 IST: submission 4, v7 -> public 0.10262
 
 `subs/native_K128_v7_f64.parquet`, SHA-256 5243d297d22aff4396db1c1501a8b98964523644605bdfa2ac13a3c1d08a24e2 (verified before the upload), ref 59580591, after the user's "Upload v7". Two earlier attempts the same morning failed on the connection (a 10-minute timeout, then a connect timeout to api.kaggle.com) and did not register; the list was checked before each retry, one submission was made. **Public 0.10262** (ledger row 8: 0.1027). v3 0.10185 -> +0.00077: pool centring transfers to the board at the size of the hold-outs (+0.0012 / +0.0004). Best on the board is now v7. Board points: v3 0.10185, v7lin 0.09508, v7 0.10262; the linear path costs 0.0075 against the same emulator.

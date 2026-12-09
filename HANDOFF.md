@@ -2,6 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-09 11:46 IST (read first)
+- **v8fs is built and checked**: `subs/native_K128_v8fs_f64.parquet` (66670a93…), ledger row 9, predicted 0.1026 (no expected gain). **Not uploaded; needs the user's yes.** Next slot 12-10 05:30 IST; 6 slots left (deadline 12-15 16:29 IST).
+- Best on the board: v7 0.10262. Finals so far: v7 (and v3 or v8fs as the second).
+- Kaggle CLI: system `python -m kaggle`; kernel owner from `kernels/*/kernel-metadata.json`.
+
 ## UPDATE 12-09 09:10 IST (read first)
 - **Slot of 12-09 used: v7 -> 0.10262** (ref 59580591; predicted 0.1027). Best on the board. Next slot 12-10 05:30 IST; 6 slots left to the deadline (12-15 16:29 IST).
 - **v8fs (fast/slow variant)**: hold-outs neutral (native SSP3-7.0 0.17796 vs 0.17801; lite +0.0002 / 0 / -0.001); agent's code reviewed. Build: `climx-emu-v10s0..s3` complete, `-v10s4`, `-v10s5`, `-v10so` running since 08:35. Then: download all seven outputs to `cache/v10`, `src/join_shards.py cache/v10 native_K128_v8fs subs`, stage-D checks of `plans/BUILD_v8_fastslow.md`, a `PREDICTIONS.md` row (expect about v7's score, +-0.003), and the user's yes. No expected gain: a board comparison only.
