@@ -2,6 +2,34 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-09 13:09 IST: sulphur predictor fails its native gate by 0.0001 (mirror hold-out +0.0002)
+
+Native hold-outs, stride 3, GPU, v7 settings against v7 + `so2=0.5, so2_tau=2` (outputs in `cache/v11a`, `cache/v11b`):
+
+| hold-out | notebook | v7 settings | + sulphur 0.5 | difference | late window |
+|---|---|---|---|---|---|
+| SSP5-8.5 (mirror) | `climx-emu-v11a` | 0.20858 | 0.20879 | **+0.00021** | 0.04876 -> 0.04923 |
+| SSP3-7.0 | `climx-emu-v11b` | 0.17801 (as before) | 0.17875 | +0.00074 | 0.05084 -> 0.05218 |
+
+Gate (`RULES.md`): SSP5-8.5 at least +0.0003 and SSP3-7.0 not below -0.0005. **SSP5-8.5 is +0.0002: not passed.** No index moves by more than 0.002 on the mirror. Weight 1.0 was not run natively (lite SSP1-2.6 loss -0.036). First native SSP5-8.5 number at v7 settings: 0.20858 (v3 settings had 0.20839). `climx-emu-v11c` (SSP1-2.6, for the record) pushed 13:08 IST. The build parts `climx-emu-v11s0..s4` were left running; `-v11s5` and `-v11so` are not pushed. **A2 is not a candidate for an upload under the declared exception.**
+
+## 12-09 12:47 IST: four lite runs read; sulphur gate passed on the mirror hold-out; native runs and build of v9so2 started; plan v9 handed to the build agent
+
+Submissions list checked 12:27 IST: last ref 59580591 (v7, 0.10262). Lite at v7 settings (`K=128 histfrom=1961 tlevel=5 gearly=2 amp=0.9 pr_clip=0 center=0.5`), all four logs complete at 12:45 IST. Total (late window 2071-2100), difference to the reference in brackets:
+
+| run | log | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 |
+|---|---|---|---|---|
+| reference | `log_lcv_1208h_off` | 0.24089 (0.08299) | 0.06305 (0.02329) | 0.26522 (0.07115) |
+| path -0.05 K | `log_lcv_1209a_gm05` | 0.23889 (0.07909) [-0.0020] | 0.06478 (0.02551) [+0.0017] | 0.26229 (0.06693) [-0.0029] |
+| path +0.05 K | `log_lcv_1209a_gp05` | 0.24063 (0.08468) [-0.0003] | 0.05839 (0.01824) [-0.0047] | 0.26620 (0.07329) [+0.0010] |
+| sulphur 0.5 | `log_lcv_1209b_so2_05` | 0.24172 (0.08429) [+0.0008] | 0.05200 (0.01344) [**-0.0111**] | 0.26556 (0.07157) [+0.0003] |
+| sulphur 1.0 | `log_lcv_1209b_so2_10` | 0.24063 (0.08364) [-0.0003] | 0.02697 (-0.01673) [**-0.0361**] | 0.26572 (0.07232) [+0.0005] |
+
+- **Path offsets (for the record; the path is closed for uploads).** The three leave-one-out fits disagree in sign: SSP1-2.6 wants a cooler path (its fit runs warm), SSP5-8.5 a warmer one, SSP3-7.0 sits near its optimum. Curvature from the pair: (2 x ref - minus - plus) / 0.05^2 = 0.90 (370), 1.17 (126), 0.70 (585) per K^2 on lite, i.e. a 0.1 K error costs 0.002-0.003 in the lite score. Nothing about SSP2-4.5 follows from this.
+- **Sulphur gate** (`RULES.md`, written 12:20 IST before these numbers: SSP5-8.5 at least +0.0003, SSP3-7.0 not below -0.0005, for weight 0.5 or 1.0; SSP1-2.6 reported). Weight 0.5: +0.00034 and +0.00083 -> **passes**. Weight 1.0: +0.00050 and -0.00026 -> passes. **Weight 0.5 is taken forward** (positive on both gate hold-outs, a third of the SSP1-2.6 loss). The SSP5-8.5 gain is at the threshold and the same number as on 12-08 (0.26556 / 0.26572): centring does not change it. SSP1-2.6 loses 0.011 at weight 0.5 (TXx 0.029 -> 0.005, TR 0.115 -> 0.073, WSDI 0.058 -> 0.029), as the declared exception expects for a fit without a clean-air year; it is the number the user must see before any upload of such a file.
+- **Started on Kaggle 12:46 IST** (private, generated from `src/` at commit e356e15, before the build agent touched it): hold-outs stride 3, variants [v7 settings; v7 + `so2=0.5, so2_tau=2`]: `climx-emu-v11a` (SSP5-8.5, GPU, running), `climx-emu-v11b` (SSP3-7.0, GPU, running), `climx-emu-v11c` (SSP1-2.6; folder made, not pushed: two GPU sessions is the limit). Build `native_K128_v9so2` (v7 settings + `so2=0.5, so2_tau=2`), CPU parts `climx-emu-v11s0..s4` running; `-v11s5` and `-v11so` made, to be pushed when sessions free up.
+- **Plan `plans/BUILD_v9.md`** (half-year strength of the spread response, template choice in level and log sulphur, placebo series, window scores) given to an Opus agent at 12:47 IST. Finding while writing it: the small local stores for dry runs (`$TEMP/st_a`, `st_b`) no longer exist; the agent rebuilds them and records the recipe.
+
 ## 12-09 12:22 IST: full review, third community sweep, independent review of the plan, lite checks; plan to the deadline
 
 Nothing uploaded. Files: `plans/PLAN_final_week.md` (plan), `plans/REVIEW_final_week.md` (independent reviewer, Opus, read-only), `IDEAS.md` (backlog), `docs/PROBLEM.md` section 10 (assumption register), `RULES.md` (board table, rulings of 12-08, gates for the last week), `PLAYBOOK.md` section 13, `docs/COMMUNITY.md` section 7 (Sonnet sweep, read-only).
