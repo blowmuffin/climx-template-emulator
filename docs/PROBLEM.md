@@ -70,6 +70,22 @@ All annual (calendar year, 365-day noleap calendar; 2100 has 364 days in the fil
 5. Validate method choices on lite with both hold-outs (SSP1-2.6 is the tougher, low-signal case; SSP2-4.5 sits between), then confirm one full-res build on a held-out scenario before spending a submission.
 
 ## 9. Open questions
-- Public/private split (whole period vs late years; unknown).
+- Public/private split: **answered** (forum 756766, 11-09): the leaderboard is computed on the full SSP2-4.5 test set, no hidden split. The public score of a selected upload is its final score.
 - Whether the truth's percentile thresholds use the full-res historical run (almost certainly; the code passes the historical dataset of the same resolution).
 - Resampling real training days into SSP2-4.5 years is an emulator of daily fields and aggregates only by an unweighted mean of realizations. It reads as allowed, but if in doubt the organizers can be asked publicly on GitHub issues (the user's call).
+
+## 10. Assumption register (12-09; re-read at every session start)
+Grades: S scored on the board, T hold-out on training data, R reconstructed from scores or other numbers, N notebooks or forum, J judgement. A row graded R or J is re-tested before a second decision rests on it.
+
+| # | Belief decisions rest on | Grade | What would break it | Last checked |
+|---|---|---|---|---|
+| 1 | The public board is the final ranking | N (organizer, 756766) | a contrary organizer post | 12-09 |
+| 2 | Hold-out gains carry to the board one for one | S (centring: +0.0012 / +0.0004 on hold-outs, +0.0008 on the board) | a hold-out gain of 0.001 or more that loses on the board | 12-09 |
+| 3 | A 0.1 K error of the warming path costs about 0.004 on a hold-out (curvature 0.36-0.44 per K^2 from the +-0.1 K runs of 12-05) and the linear driver cost 0.0075 on the board | T + S | lite runs with +-0.05 K at v7 settings (12-09) | 12-09 |
+| 4 | From 3: the board's optimum lies between 0 and 0.12 K **below** our path. One board point cannot fix both the optimum and the curvature, and the linear path differs in shape too, so it is not identifiable. (F16's "-0.05..+0.02 K" was overstated.) Not usable: the path is closed for uploads (N3) | R | nothing we may test | 12-09 |
+| 5 | Leave-one-scenario-out is the right validation | T for the level response; **J for sulphur and other second predictors**. SSP2-4.5 is inside the training scenarios in warming level but **not** in aerosols: from about 2045 it is warmer and cleaner than every training year at its level (sulphur term 2.6-2.8 against 12 and 7.8). SSP5-8.5 held out is the nearest mirror; SSP1-2.6 held out removes every clean-air year from the fit | a placebo predictor gaining as much as the sulphur one on the mirror hold-out | 12-09 (reviewer and main session, `cache/annual.npz`) |
+| 6 | The emulator is at the expected-value ceiling; nothing above 0.105 is reachable fairly | **J** (was written as a finding on 12-08) | 76 teams above us; teams that asked careful rule questions sit at 0.1074-0.1077 with 23-30 uploads | open |
+| 7 | The teams at 0.105-0.108 with 1-4 uploads use public index-blend files (not allowed) | J (the two best-scoring public notebooks are such blends; exact ties between teams) | nothing we can test | 12-09 |
+| 8 | Much of a top team's margin is selection: board differences between equally valid variants are about 0.001-0.002, and the best of 30 uploads sits about 0.003 above the typical one | R | our own variants scoring within 0.0005 of each other | open; our remaining uploads measure it |
+| 9 | Rain indices cannot contribute (sampling-noise floor, about -0.006 each) | T | an interior hold-out with a positive rain score | 12-08 |
+| 10 | The excess per-cell offset of the temperature indices (worth about 0.005 on hold-outs) is internal variability of the truth | T north of 60 N (F17); **J elsewhere** (TR and WSDI offsets are in warm regions) | second predictors gaining on an interior hold-out | open |

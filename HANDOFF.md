@@ -2,6 +2,15 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-09 12:22 IST (read first) — plan to the deadline
+- **Start from `plans/NEXT_SESSION.md`, then `plans/PLAN_final_week.md`** (review of everything, order of work, gates, slot calendar). Backlog: `IDEAS.md`. Assumptions: `docs/PROBLEM.md` section 10. Gates for the last week and the board table: `RULES.md`.
+- **Board:** v7 0.10262 is our best, rank 77 of 384; top-6 line 0.10809. The board is the final ranking. Six slots left (12-10 .. 12-15, each from 05:30 IST); deadline 12-15 16:29 IST.
+- **Slot of 12-10:** `subs/native_K128_v8fs_f64.parquet` (SHA-256 66670a93..., ledger row 9, predicted 0.1026) is built and checked. **Not uploaded; needs the user's yes. Ask by 22:00 IST on 12-09.**
+- **Running locally when this was written:** lite runs `cache/log_lcv_1209a_gm05.txt`, `..._gp05.txt` (path offsets, for the record) and `cache/log_lcv_1209b_so2_05.txt`, `..._so2_10.txt` (sulphur predictor at v7 settings). Each log is complete when it has three `nNSE=` lines. Do not start another lite run before that.
+- **Decided today:** driver with historical weight 0.3 closed (path axis); no combination built from scores; sulphur predictor (A2) is the next candidate under the declared exception in `RULES.md`; then one small Opus build (half-year spread split, two-dimensional template choice, placebo predictor and scoring window).
+- **Nothing runs on Kaggle.** Kaggle CLI: system `python -m kaggle`; kernel owner from `kernels/*/kernel-metadata.json`.
+- **User's steps:** yes/no on each upload; select the two best uploads before the deadline; $100 of Anthropic credits offered for extra agents (a key is the user's to create and enter).
+
 ## UPDATE 12-09 11:46 IST (read first)
 - **v8fs is built and checked**: `subs/native_K128_v8fs_f64.parquet` (66670a93…), ledger row 9, predicted 0.1026 (no expected gain). **Not uploaded; needs the user's yes.** Next slot 12-10 05:30 IST; 6 slots left (deadline 12-15 16:29 IST).
 - Best on the board: v7 0.10262. Finals so far: v7 (and v3 or v8fs as the second).

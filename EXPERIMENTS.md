@@ -2,6 +2,28 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-09 12:22 IST: full review, third community sweep, independent review of the plan, lite checks; plan to the deadline
+
+Nothing uploaded. Files: `plans/PLAN_final_week.md` (plan), `plans/REVIEW_final_week.md` (independent reviewer, Opus, read-only), `IDEAS.md` (backlog), `docs/PROBLEM.md` section 10 (assumption register), `RULES.md` (board table, rulings of 12-08, gates for the last week), `PLAYBOOK.md` section 13, `docs/COMMUNITY.md` section 7 (Sonnet sweep, read-only).
+
+- **Leaderboard 12-09 11:58 IST** (384 teams): 0.12458, 0.11072, 0.11041, 0.10891, 0.10834, 0.10809 (top-6 line), then 0.1080-0.1063 for ranks 7-25. We are rank 77 with 0.10262; 76 teams above, 44 at 0.105+, 6 at 0.108+ (unchanged since 12-04). Teams with few uploads near the top: ElliotXie 5 (0.10752), Seong-Min Park 8, gilles colling 14, alexdum 15.
+- **Sweep** (checked in the forum dump): the same 18 public notebooks, none run after 12-01; none produces 0.105 within the rules; the two best-scoring ones (`anything`, `rank-1`) are index-level blends that read other notebooks' parquet outputs. New organizer replies of 12-08: a fixed share of realizations from procedure A and the rest from B is one emulator (757704); a same-year share is allowed in any year, and the second selected upload is checked if the first fails (765349); elevation question unanswered (766102). The teams that asked these questions are at 0.1074-0.1077 with 23-30 uploads.
+- **Corrections to our own record.** (1) F15's "at the ceiling, the rest is board fitting" was a judgement, not a finding. (2) F16's range for the board's path optimum was overstated: curvature from the native +-0.1 K runs is 0.358 (370) / 0.435 (126) per K^2; one board point cannot fix optimum and curvature together; the optimum is somewhere in 0..-0.12 K and may not be used (N3). (3) SSP2-4.5 is not inside the training scenarios in aerosols (`cache/annual.npz`, full-fit driver levels and the sulphur term of the forcing):
+
+| year | SSP2-4.5 level K / sulphur | nearest-level year: SSP1-2.6 | SSP3-7.0 | SSP5-8.5 |
+|---|---|---|---|---|
+| 2030 | 288.19 / 7.1 | 2033: 6.5 | 2034: 16.1 | 2031: 11.3 |
+| 2045 | 288.54 / 4.5 | 2068: 2.0 (0.10 K below) | 2046: 14.1 | 2042: 10.1 |
+| 2060 | 288.83 / 3.2 | never reaches it (max 288.44) | 2056: 13.2 | 2050: 8.2 |
+| 2080 | 289.11 / 2.6 | never | 2064: 12.4 | 2056: 7.8 |
+| 2100 | 289.24 / 2.8 | never | 2068: 12.1 | 2059: 7.7 |
+
+  From about 2045 every template at SSP2-4.5's level comes from a more polluted world. Mirror hold-out: SSP5-8.5 (cleaner than its SSP3-7.0 templates, sulphur range covered by training). SSP1-2.6 held out leaves no clean-air year in the fit.
+- **Lite, driver with the historical years at weight 0.3** (`dwh=0.3`, new option in `research/lite_cv.py`; v7 settings K=128, hist from 1961, tlevel 5, early 2, amp 0.9, rain unchanged, centring 0.5; `cache/log_lcv_1209a_dwh03.txt`), 370 / 126 / 585, late window in brackets: **0.24071 (0.08436) / 0.06534 (0.02539) / 0.26527 (0.06939)** against the reference 0.24089 (0.08299) / 0.06305 (0.02329) / 0.26522 (0.07115). The gain is on SSP1-2.6 only, where the left-out fit runs warm; the full-fit SSP2-4.5 path moves -0.007 K on average (-0.017 K in 2050). A third value on the path axis: **closed, not uploaded.**
+- **Lite, path offset -0.05 K** (`goff=-0.05`, `cache/log_lcv_1209a_gm05.txt`): 370 0.23889 (-0.0020), 126 0.06478 (+0.0017); SSP5-8.5 and the +0.05 K run (`..._gp05.txt`) were still running when this block was written. **Sulphur predictor at v7 settings** (`so2=0.5`, `so2=1.0`; `cache/log_lcv_1209b_so2_05.txt`, `..._so2_10.txt`): queued behind them; gate written in `RULES.md` at 12:20 IST before any number. The next session records all four.
+- **Driver forms, SSP2-4.5 path** (`research/driver_variants.py`, rerun): 2050 / 2100 level: ours-like 288.64 / 289.25; linear 288.74 / 289.35; quadratic + historical weight 0.3: 288.62 / 289.26. Ours is at the cool end of every form we have.
+- **Review of the plan** (9 objections, all answered in section 9 of the plan): path variant and score-built combination dropped; one gate for all with one declared exception; half-year split instead of per-variable; no block hold-outs (they leak); target lowered to 0.1027-0.1040 most likely.
+
 ## 12-09 11:45 IST: v8fs file built and checked (not uploaded)
 - Parts `climx-emu-v10s0..s5`, `-v10so` complete; joined: `subs/native_K128_v8fs.parquet` (f0af5004…0418d475), `_f64` (66670a93…1c22821), 4,755,456 rows.
 - `research/check_v8.py cache/v10 native_K128_v8fs subs/native_K128_v8fs.parquet`: columns, row ids, finite, `check_submission` pass; parquet land cells equal the shards; precipitation indices identical to v7's CPU shards (land 0..4); against v7's GPU file only R95p differs (5,599 cells, max 7.9 mm, land mean +0.0001: the known CPU/GPU threshold ties); GSL calendar cells 8,370 vs 8,366; all 15 land means inside the range of the three truths.

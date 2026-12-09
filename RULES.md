@@ -6,7 +6,7 @@ Source: the competition's Rules, Overview and Data pages, read through the Kaggl
 - Competition `climx-main-track` (ClimX: extreme-aware climate model emulation). Sponsor IPL, Universitat de València; prizes from ESA Φ-lab: €1,800 / €1,000 / €500. A paper follows; top three invited as co-authors.
 - **Deadline 2026-12-15 10:59:59 UTC (16:29 IST).** Entry already accepted on the account `ayushkasare`.
 - **1 submission per day** (CLI `submission-limits`, 12-04: "Remaining today: 1"). Up to 2 finals selected (Kaggle default; check the Submissions page). Day resets at 00:00 UTC = 05:30 IST.
-- Winners decided by the **private** leaderboard; ties go to the earlier submission.
+- Winners decided by the **private** leaderboard (rules page); the organizer states that the leaderboard is computed on the full SSP2-4.5 test set with **no hidden split** (forum 756766, 11-09), so the public score of a selected submission is its final score. Up to two selected submissions; if the higher one fails the reproducibility check the second is checked and ranks the team (forum 765349, 12-08). Ties go to the earlier submission.
 - Score: region-wise nNSE (`external/ClimX/rnNSE.py`, exact), mean over 15 indices of the mean over AR6 land regions of the cos-lat-weighted mean of nNSE = R²/(2−R²) per cell over the 86 years. 0 = per-cell temporal mean of the truth; 1 = perfect. Cells with truth variance ≤ 1e-6 are dropped per index.
 - Leaderboard on 12-04: top 0.1246, about ten teams 0.107–0.111. Organizer baselines (full-res): climatology −0.565, GNN −0.483, LPS −0.449.
 
@@ -56,3 +56,23 @@ Aim: one valid, informative submission per day and two finals that are well apar
 ## Open questions (judgement, check before relying on them)
 - The analog-resampling emulator builds daily fields of SSP2-4.5 from **training-scenario daily fields** selected by a forcing-predicted warming level, then averages indices over realizations. It predicts daily fields first and aggregates only by an unweighted mean of realizations, so it reads as allowed; the choice of analogs is a fitted model of the daily fields, not of the index maps. If a later version adds per-cell corrections, they go on the daily fields.
 - Percentile thresholds (WSDI, CSDI, R95p) come from the **truth** historical run, 1961–1990 (official code). Our daily fields must therefore have the right climatology, not only the right trend.
+
+## Organizer rulings added 12-08 (forum, read 12-09; `docs/COMMUNITY.md` section 7)
+- 757704 (12-08): a fixed share of the realizations from generation procedure A and the rest from procedure B "still counts a single valid emulator", if the share is one constant for all years, cells and indices, chosen on the training scenarios, and every realization enters every cell's mean once with equal weight. Per-index choice of a generator stays forbidden.
+- 765349 (12-08): a same-year template share is allowed in any year ("no hard cutoff at 2017"), fixed and chosen on the training scenarios.
+- 766102 (12-08, unanswered): external non-climate inputs (elevation). **Not used by us until answered.**
+
+## Uses of the public board (every upload; N3)
+| # | Date (IST) | File | Why it was uploaded (written before) | Score | What was decided from it |
+|---|---|---|---|---|---|
+| 1 | 12-05 01:02 | `analog_K16_s11_l1` (lite, NN-upscaled) | what lite resolution costs on the board | -0.49641 | lite files are never uploaded again |
+| 2 | 12-07 09:09 | `native_K128_v3_f64` | first full-resolution candidate, chosen on hold-outs | 0.10185 | hold-outs predict the board (0.103 predicted) |
+| 3 | 12-08 12:29 | `native_K128_v7lin_f64` | one comparison of two driver forms (linear vs ours); training data favoured ours | 0.09508 | our driver stays; **the linear form is closed**; no file is built to move the path toward what this score implies |
+| 4 | 12-09 09:08 | `native_K128_v7_f64` | v3 + pool centring, adopted on both hold-outs | 0.10262 | centring kept; current best |
+No number in any file was set from a score. Rule for the remaining slots: one complete variant per upload, its reason from the training data in the ledger first, no second value on an axis already scored, and at most one pre-registered combination of variants (named in the ledger before its parts are scored).
+
+## Gates for the last week (written 12-09 12:20 IST, before the sulphur run at v7 settings had produced a number)
+- **One gate for every variant** (lite at v7 settings, then native): SSP3-7.0 and SSP1-2.6 each not below the reference by more than 0.0005, and their sum above it by 0.0005 or more; SSP5-8.5 breaks ties. A variant that passes becomes part of the base for everything after it.
+- **Declared exception, sulphur predictors (A2, A5).** From about 2045 SSP2-4.5 is warmer and cleaner than every training year at its warming level (level 289.1-289.2 K with a sulphur term of 2.6-2.8; SSP3-7.0 at that level has 12, SSP5-8.5 7.8; SSP1-2.6 never passes 288.44 K). Holding out SSP1-2.6 removes every clean-air year from the fit, so a sulphur regression is extrapolated there in sulphur itself; in the SSP2-4.5 fit SSP1-2.6 is present and SSP2-4.5's sulphur values lie inside the fitted range. The hold-out that mirrors the test is **SSP5-8.5** (cleaner than the SSP3-7.0 templates at its level, its sulphur range covered by the two training scenarios). Gate for a sulphur variant: SSP5-8.5 at least +0.0003 and SSP3-7.0 not below -0.0005. SSP1-2.6 is reported in full. Such a file fails policy item 1's first clause and can be uploaded only under its second clause ("a question no local test can answer"), said so in the ledger, with the user's yes given in knowledge of the SSP1-2.6 number.
+- **No file from scores.** There is no combination "of the parts that scored well". The last files are the base with every option adopted by the gate above, decided before they are scored.
+- **The warming path is closed for uploads** (two scored paths: ours and the linear one). A driver variant may replace ours only through the common gate, and then only with the sign and size of its SSP2-4.5 path change written in the ledger first and the user's explicit yes.
