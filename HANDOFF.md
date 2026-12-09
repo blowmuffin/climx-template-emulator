@@ -2,7 +2,15 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## UPDATE 12-09 12:22 IST (read first) — plan to the deadline
+## UPDATE 12-09 14:06 IST (read first) — v9 screen: nothing passed; 12-10 slot held by the user
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). **No upload on 12-10** (user, 12-09: "No, hold the slot"); five slots remain (12-11 .. 12-15), deadline 12-15 16:29 IST.
+- **Closed today with numbers** (`EXPERIMENTS.md` blocks 12:47, 13:09, 14:02, 14:04; `IDEAS.md`): sulphur predictor A2 (lite +0.0008 / -0.0111 / +0.0003 for 370 / 126 / 585; native 585 +0.0002, 370 +0.0007; a placebo gains as much), half-year spread split A4h, template choice by level and log sulphur A5. The base is still v7.
+- **Code:** commit a13c872 adds `sd_warm`/`sd_cold`, `so2_sel` (off by default; off is bit-identical on lite and on the small stores), lite `placebo=`, `research/v9_scores.py`.
+- **On Kaggle (private):** `climx-emu-b8` (GPU build, K=160 at v7 settings -> `native_K160_v7`, pushed 14:04 IST; the fallback draw, not yet downloaded or checked); `climx-emu-v11c` (SSP1-2.6 sulphur hold-out, for the record); `climx-emu-v11s0..s4` (unused build parts, end by themselves).
+- **On disk, unsubmitted:** `subs/native_K128_v8fs_f64.parquet` (66670a93..., ledger row 9).
+- **Nothing runs locally.** Ask the user about the 12-11 slot by 22:00 IST on 12-10.
+
+## UPDATE 12-09 12:22 IST — plan to the deadline
 - **Start from `plans/NEXT_SESSION.md`, then `plans/PLAN_final_week.md`** (review of everything, order of work, gates, slot calendar). Backlog: `IDEAS.md`. Assumptions: `docs/PROBLEM.md` section 10. Gates for the last week and the board table: `RULES.md`.
 - **Board:** v7 0.10262 is our best, rank 77 of 384; top-6 line 0.10809. The board is the final ranking. Six slots left (12-10 .. 12-15, each from 05:30 IST); deadline 12-15 16:29 IST.
 - **Slot of 12-10:** `subs/native_K128_v8fs_f64.parquet` (SHA-256 66670a93..., ledger row 9, predicted 0.1026) is built and checked. **Not uploaded; needs the user's yes. Ask by 22:00 IST on 12-09.**
