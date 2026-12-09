@@ -1,4 +1,4 @@
-# NEXT_SESSION.md — written 12-09 14:06 IST by the session that ran the v9 screen
+# NEXT_SESSION.md — written 12-09 14:06 IST by the session that ran the v9 screen; do-first list rewritten 15:45 IST
 
 Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to 6), then the top three blocks of `EXPERIMENTS.md`. Every time you log comes from `date`.
 
@@ -9,12 +9,14 @@ Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to
 - A placebo regression predictor moves the lite score by sd 0.005 (SSP5-8.5) and 0.0014 (SSP3-7.0). No second predictor is accepted on less.
 - No local job is running.
 
-## Do first, in this order
-1. `date`; the submissions list (last must be ref 59580591).
-2. Kaggle status of `climx-emu-b8` (GPU build of the base with K=160 -> `native_K160_v7.parquet`, pushed 12-09 14:04 IST). When complete: download to `cache/b8`, run the file checks as for v7 (`research/check_v7.py` / `check_v8.py` pattern: rows, ids, finite, land means inside the three truths, calendar cells, difference to v7 per index), write the float64 copy as for v7, record both hashes, and write ledger row 10 (expected: v7's score, +-0.001; a plain draw, no expected gain).
-3. `climx-emu-v11c` (SSP1-2.6 with the sulphur predictor, for the record): read its two LOSO lines into `EXPERIMENTS.md`. `climx-emu-v11s0..s4` are parts of a file that will not be used: nothing to do with them.
-4. **By 22:00 IST on 12-10 ask the user about the 12-11 slot.** Two files, both draws without an expected gain: `native_K128_v8fs_f64` (ledger row 9, declined once for 12-10) and `native_K160_v7` (if checked). Say plainly that neither has a validated gain and that an unused slot is lost.
-5. Then the open question of this week: there is no candidate with an expected gain. Before any new build, write a short plan and have it reviewed. Open rows worth a look: A7 (selection per latitude band, asked about by a team at 0.1074), A8 (rain from all templates with monthly quantile mapping), and the rulings of 12-08 not yet used (forcing-dependent sampling, more members for rain). Use the placebo and the window scorer on every second predictor from now on.
+## Update 12-09 15:45 IST (replaces the list that stood here)
+1. `date`; the submissions list (last must be ref 59580591). Kaggle calls: `python -m kaggle ...` (system Python; the venv's package lacks `six`).
+2. **Read `climx-emu-v12a` (hold SSP3-7.0) and `-v12b` (hold SSP1-2.6)**: three LOSO lines each (centre 0.5 / 0.75 / 1.0; stride 3; references 0.17801 and 0.04005). Download with `kernels output ... -p cache/v12a|v12b`. Apply the gate of `IDEAS.md` A11 (each hold-out not below centre 0.5 by more than 0.0005, sum above by 0.0005 or more) and record the lines in `EXPERIMENTS.md` and A11.
+   - Passes: build the file with the passing strength (one change against v7; `kernels/make.py emu`, GPU, `test=True`), check it as `native_K160_v7` was checked (block 12-09 15:41), ledger row 11. Then write the code-free plan for A12 (the same centring for rain and for the daily spread) and give it to an Opus agent; lite first, then the small stores, then native hold-outs.
+   - Fails or flat: close A11 and A12 with the numbers. Then the user's question below decides what comes next.
+3. **By 22:00 IST on 12-10 ask the user about the 12-11 slot.** On disk: `native_K128_v8fs_f64` (row 9, declined once) and `native_K160_v7_f64` (row 10, checked). Say plainly that neither has a validated gain, that K=160 for rain was never run natively, and that an unused slot is lost.
+4. **Open question to the user (12-09, not answered):** "if we dont find anything lets train the full model ourself". The rules allow a trained emulator. Against it: the organizers' neural baselines score -0.48 / -0.45 at full resolution, the metric punishes per-cell bias first, the full data is about 170 GB, and six days remain. Do not start it without the user's word; if the user says yes, write a plan first and test on lite.
+5. Other open rows: A7 (selection per latitude band), A8 (rain from all templates with monthly quantile mapping). Use the placebo and the window scorer on every second predictor.
 
 ## Needs the user
 - Yes or no on each upload, the evening before.

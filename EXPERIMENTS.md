@@ -2,6 +2,15 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-09 15:41 IST: fallback file K=160 checked (ledger row 10); SSP1-2.6 sulphur native for the record; native centring test queued
+
+- **`climx-emu-b8` complete** (GPU, cfg `K=160, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, center=0.5, batch=4, test=True`; src at a13c872). Downloaded to `cache/b8`, copied to `subs/native_K160_v7.parquet` (float32, SHA-256 ddf7a203cd0127d1f4f81444fc2709511a59bcc70b7e13da3d64b54d56e460c4, 190,974,008 bytes); upload copy `subs/native_K160_v7_f64.parquet` (float64, values equal, SHA-256 b0b836f94b8ff47a207f6af99c13b9a2006b202119acc571d5ec7ca89d2b0528, 225,359,316 bytes).
+- **Checks** (one-off script in the pattern of `research/check_v8.py`, land cells from the `cache/v10` shards): 4,755,456 rows, columns and row_id in order, all finite, `common.check_submission` passed; ocean cells identical to v7 on all 15 indices (K_ocean unchanged); GSL calendar cells on land 8,353 (v7 8,366); all 15 land means (every 3rd land cell) inside the range of the three truths. Difference to v7 on land, mean (rms over cells of the 30-year mean) in 2071-2100: TXx -0.006 K (0.046), TNn +0.004 K (0.061), SU -0.03 d (0.17), WSDI -0.25 d (0.69), Rx5day -0.07 mm (0.88), R95p -0.61 mm (3.67), CDD +0.10 d (0.85). A file as close to v7 as the member noise allows.
+- **What the hold-outs say about it: nothing direct.** K=160 for temperature **and** rain was never run natively; the nearest native run is temperature 160 / rain 128 (SSP3-7.0 0.17797 vs 0.17801, SSP1-2.6 0.04023 vs 0.04005, block 12-08). On lite, more rain members cost on SSP3-7.0 (K=180: -0.0020, all in the rain indices). So the file is a draw around v7 with a small risk on rain, not a candidate with an expected gain.
+- **`climx-emu-v11c` (record only):** native SSP1-2.6, stride 3, sulphur predictor weight 0.5 tau 2: 0.04005 -> **0.02963** (-0.01042; late 0.01075 -> -0.00127). Same size as on lite (-0.01105). A2 stays closed.
+- **A11 (native centring 0.5 / 0.75 / 1.0):** `climx-emu-v12a` (hold SSP3-7.0) pushed 14:41 IST, `-v12b` (hold SSP1-2.6) pushed 15:36 IST; both QUEUED at 15:40. Gate in `IDEAS.md` A11, written before any number.
+- Kaggle CLI: the venv's package still fails on a missing `six`; all calls here use `python -m kaggle` (system Python).
+
 ## 12-09 14:04 IST: end of session: nothing passed; the user holds the 12-10 slot; fallback build started
 
 - **User, 12-09 about 13:15 IST, on `native_K128_v8fs_f64.parquet` for the 12-10 slot: "No, hold the slot".** Nothing is uploaded on 12-10; that slot is lost. Five remain (12-11 .. 12-15).

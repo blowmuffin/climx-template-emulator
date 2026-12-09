@@ -2,6 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-09 15:45 IST (read first) — K=160 file ready; native centring test queued
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). No upload on 12-10 (user: "No, hold the slot"); five slots remain (12-11 .. 12-15), deadline 12-15 16:29 IST.
+- **Two files on disk, unsubmitted, neither with a validated gain:** `subs/native_K128_v8fs_f64.parquet` (66670a93..., ledger row 9) and `subs/native_K160_v7_f64.parquet` (b0b836f9..., ledger row 10, checked 15:41). Ask the user about the 12-11 slot by 22:00 IST on 12-10.
+- **Open lead (`IDEAS.md` A11, A12):** stronger pool centring tested natively. `climx-emu-v12a` (hold SSP3-7.0) and `-v12b` (hold SSP1-2.6), GPU, private, variants centre 0.5 / 0.75 / 1.0, both QUEUED at 15:40 IST. Gate: each hold-out not below 0.5 by more than 0.0005, sum above by 0.0005 or more. If strength matters natively, write `plans/` for A12 (centring for rain and for the daily spread) and give it to an Opus agent.
+- **User, 12-09:** "if we dont find anything lets train the full model ourself". Asked back whether to start a trained full-resolution model if the centring lead fails; no answer yet. My view is in `plans/NEXT_SESSION.md`.
+- **Kaggle CLI:** use `python -m kaggle` (system Python); the venv's package lacks `six`.
+- Nothing runs locally.
+
 ## UPDATE 12-09 14:06 IST (read first) — v9 screen: nothing passed; 12-10 slot held by the user
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). **No upload on 12-10** (user, 12-09: "No, hold the slot"); five slots remain (12-11 .. 12-15), deadline 12-15 16:29 IST.
 - **Closed today with numbers** (`EXPERIMENTS.md` blocks 12:47, 13:09, 14:02, 14:04; `IDEAS.md`): sulphur predictor A2 (lite +0.0008 / -0.0111 / +0.0003 for 370 / 126 / 585; native 585 +0.0002, 370 +0.0007; a placebo gains as much), half-year spread split A4h, template choice by level and log sulphur A5. The base is still v7.
