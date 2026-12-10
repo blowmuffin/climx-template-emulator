@@ -127,7 +127,10 @@ class Response:
         for v, a in mean.items():
             self.mean[v] = self._solve(a, "mean")                               # (p+1, 365, N) float32
             self.mean_m[v] = self._last_monthly                                 # (p+1, 12, N) numpy
-        self.logsd = {v: self._solve(a, "logsd") for v, a in logsd.items()}
+        self.logsd, self.logsd_m = {}, {}
+        for v, a in logsd.items():
+            self.logsd[v] = self._solve(a, "logsd")
+            self.logsd_m[v] = self._last_monthly                                # (p+1, 12, N), kept for spread centring
         return self
 
     def _solve(self, y, what):
@@ -234,33 +237,71 @@ class Response:
         response at the template's own state. mean: var -> (n, 12, N_all) pool monthly means (the statistics
         given to fit); picks (Y, R) index rows of P_pool; src maps those rows to rows of mean (duplicated
         pool entries); cells: subset of N_all. Returns var -> (Y, 12, N) float32 tensors (subtract)."""
+        Wt, Pbar = self._pool_weights(mean, P_pool, picks, src)
+        out = {}
+        for v in TEMPS:
+            r = self._pool_resid(mean[v], self.mean_m[v], Wt, Pbar, cells)
+            out[v] = torch.from_numpy((frac * r).astype(np.float32)).to(device)
+        return out
+
+    def _pool_weights(self, stats: dict, P_pool, picks, src=None):
+        """(Y, n) member weights of each target year over the rows of the pool statistics, and the members'
+        mean predictor row (Y, p). Shared by the centring methods."""
         Y, R = picks.shape
         rows = picks if src is None else np.asarray(src)[picks]
-        n = next(iter(mean.values())).shape[0]
+        n = next(iter(stats.values())).shape[0]
         Wt = np.zeros((Y, n))
         for y in range(Y):
             np.add.at(Wt[y], rows[y], 1.0 / R)
-        Pbar = self._p(P_pool)[picks].mean(1)                                             # (Y, p)
+        return Wt, self._p(P_pool)[picks].mean(1)
+
+    def _pool_resid(self, a, coef_m, Wt, Pbar, cells=None) -> np.ndarray:
+        """(Y, 12, N) float64: members' mean of a pool statistic a (n, 12, N_all) minus the fitted monthly response
+        coef_m (p+1, 12, N) at the members' states (linear in P, so the fit at the mean state)."""
+        Y = Wt.shape[0]
+        keep = np.arange(a.shape[2]) if cells is None else np.asarray(cells)
+        mb = np.empty((Y, 12, len(keep)))
+        for m in range(12):                                                                 # month by month: no float64 copy of the pool
+            mb[:, m] = Wt @ a[:, m, keep].astype(np.float64)
+        c = coef_m.astype(np.float64)                                                       # (p+1, 12, N)
+        fit = c[0][None] + np.einsum("yp,pmn->ymn", Pbar - self.P0, c[1:])
+        return mb - fit
+
+    def centring_pr(self, mean: dict, P_pool, picks, frac: float, src=None, cells=None, device="cpu",
+                    clamp: float = 0.5, reverse: bool = False) -> torch.Tensor:
+        """Build v13 (A18), rain centring in the log domain of the rain response: for each target year, month and
+        cell c = frac x the mean over the rain members (picks of the rain path) of [template log monthly mean -
+        fitted log monthly mean at the template's state], clamped to [-clamp, clamp]. The mapped daily rain is
+        multiplied by exp(-c) of the day's month (pr_factor). reverse: control, target year y takes the
+        correction of year Y-1-y. Returns (Y, 12, N) float32 tensor."""
+        Wt, Pbar = self._pool_weights(mean, P_pool, picks, src)
+        c = np.clip(frac * self._pool_resid(mean["pr"], self.mean_m["pr"], Wt, Pbar, cells), -clamp, clamp)
+        if reverse:
+            c = c[::-1].copy()
+        return torch.from_numpy(c.astype(np.float32)).to(device)
+
+    def centring_sd(self, logsd: dict, P_pool, picks, frac: float, src=None, cells=None, device="cpu",
+                    clamp: float = 0.3) -> dict:
+        """Build v13 (A19), spread centring of the temperatures: for each target year, month and cell c = frac x the
+        mean over the members of [template log daily spread (all days) - fitted log spread at the template's
+        state], clamped to [-clamp, clamp]. apply() multiplies the spread factor by exp(-c) (both halves under asym).
+        Returns var -> (Y, 12, N) float32 tensors (carried to days by _daily_corr, as the mean centring)."""
+        Wt, Pbar = self._pool_weights(logsd, P_pool, picks, src)
         out = {}
         for v in TEMPS:
-            a = mean[v]
-            Na = a.shape[2]
-            keep = np.arange(Na) if cells is None else np.asarray(cells)
-            mb = np.empty((Y, 12, len(keep)))
-            for m in range(12):                                                             # month by month: no float64 copy of the pool
-                mb[:, m] = Wt @ a[:, m, keep].astype(np.float64)
-            c = self.mean_m[v].astype(np.float64)                                           # (p+1, 12, N)
-            fit = c[0][None] + np.einsum("yp,pmn->ymn", Pbar - self.P0, c[1:])
-            out[v] = torch.from_numpy((frac * (mb - fit)).astype(np.float32)).to(device)
+            c = np.clip(frac * self._pool_resid(logsd[v], self.logsd_m[v], Wt, Pbar, cells), -clamp, clamp)
+            out[v] = torch.from_numpy(c.astype(np.float32)).to(device)
         return out
 
     def apply(self, x: dict, Pi, Py, D: int = 365, spread: bool = True, pr_clip: float = 0.7,
               amp: float = 1.0, kind: str = "both", pr_units: str = "mm", asym: bool = False,
-              pw=None, pw_sd=None, corr=None, qdm: float = 0.0) -> dict:
+              pw=None, pw_sd=None, corr=None, qdm: float = 0.0, corr_sd=None, pr_fac=None) -> dict:
         """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days.
         kind: 'both', 'T' (temperatures only) or 'P' (precipitation only). pw / pw_sd: weight of each
         predictor's part in the mean shift / the spread change (None: all 1). corr: var -> (365, N)
-        subtracted from the mapped temperatures (pool centring)."""
+        subtracted from the mapped temperatures (pool centring). corr_sd: var -> (365, N), the spread factor
+        is multiplied by exp(-corr_sd) (build v13 spread centring). pr_fac: (365, N) factor on the mapped rain
+        (build v13 rain centring)."""
         out = {}
         xd = None
         if kind in ("both", "T") and getattr(self, "extra", None) is not None and self.extra_ok:
@@ -285,6 +326,8 @@ class Response:
                                         torch.exp(st * self.delta(self.logsd[v + "_hi"], Py, Pi, pw_sd)))
                     else:
                         f = torch.exp(st * self.delta(self.logsd[v], Py, Pi, pw_sd))
+                    if corr_sd is not None:                       # build v13: spread centring (both halves under asym)
+                        f = f * torch.exp(-corr_sd[v])
                     y = mu_i + d + (x[v] - mu_i) * f
                 else:
                     y = x[v] + d
@@ -292,29 +335,45 @@ class Response:
                     y = y - corr[v]
                 out[v] = y[:D]
         if kind in ("both", "P"):
-            out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units, qdm=qdm)[:D]
+            out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units, qdm=qdm, fac=pr_fac)[:D]
         return out
 
-    def apply_pr(self, pr, Pi, Py, pr_clip: float = 0.7, last4: bool = False, units: str = "mm", qdm: float = 0.0):
+    def apply_pr(self, pr, Pi, Py, pr_clip: float = 0.7, last4: bool = False, units: str = "mm", qdm: float = 0.0,
+                 fac=None):
         """Precipitation of a template year moved from state Pi to Py. last4: pr holds only the last
         four days of the year (the tail used for 5-day sums across the year boundary). qdm > 0: quantile-
-        delta mapping with that strength instead of the monthly scaling (fit_quantiles first)."""
+        delta mapping with that strength instead of the monthly scaling (fit_quantiles first).
+        fac: None or a factor (same days as pr, or broadcastable) on the mapped field before the unit
+        conversion (build v13 rain centring; dry days stay dry)."""
         if qdm:
             kg = pr * self.qdm_ratio(pr, Pi, Py, qdm, last4) / KG
-            return kg if units == "kg" else kg * KG
-        h = torch.clamp(self.delta(self.mean["pr"], Py, Pi), -pr_clip, pr_clip)
-        kg = pr * torch.exp(h[-4:] if last4 else h) / KG                    # the daily field as written to file
+        else:
+            h = torch.clamp(self.delta(self.mean["pr"], Py, Pi), -pr_clip, pr_clip)
+            kg = pr * torch.exp(h[-4:] if last4 else h) / KG                # the daily field as written to file
+        if fac is not None:
+            kg = kg * fac
         return kg if units == "kg" else kg * KG                             # mm/day exactly as the official code converts it
 
-    def fit_quantiles(self, q: np.ndarray, cells=None, eps: float = 0.1):
-        """q: (n, 4, L, N_all) seasonal daily-pr quantiles of the pool years (pr_quantiles); linear in P like
-        the monthly response (same weights). Kept as (p+1, 4, L, N) on the device of to()."""
+    def fit_quantiles(self, q: np.ndarray, cells=None, eps: float = 0.1, box: int = 0, grid=None):
+        """q: (n, B, L, N_all) daily-pr quantiles of the pool years in B blocks (pr_quantiles: 4 seasons, or 12
+        months with month=True); linear in P like the monthly response (same weights). Kept as (p+1, B, L, N) on
+        the device of to(). box > 0 with grid=(flat_index, nlat, nlon) of N_all (build v13, A20): slopes smoothed
+        in relative form, slope / (intercept clamped at 0 + eps), box mean over the (2*box+1)^2 neighbours in the
+        cell set (smooth_params), times (intercept clamped at 0 + eps) again; intercepts never smoothed; before
+        the cell subset is taken."""
         n = q.shape[0]
         c = (self.S @ q.reshape(n, -1).astype(np.float64)).reshape((self.S.shape[0],) + q.shape[1:])
+        if box and grid is not None:
+            p1, B, L, Na = c.shape
+            base = np.clip(c[0], 0.0, None) + eps                                      # (B, L, N_all)
+            rel = (c[1:] / base[None]).reshape(p1 - 1, B * L, Na)
+            rel = smooth_params(rel, grid, box).reshape(p1 - 1, B, L, Na)
+            c[1:] = rel * base[None]
         if cells is not None:
             c = c[..., cells]
         self.q = torch.from_numpy(c.astype(np.float32))
         self.q_eps = eps
+        self.q_starts = SEASON_START if c.shape[1] == 4 else MONTH_START
         return self
 
     def qdm_ratio(self, pr, Pi, Py, strength, last4=False):
@@ -330,10 +389,12 @@ class Response:
         qt = torch.cummax(q[0] + torch.tensordot(dpt, q[1:], dims=1), dim=1).values
         r = (qt.clamp(min=0) + self.q_eps) / (qs.clamp(min=0) + self.q_eps)              # (4, L, N)
         D = pr.shape[0]
-        blocks = [3] if last4 else [b for b in range(4)]
+        st = getattr(self, "q_starts", SEASON_START)                                     # block starts (4 seasons or 12 months)
+        nb = len(st) - 1
+        blocks = [nb - 1] if last4 else [b for b in range(nb)]
         out = torch.ones_like(pr)
         for b in blocks:
-            d0, d1 = (0, D) if last4 else (int(SEASON_START[b]), int(min(SEASON_START[b + 1], D)))
+            d0, d1 = (0, D) if last4 else (int(st[b]), int(min(st[b + 1], D)))
             if d1 <= d0:
                 continue
             x = pr[d0:d1].T.contiguous()                                                  # (N, d)
@@ -350,19 +411,24 @@ class Response:
 
 
 SEASON_START = np.array([0, 90, 181, 273, 365])          # JFM, AMJ, JAS, OND day ranges of a 365-day year
+MONTH_START = np.concatenate([[0], np.cumsum([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])])   # build v13 (qmonth)
 QLEVELS = (0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.995)
 
 
-def pr_quantiles(x_pr: torch.Tensor, levels=QLEVELS) -> torch.Tensor:
-    """(4, L, N) quantiles of daily pr (mm/day, all days) in the four season blocks of one year."""
+def pr_quantiles(x_pr: torch.Tensor, levels=QLEVELS, month: bool = False) -> torch.Tensor:
+    """(4, L, N) quantiles of daily pr (mm/day, all days) in the four season blocks of one year;
+    month=True (build v13, qmonth): (12, L, N) in the twelve calendar months."""
     lv = torch.as_tensor(levels, dtype=torch.float32, device=x_pr.device)
-    return torch.stack([torch.quantile(x_pr[SEASON_START[b]:SEASON_START[b + 1]].float(), lv, dim=0) for b in range(4)])
+    st = MONTH_START if month else SEASON_START
+    return torch.stack([torch.quantile(x_pr[st[b]:st[b + 1]].float(), lv, dim=0) for b in range(len(st) - 1)])
 
 
 def monthly_stats(get, n: int, with_tails: bool = False, progress=None, quant: dict | None = None):
     """Monthly mean (pr: log mean) and log daily spread (all days, days below the mean, days above) of
     each pool year; optionally the last four days of pr of each year (for 5-day sums across year
-    boundaries). get(i) -> dict var -> (365, N) tensor. Arrays are preallocated (float32)."""
+    boundaries). get(i) -> dict var -> (365, N) tensor. Arrays are preallocated (float32).
+    quant: dict that receives the pr quantiles of every year: 'q' (season blocks) unless quant['season'] is
+    False, and 'q12' (month blocks) if quant['month'] is True (build v13)."""
     seg = [np.flatnonzero(MONTH == m) for m in range(12)]
     mean, logsd, tails = {}, {}, []
     for i in range(n):
@@ -391,10 +457,12 @@ def monthly_stats(get, n: int, with_tails: bool = False, progress=None, quant: d
         if with_tails:
             tails.append(x["pr"][-4:].clone())
         if quant is not None:                                                # seasonal pr quantiles for quantile-delta mapping
-            qq = pr_quantiles(x["pr"])
-            if i == 0:
-                quant["q"] = np.empty((n,) + tuple(qq.shape), np.float32)
-            quant["q"][i] = qq.cpu().numpy()
+            for key, mo in (("q", False), ("q12", True)):
+                if (quant.get("month", False) if mo else quant.get("season", True)):
+                    qq = pr_quantiles(x["pr"], month=mo)
+                    if i == 0:
+                        quant[key] = np.empty((n,) + tuple(qq.shape), np.float32)
+                    quant[key][i] = qq.cpu().numpy()
         if progress and (i + 1) % 50 == 0:
             progress(i + 1, n)
     return (mean, logsd, torch.stack(tails)) if with_tails else (mean, logsd)
@@ -478,6 +546,22 @@ def _daily_corr(center, y):
     return out
 
 
+_MON: dict = {}
+
+
+def _pr_fac(center_pr, y, last4: bool = False):
+    """Build v13 rain centring: (365, N) factor exp(-c) of the day's month of target year y (None if off);
+    last4: the four-day tail (1, N), December's factor of year y."""
+    if center_pr is None:
+        return None
+    if last4:
+        return torch.exp(-center_pr[y, 11:12])
+    key = str(center_pr.device)
+    if key not in _MON:
+        _MON[key] = torch.as_tensor(MONTH, dtype=torch.long, device=center_pr.device)
+    return torch.exp(-center_pr[y][_MON[key]])
+
+
 # ----------------------------------------------------------------------------- saturated cells (build v12, IDEAS A14)
 # A rule on the daily temperatures (plans/BUILD_v12_saturated.md). For each cell, rates r of five daily statistics
 # (mean per member and year) are taken from the emulator's own mapped realizations of the target scenario (first
@@ -503,9 +587,10 @@ def sat_stats(X) -> torch.Tensor:
 
 
 def sat_rates(get, P_pool, P_tgt, picks, resp: "Response", last_days: int = 364, batch: int = 4, center=None,
-              **opts) -> np.ndarray:
+              center_sd=None, **opts) -> np.ndarray:
     """(5, N) mean per member and year of the five statistics over the members picks (Y, R') (a column subsample
-    of the run's picks), from the same mapping as emulate_tm (temperatures only, pool centring included)."""
+    of the run's picks), from the same mapping as emulate_tm (temperatures only, pool centring included;
+    center_sd: build v13 spread centring, as in emulate_tm)."""
     Y, R = picks.shape
     acc = None
     for i in np.unique(picks):
@@ -516,8 +601,8 @@ def sat_rates(get, P_pool, P_tgt, picks, resp: "Response", last_days: int = 364,
             D = last_days if last else 365
             for b0 in range(0, len(yy), batch):
                 yb = yy[b0:b0 + batch]
-                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind="T", corr=_daily_corr(center, int(y)), **opts)
-                         for y in yb]
+                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind="T", corr=_daily_corr(center, int(y)),
+                                    corr_sd=_daily_corr(center_sd, int(y)), **opts) for y in yb]
                 X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
                 s = sat_stats(X).view(5, len(yb), -1).sum(1)
                 acc = s if acc is None else acc + s
@@ -599,9 +684,11 @@ def sat_edit_cols(X: dict, mask: torch.Tensor, stats: dict | None = None) -> dic
 
 
 def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
-            progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, **opts) -> np.ndarray:
+            progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, center_sd=None, center_pr=None,
+            **opts) -> np.ndarray:
     """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member.
-    center: var -> (n_years, 12, N) pool-centring correction (Response.centring) or None."""
+    center: var -> (n_years, 12, N) pool-centring correction (Response.centring) or None.
+    center_sd / center_pr: build v13 spread / rain centring (Response.centring_sd / centring_pr) or None."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=thr["tx90"].device)
@@ -613,8 +700,10 @@ def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int
         for yi in range(Y):
             D = last_days if yi == Y - 1 else 365
             cr = _daily_corr(center, yi) if kind != "P" else None
+            csd = _daily_corr(center_sd, yi) if kind != "P" else None
+            fpr = _pr_fac(center_pr, yi) if kind != "T" else None
             parts = [resp.apply(get(int(picks[yi, r])), P_pool[int(picks[yi, r])], P_tgt[yi], D, kind=kind,
-                                pr_clip=pr_clip, corr=cr, **opts) for r in rs]
+                                pr_clip=pr_clip, corr=cr, corr_sd=csd, pr_fac=fpr, **opts) for r in rs]
             X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
             acc[yi] += _indices(X, th, tail, kind).view(15, B, N).sum(1).to(torch.float64)
             if kind != "T":
@@ -630,11 +719,14 @@ def pool_tails(get, n: int) -> torch.Tensor:
 
 
 def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
-               progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, sat=None, **opts) -> np.ndarray:
+               progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, sat=None, center_sd=None,
+               center_pr=None, **opts) -> np.ndarray:
     """Same result as `emulate`, computed template by template: each template year is loaded once and
     mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
     precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`.
-    sat: None (off) or dict(mask=(5, N) bool tensor, stats=dict) for the saturated-cell edit (sat_edit)."""
+    sat: None (off) or dict(mask=(5, N) bool tensor, stats=dict) for the saturated-cell edit (sat_edit).
+    center_sd / center_pr: build v13 spread / rain centring (the tail of year y-1 gets December's rain
+    factor of year y-1)."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     dev = thr["tx90"].device
@@ -650,14 +742,17 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
             for b0 in range(0, len(yy), batch):
                 yb, rb = yy[b0:b0 + batch], rr[b0:b0 + batch]
                 parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind=kind, pr_clip=pr_clip,
-                                    corr=_daily_corr(center, int(y)) if kind != "P" else None, **opts) for y in yb]
+                                    corr=_daily_corr(center, int(y)) if kind != "P" else None,
+                                    corr_sd=_daily_corr(center_sd, int(y)) if kind != "P" else None,
+                                    pr_fac=_pr_fac(center_pr, int(y)) if kind != "T" else None, **opts) for y in yb]
                 X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
                 if sat is not None and kind != "P":
                     X = sat_edit(X, sat["mask"].repeat(1, len(yb)), sat.get("stats"))
                 tail = None
                 if name != "first" and kind != "T":
                     tail = torch.cat([resp.apply_pr(tails[int(picks[y - 1, r])], P_pool[int(picks[y - 1, r])],
-                                                    P_tgt[int(y) - 1], pr_clip, last4=True, qdm=opts.get("qdm", 0.0))
+                                                    P_tgt[int(y) - 1], pr_clip, last4=True, qdm=opts.get("qdm", 0.0),
+                                                    fac=_pr_fac(center_pr, int(y) - 1, last4=True))
                                       for y, r in zip(yb, rb)], 1)
                 B = len(yb)
                 th = {k: v.repeat(1, B) for k, v in thr.items()}

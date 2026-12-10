@@ -41,13 +41,16 @@ def make_pool(store, keys, part, drv, train_ssps, early=5, window=5):
     return pool, np.array(g)
 
 
-def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False):
+def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False, qmonth=None):
     """Template pool, warming levels and monthly statistics. Statistics are taken on ALL cells of the
     part (one pass over the store), so that fitted parameters can be smoothed in space before a subset
-    of cells (cells) is emulated."""
+    of cells (cells) is emulated. qmonth (build v13): None = season quantiles only (old path); 'month' =
+    month quantiles only; 'both' = season and month quantiles (variants that differ in qmonth)."""
     pool, g = make_pool(store, ["hist"] + list(train_ssps), part, drv, train_ssps, early, window)
     full = lambda i: store.get(pool[i][0], pool[i][1], part, None)
-    quant = {} if qdm else None
+    quant = None
+    if qdm:
+        quant = {} if qmonth is None else dict(season=(qmonth == "both"), month=True)
     mean, logsd, tails = monthly_stats(full, len(pool), with_tails=True, progress=lambda a, b: log(f"   stats {a}/{b}"),
                                        quant=quant)
     if cells is not None:
@@ -55,7 +58,13 @@ def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False):
     get = lambda i: store.get(pool[i][0], pool[i][1], part, cells)
     index = store.land_index if part == "land" else store.ocean_index
     return dict(pool=pool, g=g, get=get, mean=mean, logsd=logsd, tails=tails, part=part, early=early, cells=cells,
-                grid=(index, len(store.lat), len(store.lon)), quant=(quant or {}).get("q"))
+                grid=(index, len(store.lat), len(store.lon)), quant=(quant or {}).get("q"), quant12=(quant or {}).get("q12"))
+
+
+def qmonth_mode(cfgs):
+    """prepare()'s qmonth argument for a list of cfgs (base and variants) that use qdm."""
+    qs = {bool(c.get("qmonth")) for c in cfgs if c.get("qdm")}
+    return None if True not in qs else ("both" if False in qs else "month")
 
 
 def sulphur_series(route, drv, key, tau):
@@ -158,7 +167,7 @@ def print_pick_table(rows, head=""):
 LAST_SAT: dict = {}                                     # rates, masks and edit counters of the last run per part (checks)
 
 
-def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw):
+def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw, center_sd=None):
     """Build v12 (plans/BUILD_v12_saturated.md): first pass over every sc['stride']-th member column of picks
     (default 4) for the rates of the five daily statistics, then the masks of qualifying cells. sc: limits per side
     (gsl, su, tr, fd, id; mean days per member-year) and optionally stride."""
@@ -166,7 +175,7 @@ def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw):
     t0 = time.time()
     sub = picks[:, ::stride]
     opt = {k: kw[k] for k in ("spread", "amp", "asym", "pw", "pw_sd") if k in kw}
-    rates = sat_rates(get, P, P_t, sub, resp, batch=kw.get("batch", 4), center=center, **opt)
+    rates = sat_rates(get, P, P_t, sub, resp, batch=kw.get("batch", 4), center=center, center_sd=center_sd, **opt)
     mask = sat_mask(rates, sc)
     q = mask.sum(1)
     nz = (mask & (rates > 0)).sum(1)
@@ -186,7 +195,11 @@ def run(ctx, store, drv, target_key, thr, cfg):
     sd_warm / sd_cold (build v9: strength of the spread change in each cell's warm / cold half-year; absent = off),
     so2_sel (build v9: scale in K per unit log sulphur of the two-dimensional template choice; 0 = off),
     sat (build v12: dict of limits gsl, su, tr, fd, id [, stride]; saturated-cell edit of the daily temperatures,
-    absent = off; see core.sat_edit and sat_setup), batch; K_ocean for the unscored part."""
+    absent = off; see core.sat_edit and sat_setup), batch; K_ocean for the unscored part.
+    Build v13 (plans/BUILD_v13_rain_centre.md; all absent = off): center_pr (fraction, rain centring in the log
+    domain, clamp 0.5) with center_pr_ctl (control: corrections of the target years reversed), center_sd
+    (fraction, spread centring of the temperatures, clamp 0.3, needs spread), qsmooth (box radius of the relative
+    smoothing of the rain quantile slopes, within the part's cell set), qmonth (twelve month blocks of rain quantiles)."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -203,8 +216,12 @@ def run(ctx, store, drv, target_key, thr, cfg):
         resp.fit_extra(ctx["mean"], slow["e"][:n], slow["w"], ctx["cells"])
         log(f"   {part} slow predictor: weight {slow['w']}, sd over pool {slow['e'][:n].std():.4f} K, target range "
             f"[{P_t[:, -1].min():+.3f}, {P_t[:, -1].max():+.3f}], usable {resp.extra_ok}")
-    if cfg.get("qdm"):
-        resp.fit_quantiles(ctx["quant"], ctx["cells"])
+    if cfg.get("qdm"):                                   # build v13: qmonth (month blocks), qsmooth (relative slope smoothing)
+        qarr = ctx["quant12"] if cfg.get("qmonth") else ctx["quant"]
+        qb = int(cfg.get("qsmooth", 0))
+        resp.fit_quantiles(qarr, ctx["cells"], box=qb, grid=ctx["grid"] if qb else None)
+        if cfg.get("qmonth") or qb:
+            log(f"   {part} rain quantiles: {qarr.shape[1]} blocks, slope smoothing box {qb}")
     if "sd_warm" in cfg or "sd_cold" in cfg:             # build v9: half-year strength of the spread change
         resp.set_halfyear(cfg.get("sd_warm", 1.0), cfg.get("sd_cold", 1.0))
         log(f"   {part} half-year spread strength: warm {cfg.get('sd_warm', 1.0)}, cold {cfg.get('sd_cold', 1.0)}; "
@@ -233,12 +250,23 @@ def run(ctx, store, drv, target_key, thr, cfg):
         center = None
         if cfg.get("center") and kind != "P":
             center = resp.centring(ctx["mean"], P, picks, cfg["center"], src, ctx["cells"], store.device)
+        csd, cpr = None, None
+        if cfg.get("center_sd") and kind != "P" and kw["spread"]:     # build v13 (A19): spread centring
+            csd = resp.centring_sd(ctx["logsd"], P, picks, cfg["center_sd"], src, ctx["cells"], store.device)
+            log(f"   {part} spread centring {cfg['center_sd']}: |c| mean {np.mean([c.abs().mean().item() for c in csd.values()]):.4f}, "
+                f"share at the clamp {np.mean([(c.abs() >= 0.3 - 1e-6).float().mean().item() for c in csd.values()]):.4f}")
+        if cfg.get("center_pr") and kind != "T":         # build v13 (A18): rain centring (the rain path's own picks)
+            cpr = resp.centring_pr(ctx["mean"], P, picks, cfg["center_pr"], src, ctx["cells"], store.device,
+                                   reverse=bool(cfg.get("center_pr_ctl")))
+            log(f"   {part} rain centring {cfg['center_pr']}{' (control: years reversed)' if cfg.get('center_pr_ctl') else ''}: "
+                f"|c| mean {cpr.abs().mean().item():.4f}, share at the clamp {(cpr.abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
         sat = None
         if cfg.get("sat") and kind != "P":               # build v12: saturated cells (rates from a member subsample)
-            sat = sat_setup(get, P, P_t, picks, resp, center, cfg["sat"], part, kw)
+            sat = sat_setup(get, P, P_t, picks, resp, center, cfg["sat"], part, kw, csd)
         step = max(1, used // 4)
         prog = lambda a, b: (a % step == 0 or a == b) and log(f"   templates {a}/{b}")
-        r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, sat=sat, **kw)
+        r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, sat=sat,
+                       center_sd=csd, center_pr=cpr, **kw)
         if sat is not None:
             st = {k: (v.cpu().numpy() if torch.is_tensor(v) else v) for k, v in sat["stats"].items()}
             log(f"   {part} sat: edited days " + " ".join(f"{s}={int(c)}" for s, c in zip(SAT_SIDES, st.get("days", [0] * 5)))
@@ -257,8 +285,9 @@ def loso(store, hold, cfg):
     cells = np.arange(store.n_land)[:: cfg.get("cv_stride", 1)]
     thr = store.thresholds("land", cells)
     log(f"hold={hold}: thresholds ready, {len(cells)} cells; " + mem())
+    allc = [dict(cfg, **v) for v in cfg.get("variants", [{}])]
     anyq = bool(cfg.get("qdm")) or any(v.get("qdm") for v in cfg.get("variants", [{}]))
-    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq)
+    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq, qmonth_mode(allc))
     yrs = store.years(hold, "land")
     truth = truth_indices(lambda j: store.get(hold, j, "land", cells), len(yrs), [nd for _, _, nd in yrs], thr)
     sc = store.scorer(cells)
@@ -288,12 +317,12 @@ def build_test(store, cfg):
     out = np.empty((86, 15, len(store.lat) * len(store.lon)), np.float32)
     thr = store.thresholds("land")
     log("test: land thresholds ready")
-    q = bool(cfg.get("qdm"))
-    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5), q), store, drv, "ssp245", thr, cfg)
+    q, qm = bool(cfg.get("qdm")), qmonth_mode([cfg])
+    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5), q, qm), store, drv, "ssp245", thr, cfg)
     out[:, :, store.land_index] = land
     if store.n_ocean:
         thr_o = store.thresholds("ocean")
-        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5), q), store, drv, "ssp245", thr_o, cfg)
+        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5), q, qm), store, drv, "ssp245", thr_o, cfg)
     assert np.isfinite(out).all()
     return out, land
 
@@ -313,7 +342,8 @@ def build_part(store, cfg, part="land", cells=None):
     drv = Driver(**cfg.get("driver", {})).fit(SSPS)
     thr = store.thresholds(part, cells)
     log(f"part {part}: thresholds ready, {thr['tx90'].shape[1]} cells; " + mem())
-    ctx = prepare(store, drv, SSPS, part, cells, cfg.get("early", 5), cfg.get("tlevel", 5), bool(cfg.get("qdm")))
+    ctx = prepare(store, drv, SSPS, part, cells, cfg.get("early", 5), cfg.get("tlevel", 5), bool(cfg.get("qdm")),
+                  qmonth_mode([cfg]))
     out = run(ctx, store, drv, "ssp245", thr, cfg)
     assert np.isfinite(out).all()
     return out

@@ -12,6 +12,10 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  qdm=0.8    : precipitation by quantile-delta mapping (seasonal quantiles linear in the predictors), this strength
  sdw=0 sdc=1 : build v9, strength of the spread change in each cell's warm / cold half-year (absent = off)
  so2sel=0.4 [so2tau=2] : build v9, template choice by distance in level and scale x log sulphur
+ cpr=0.5 [cprctl=1] : build v13 (A18), rain centring (log domain, clamp 0.5); cprctl: control, corrections of the years reversed
+ csd=0.5    : build v13 (A19), spread centring of the temperatures (clamp 0.3; spread=1 only)
+ qmonth=1   : build v13 (A20), rain quantiles in twelve month blocks (with qdm)
+ qbox=1     : build v13 (A20), relative box smoothing of the rain quantile slopes (code check only on lite)
  placebo=<seed> : build v9 (B1), the sulphur series of the active route (so2 and/or so2sel) replaced by a smooth random
               series (shared 1850-2014, own continuation per scenario), scaled to the real series' sd over the pool
 """
@@ -218,11 +222,16 @@ for hold in holds:
                   f"{rsp.warm_m[6].mean():.3f}")
         qd = float(o.get("qdm", 0))
         if qd:
-            qarr = np.stack([pr_quantiles(get(i)["pr"]).numpy() for i in range(len(pool))])
+            qmo = bool(int(o.get("qmonth", 0)))        # build v13: twelve month blocks
+            qarr = np.stack([pr_quantiles(get(i)["pr"], month=qmo).numpy() for i in range(len(pool))])
             if rsp is resp:
                 rsp = Response().fit(mean, logsd, Pp[:len(pool)])
-            rsp.fit_quantiles(qarr)
+            qb = int(o.get("qbox", 0))                 # build v13: relative smoothing of the quantile slopes (code check only)
+            _nla, _nlo = len(lite.META["lat"]), len(lite.META["lon"])
+            rsp.fit_quantiles(qarr, box=qb, grid=(np.arange(_nla * _nlo), _nla, _nlo) if qb else None)
             opts = dict(opts, qdm=qd)
+        cpr_f, csd_f = float(o.get("cpr", 0)), float(o.get("csd", 0))      # build v13: rain / spread centring fractions
+        cprctl = bool(int(o.get("cprctl", 0)))
         for kind, kk in ([("both", k)] if kp == k else [("T", k), ("P", kp)]):
             if mb is None:
                 picks = nearest_picks(g, g_t, kk, sy, same)
@@ -255,8 +264,17 @@ for hold in holds:
                           f"max|r_b| {band_r[b]['mx']:.2e}  sd r_b(on level) {band_r[b]['sd_lvl']:.4f}  share of picks != global {dif:.3f}", flush=True)
             else:
                 center = rsp.centring(mean, Pp, picks, cfgm["center"], None if mb is None else mb["src"])                 if (cfgm["center"] and kind != "P") else None
+                v13 = {}
+                if csd_f and kind != "P" and spread:
+                    v13["center_sd"] = rsp.centring_sd(logsd, Pp, picks, csd_f, None if mb is None else mb["src"])
+                    print(f"   spread centring {csd_f}: |c| mean {np.mean([c.abs().mean().item() for c in v13['center_sd'].values()]):.4f}"
+                          f" at clamp {np.mean([(c.abs() >= 0.3 - 1e-6).float().mean().item() for c in v13['center_sd'].values()]):.4f}")
+                if cpr_f and kind != "T":
+                    v13["center_pr"] = rsp.centring_pr(mean, Pp, picks, cpr_f, None if mb is None else mb["src"], reverse=cprctl)
+                    print(f"   rain centring {cpr_f}{' control' if cprctl else ''}: |c| mean {v13['center_pr'].abs().mean().item():.4f}"
+                          f" at clamp {(v13['center_pr'].abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
                 r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
-                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **opts)
+                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **v13, **opts)
             pred = r if pred is None else pred + r
         np.save(f"cache/pred_lite_{hold}_{o.get('tag', 'x')}.npy", pred.astype(np.float32))
         tot, per = sc.score(tr, pred)
