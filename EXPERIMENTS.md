@@ -2,6 +2,20 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 12:27 IST: looser saturated-cell limits (A15) are flat: closed; v9sat stays
+
+`climx-emu-v14a` (hold SSP3-7.0), `-v14b` (hold SSP1-2.6), GPU, private, stride 3, v7 settings + `sat`. Logs in `cache/v14a`, `cache/v14b`.
+
+| limits | SSP3-7.0 | SSP1-2.6 | sum against the plan's limits |
+|---|---|---|---|
+| plan (gsl 0.5, tr 0.2) = v9sat | 0.17953 | 0.04081 | |
+| gsl 1.0 | 0.17952 | 0.04079 | -0.00003 |
+| gsl 2.0 | 0.17943 | 0.04073 | -0.00018 |
+| gsl 1.0, tr 0.5 | 0.17947 | 0.04080 | -0.00007 |
+
+- **Gate (sum +0.0003 or more): failed by all three.** With the halved limits of the morning (0.17952 / 0.04075) the rule is flat from half to twice the plan's limits and falls slowly beyond: the gain is taken by the cells closest to saturation, and the plan's limits are in the flat part. A15 closed.
+- The reference variant reproduces 0.17953 / 0.04081 exactly.
+
 ## 12-10 12:06 IST: more searches in the form of the score (diagnostics on `cache/v13a`, `v13b`; nothing found beyond A14 / A15)
 
 User, 12-10 after the 0.10406: "keep improving, find more ideas like this one." Three further diagnostics, all index-level and entering no file:

@@ -5,7 +5,7 @@
 ## UPDATE 12-10 11:59 IST (read first) — v9sat uploaded: 0.10406, new best
 - **Best on the board: v9sat 0.10406 (ref 59638994)**, v7 + saturated-cell rule (`sat`, commit 5f6ec47). v7 was 0.10262. The base for every further candidate is v9sat (cfg in `EXPERIMENTS.md`, block "v9sat built and checked").
 - **Slots:** 12-10 used. Openings 12-11 .. 12-14, and 12-15 before 16:29 IST.
-- **Running:** `climx-emu-v14a` / `-v14b` (A15: GSL limit 1.0 / 2.0, TR 0.5; gate in `IDEAS.md` A15 against 0.17953 / 0.04081).
+- **A15 (looser limits) closed 12-10 12:27: flat.** Nothing runs on Kaggle or locally. No candidate for the 12-11 slot yet.
 - **Measured ceiling:** about 0.107 for a perfect emulator of this kind (oracle block of 12-10). The saturated-cell gain is on top of that accounting, since it comes from the form of the score.
 - If this file is among the finals, the write-up states the rule and its reason openly (`plans/BUILD_v12_saturated.md`).
 - Kaggle CLI: `python -m kaggle` (system Python).
