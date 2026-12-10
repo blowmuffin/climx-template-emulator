@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 10:11 IST: A14 (saturated cells): the user says "Yes, build and test"
+
+- **User, 12-10: "Yes, build and test"** on the saturated-cell rule, after being told it is allowed by the letter and score-shaped in purpose. Scope of the yes: build and hold-out test. An upload needs its own yes.
+- Plan `plans/BUILD_v12_saturated.md` (commit f0fbb2d). An Opus agent builds it and runs stages 0 and 1 locally (started a few minutes before the user's answer, on the standing goal); it prepares `climx-emu-v13a` / `-v13b` (GPU hold-outs, variants off / limits of the plan / halved limits) and does not push them. The main session reviews and pushes.
+
 ## 12-10 10:09 IST: saturated cells with the region weights; per-region table; driver forms (diagnostics, nothing built)
 
 - **`research/flat_bands.py`** (region-weighted as the official metric; cells whose predicted 86-year mean lies within tau of a bound are set to the flat bound). Change of the index score, SSP3-7.0 / SSP1-2.6:
