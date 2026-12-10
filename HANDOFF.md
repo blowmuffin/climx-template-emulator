@@ -2,6 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 08:42 IST (read first) — native centring flat; band selection (A7) on lite with an Opus agent
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). The 12-10 slot is held (user, 12-09); four slots remain after it (12-11 .. 12-14 openings, plus 12-15 before 16:29 IST).
+- **A11 closed (block 12-10 08:38):** native centring 0.75 / 1.0 against 0.5: sums +0.0001 / -0.0003. A12 closed without a build.
+- **Running:** an Opus agent builds and runs `plans/BUILD_v10_bands.md` (template choice per latitude band, lite only, local, one job at a time). Its report: `cache/BUILD_v10_report.md`. Gate in the plan and in `IDEAS.md` A7.
+- **On disk, unsubmitted, neither with a validated gain:** `subs/native_K128_v8fs_f64.parquet` (row 9), `subs/native_K160_v7_f64.parquet` (row 10). Ask the user about the 12-11 slot by 22:00 IST on 12-10.
+- **User, 12-09:** "if we dont find anything lets train the full model ourself"; then "continue". A7 is tried first because it is the last open idea with an outside signal; if it fails, the trained model is the user's stated next step and needs a plan and a lite test first.
+- Kaggle CLI: `python -m kaggle` (system Python).
+
 ## UPDATE 12-09 15:42 IST (read first) — K=160 file ready; native centring test queued
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). No upload on 12-10 (user: "No, hold the slot"); five slots remain (12-11 .. 12-15), deadline 12-15 16:29 IST.
 - **Two files on disk, unsubmitted, neither with a validated gain:** `subs/native_K128_v8fs_f64.parquet` (66670a93..., ledger row 9) and `subs/native_K160_v7_f64.parquet` (b0b836f9..., ledger row 10, checked 15:41). Ask the user about the 12-11 slot by 22:00 IST on 12-10.
