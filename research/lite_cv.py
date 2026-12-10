@@ -17,6 +17,7 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
 """
 import sys; sys.path.insert(0, "src")
 import time
+from collections import Counter
 import numpy as np, torch
 import lite
 from core import VARS, Response, emulate, monthly_stats, nearest_picks, pr_quantiles
@@ -32,6 +33,74 @@ holds = o.get("holds", "ssp370,ssp126").split(",")
 same = [float(x) for x in o["same"].split(",")] if "same" in o else []
 quad, histfrom, drvmode = int(o.get("quad", 0)), int(o.get("histfrom", 1850)), o.get("drv", "fit")
 torch.set_num_threads(4)
+
+# build v10 (IDEAS A7): template choice per latitude band. bands=N [bandw=5] [bandmap=0|1] [bandperm=1]
+NB, BW = int(o.get("bands", 0)), int(o.get("bandw", 5))
+BANDMAP, BANDPERM = bool(int(o.get("bandmap", 0))), bool(int(o.get("bandperm", 0)))
+
+
+def band_rows(w, n):
+    """Split the rows (weights w, south to north) into n contiguous groups of whole rows whose areas are as
+    equal as whole rows allow (least squares against total/n; exact search, the grid has 12 rows)."""
+    m, tgt = len(w), w.sum() / n
+    cs = np.concatenate([[0.0], np.cumsum(w)])
+    best = {(0, 0): (0.0, [])}
+    for k in range(1, n + 1):
+        for e in range(k, m - (n - k) + 1):
+            cand = [(best[(s, k - 1)][0] + (cs[e] - cs[s] - tgt) ** 2, best[(s, k - 1)][1] + [e])
+                    for s in range(k - 1, e) if (s, k - 1) in best]
+            best[(e, k)] = min(cand, key=lambda t: t[0])
+    cuts = [0] + best[(m, n)][1]
+    return [np.arange(cuts[i], cuts[i + 1]) for i in range(n)]
+
+
+if NB:
+    _lat, _nlon = np.array(lite.META["lat"]), len(lite.META["lon"])
+    _cw_row = np.cos(np.deg2rad(_lat))
+    BROWS = band_rows(_cw_row, NB)
+    CW = np.repeat(_cw_row, _nlon)                                       # cell weights, cells ordered lat-major
+    BCELLS = [np.concatenate([np.arange(r * _nlon, (r + 1) * _nlon) for r in rr]) for rr in BROWS]
+    for b, rr in enumerate(BROWS):
+        print(f"   band {b}: rows {rr.tolist()} lat {_lat[rr[0]]:.1f}..{_lat[rr[-1]]:.1f}  area share "
+              f"{CW[BCELLS[b]].sum() / CW.sum():.4f}  cells {len(BCELLS[b])}")
+    print(f"   bands={NB} bandw={BW} bandmap={int(BANDMAP)} bandperm={int(BANDPERM)}", flush=True)
+_ann: dict = {}
+
+
+def _annual(key):
+    """(n_years, N) annual-mean tas of a lite run part (first ndays days of each year), float64."""
+    if key not in _ann:
+        a = lite.arrays(key)["tas"].numpy()
+        _ann[key] = np.stack([a[j, :nd].astype(np.float64).mean(0) for j, nd in enumerate(lite.META[key]["ndays"])])
+    return _ann[key]
+
+
+def band_levels(pool, g, train, drv, hold):
+    """Band level L_b of every pool year = its global template level g + the band's regional state r_b.
+    r_b: annual band-mean tas regressed over the pool years on the global-mean tas of the same lite field
+    (intercept, slope s_b); the residual along the continuous run hist -> key, running mean of BW years,
+    divided by s_b. (Regressing on the global annual mean, not on the template level, makes r_b exactly 0
+    for one band; sd_lvl reports the plan's literal form, regression on the template level, as a diagnostic.)"""
+    runs = {}
+    for kk in sorted({(train[0] if k == "hist" else k) for k, _ in pool}):
+        A = np.concatenate([_annual("hist"), _annual(kk)])                       # (251, N)
+        runs[kk] = dict(G=A @ CW / CW.sum(), B=[A[:, bc] @ CW[bc] / CW[bc].sum() for bc in BCELLS],
+                        TL=drv.template_level(kk, int(o.get("gearly", 0)), int(o.get("tlevel", 0)), float(o.get("tlw", 1))))
+    idx = [((train[0] if k == "hist" else k), j if k == "hist" else 165 + j) for k, j in pool]
+    xg = np.array([runs[a]["G"][t] for a, t in idx])
+    xl = np.array([runs[a]["TL"][t] for a, t in idx])
+    r_pool, stats = [], []
+    for b in range(NB):
+        y = np.array([runs[a]["B"][b][t] for a, t in idx])
+        out = []
+        for x, key in ((xg, "G"), (xl, "TL")):
+            c0, s = np.linalg.lstsq(np.stack([np.ones(len(x)), x], 1), y, rcond=None)[0]
+            rr = {a: running(runs[a]["B"][b] - c0 - s * runs[a][key], BW) / s for a in runs}
+            out.append((s, np.array([rr[a][t] for a, t in idx])))
+        r_pool.append(out[0][1])
+        stats.append(dict(s=out[0][0], sd=out[0][1].std(), sd_lvl=out[1][1].std(), mx=np.abs(out[0][1]).max()))
+    use = [r_pool[(b + 1) % NB] for b in range(NB)] if BANDPERM else r_pool
+    return [g + u for u in use], stats
 
 
 def placebo_curves(seed, L=30):
@@ -88,6 +157,8 @@ for hold in holds:
             if nd == 365:
                 own.append(len(pool)); pool.append((hold, j)); g.append(gs[j])
     g = np.array(g)
+    if NB:                                         # build v10: regional state of each pool year per latitude band
+        bandL, band_r = band_levels(pool, g, train, drv, hold)
     get = lambda i: {v: lite.arrays(pool[i][0])[v][pool[i][1]] for v in VARS}
     mean, logsd = monthly_stats(get, len(pool))
     feat = (lambda x: np.stack([x, (x - 288.0) ** 2], 1)) if quad else (lambda x: x[:, None])
@@ -166,9 +237,26 @@ for hold in holds:
             if cheat:                                # the kk nearest years in time of the held-out run itself, never the same year
                 oj = np.array([pool[i][1] for i in own])
                 picks = np.stack([np.array(own)[np.argsort(np.abs(oj - y) + 1000 * (oj == y), kind="stable")[:kk]] for y in range(86)])
-            center = rsp.centring(mean, Pp, picks, cfgm["center"], None if mb is None else mb["src"])                 if (cfgm["center"] and kind != "P") else None
-            r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
-                        pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **opts)
+            if NB:                                   # build v10: picks (and optionally the pool predictor) per latitude band
+                assert mb is not None and rsp is resp and len(mb["src"]) == len(pool) and Pp.shape[1] == 1 and not cheat
+                r = np.zeros((86, 15, thr["tx90"].shape[1]), np.float64)
+                for b, bc in enumerate(BCELLS):
+                    pk = nearest_picks(bandL[b], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"])
+                    Ppb = bandL[b][:, None] if BANDMAP else Pp
+                    rb_ = Response().fit(mean, logsd, P_pool, smooth=sm, cells=bc)
+                    cb = rb_.centring(mean, Ppb, pk, cfgm["center"], mb["src"], cells=bc)                         if (cfgm["center"] and kind != "P") else None
+                    gb = lambda i, _bc=bc: {v: a[:, _bc] for v, a in gt_(i).items()}
+                    r[:, :, bc] = emulate(gb, Ppb, Pt, pk, rb_, {kt: tv[:, bc] for kt, tv in thr.items()}, batch=16,
+                                          spread=spread, amp=amp, kind=kind, pr_clip=float(o.get("pr_clip", 0.7)),
+                                          asym=bool(int(o.get("asym", 0))), center=cb, **opts)
+                    dif = np.mean([1.0 - sum((Counter(pk[y].tolist()) & Counter(picks[y].tolist())).values()) / kk
+                                   for y in range(len(pk))])
+                    print(f"   band {b}: slope s_b {band_r[b]['s']:.4f}  sd r_b over pool {band_r[b]['sd']:.4f}  "
+                          f"max|r_b| {band_r[b]['mx']:.2e}  sd r_b(on level) {band_r[b]['sd_lvl']:.4f}  share of picks != global {dif:.3f}", flush=True)
+            else:
+                center = rsp.centring(mean, Pp, picks, cfgm["center"], None if mb is None else mb["src"])                 if (cfgm["center"] and kind != "P") else None
+                r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
+                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **opts)
             pred = r if pred is None else pred + r
         np.save(f"cache/pred_lite_{hold}_{o.get('tag', 'x')}.npy", pred.astype(np.float32))
         tot, per = sc.score(tr, pred)
