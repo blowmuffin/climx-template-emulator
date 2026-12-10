@@ -2,6 +2,14 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 11:59 IST: SUBMISSION v9sat: public 0.10406 (v7 0.10262, +0.00144); new best
+
+`subs/native_K128_v9sat_f64.parquet`, SHA-256 d17942d4e7e3261709af3d6fccf434438a398efd092f16f37ac26fb9d8432904 (verified before the upload), **ref 59638994**, uploaded 11:58 IST after the user's "Yes, upload v9sat" (asked "whats the predicted score" first: 0.1037, range 0.1030-0.1045). One upload; list before: last ref 59580591; list after: 59638994 COMPLETE. **Public 0.10406** (ledger row 11: 0.1037).
+- v7 0.10262 -> +0.00144: the saturated-cell rule carries to SSP2-4.5 at the size of the SSP3-7.0 hold-out (+0.00152; SSP1-2.6 +0.00076). The prediction scaled from pool centring was 0.0003 low.
+- Board points: v3 0.10185, v7lin 0.09508, v7 0.10262, v9sat 0.10406. On the 12-10 04:30 UTC table 0.10406 is equal to rank 57 (0.10406) of 397.
+- Slots left: openings 12-11 .. 12-14, and 12-15 before 16:29 IST.
+- Running: `climx-emu-v14a` / `-v14b` (A15, looser limits), pushed 11:41 IST.
+
 ## 12-10 11:41 IST: `native_K128_v9sat` built and checked (ledger row 11); not uploaded
 
 - **`climx-emu-b9` complete** (GPU, cfg `K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, center=0.5, sat=dict(gsl=0.5, su=0.1, tr=0.2, fd=0.1, id=0.1), batch=4, test=True`; src at 5f6ec47). `subs/native_K128_v9sat.parquet` (float32, SHA-256 339f4597fffca4c8a7f65eabdd35059829225da81a4af89834c03541e1484dd4, 189,136,388 bytes); upload copy `subs/native_K128_v9sat_f64.parquet` (float64, values equal, SHA-256 d17942d4e7e3261709af3d6fccf434438a398efd092f16f37ac26fb9d8432904, 222,066,671 bytes).

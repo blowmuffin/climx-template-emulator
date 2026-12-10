@@ -9,12 +9,12 @@ Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to
 - A placebo regression predictor moves the lite score by sd 0.005 (SSP5-8.5) and 0.0014 (SSP3-7.0). No second predictor is accepted on less.
 - No local job is running.
 
-## Update 12-10 11:41 IST (replaces the list that stood here)
-1. `date`; the submissions list. Kaggle calls: `python -m kaggle ...` (system Python).
-2. **`subs/native_K128_v9sat_f64.parquet` (ledger row 11) waits for the user's yes.** If yes: verify the SHA-256 (d17942d4e7e3261709af3d6fccf434438a398efd092f16f37ac26fb9d8432904), list before, one upload (`-m "native K128 v9sat: saturated cells"`), list after (uploads have timed out before: check the list, never upload twice), record ref and score in `EXPERIMENTS.md` and the ledger.
-3. After the score: if it carries (0.1030 or more), the same vein has one more step, a looser GSL limit (new row in `IDEAS.md` with its own gate before any run: hold-outs with gsl 1.0 and 2.0 against 0.5). If it does not carry, say so plainly and keep v7.
-4. Remaining slots: ask the user by 22:00 IST each evening.
-5. The measured ceiling is about 0.107 (oracle block of 12-10). B4 (write-up, model card, export) is due from the top 6 only.
+## Update 12-10 11:59 IST (replaces the list that stood here)
+1. `date`; the submissions list (last must be ref 59638994, 0.10406). Kaggle calls: `python -m kaggle ...` (system Python).
+2. **Read `climx-emu-v14a` / `-v14b`** (A15, pushed 12-10 11:41 IST; four variants: plan limits, gsl 1.0, gsl 2.0, gsl 1.0 + tr 0.5). Gate against the first variant (0.17953 / 0.04081): neither hold-out below by more than 0.0002, sum above by 0.0003 or more; the smallest limits that pass are taken. Pass: build with `kernels/make.py emu` (v9sat cfg with the new limits, `test=True`), check as v9sat, ledger row 12, ask the user for the 12-11 slot. Fail: close A15; v9sat stays.
+3. **The vein that worked is the form of the score** (per-cell bounded score, cells scored only if their variance is above the cut-off, the 364-day year 2100). Diagnostics: `research/saturated_cells.py`, `flat_bands.py`, `region_table.py`. The low end and single regions gave nothing common to both hold-outs. Any further idea here: `IDEAS.md` first, gate before the run, control where one exists.
+4. Ask the user by 22:00 IST each evening about the next day's slot. Files without a validated gain (rows 9, 10) are now behind v9sat; do not propose them.
+5. B4 (write-up, model card, export) is due from the top 6 only.
 
 ## Needs the user
 - Yes or no on each upload, the evening before.
