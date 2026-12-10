@@ -2,6 +2,22 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 10:24 IST: headroom of any better emulator, measured (oracle templates; diagnostic)
+
+User, 12-10: "focus in the path which other might not take since it is looking expensive but is totall right and can make us win". Before choosing such a path its ceiling was measured. `research/lite_cv.py ... cheat=1` (coded 12-08, never run before): templates are the K nearest years **of the held-out run itself** (never the same year), mapped as usual. The local response is then right by construction and only sampling noise is left; it also carries the run's own decadal state, so it overstates what any emulator can know. Lite, v7 form, `cache/log_lcv_1210_oracle.txt`:
+
+| | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 |
+|---|---|---|---|
+| our emulator (K=128) | 0.24089 | 0.06305 | 0.26522 |
+| oracle K=8 | 0.21846 | 0.04513 | 0.26773 |
+| oracle K=16 | 0.23235 | 0.06194 | 0.28511 |
+| oracle K=32 | 0.24477 | 0.07119 | 0.29094 |
+| oracle K=64 | 0.24291 | 0.07546 | 0.28722 |
+
+- **On SSP3-7.0, the hold-out that lies inside the pool in warming level, a perfect response gains 0.004** (per index the oracle and our emulator agree within 0.01: TXx 0.425 / 0.426, SU 0.516 / 0.506, TR 0.490 / 0.477, WSDI 0.591 / 0.587, GSL 0.694 / 0.690). The oracle pays for its small member count (rain indices 0.005 lower at K=32 than ours at 128); correcting for that and for our own 1/128 of sampling noise puts the absolute ceiling at about 0.250, i.e. **+0.01 or 4 % above us**. On the two edge hold-outs the oracle gains more (+0.012, +0.026) because they extrapolate (path error on SSP1-2.6, levels beyond the pool on SSP5-8.5); SSP2-4.5 is interior like SSP3-7.0.
+- **Scaled to the board: a perfect emulator of this kind sits at about 0.107, at most 0.11.** That is the pack at 0.105-0.108 and ranks 2-3 (0.1105-0.1107, 53-62 uploads each). The top score 0.12458 is above what the expected index can give; it cannot be reached by a better emulator, however expensive.
+- **Consequence for "expensive but right":** more historical years at full resolution (1850-1960), a heavier response model, a trained generator: all of them work on the 0.004 of response error or the 0.004 of sampling noise, and the first cannot be learned from three scenarios (A2, A13) while the second did not fall with more members (K=160, 223 flat). No expensive build is started on this evidence.
+
 ## 12-10 10:11 IST: A14 (saturated cells): the user says "Yes, build and test"
 
 - **User, 12-10: "Yes, build and test"** on the saturated-cell rule, after being told it is allowed by the letter and score-shaped in purpose. Scope of the yes: build and hold-out test. An upload needs its own yes.
