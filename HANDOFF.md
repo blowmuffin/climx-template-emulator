@@ -2,7 +2,7 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## UPDATE 12-10 09:52 IST (read first) — band selection closed; trained response model (stage 0) with an Opus agent
+## UPDATE 12-10 09:49 IST (read first) — band selection closed; trained response model (stage 0) with an Opus agent
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). Goal set by the user on 12-10: first place, hardest measures, inside the rules.
 - **Closed today:** A11 (native centring strength flat), A12 (not built), A7 (band selection: lite sum +0.00061, control +0.00045, fails the control). Lite cannot tell anything below about 0.001 on the sum from noise.
 - **Running:** an Opus agent on `plans/BUILD_v11_trained.md` stage 0 (IDEAS A13: small network shared by all cells that corrects the per-cell linear response; lite diagnostic `research/response_net.py`; report `cache/BUILD_v11_report.md`). Gate in the plan.

@@ -9,7 +9,7 @@ Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to
 - A placebo regression predictor moves the lite score by sd 0.005 (SSP5-8.5) and 0.0014 (SSP3-7.0). No second predictor is accepted on less.
 - No local job is running.
 
-## Update 12-10 09:52 IST (replaces the list that stood here)
+## Update 12-10 09:49 IST (replaces the list that stood here)
 1. `date`; the submissions list (last must be ref 59580591 unless the user said yes to an upload since). Kaggle calls: `python -m kaggle ...` (system Python).
 2. **Read `cache/BUILD_v11_report.md`** (Opus agent, `plans/BUILD_v11_trained.md` stage 0: trained shared response model, lite diagnostic). Check that the baseline line reproduces, that the held-out scenario entered nothing, the inner weight w, and control (b). Merge into `EXPERIMENTS.md`, update `IDEAS.md` A13.
    - Passes the gate (z2 down by 0.5 or more on two hold-outs, not up by more than 0.2 on the third, control (b) under half): write the stage 1 plan (the correction as an extra mean shift in the lite emulator, common gate; then native on the small stores and GPU hold-outs).
