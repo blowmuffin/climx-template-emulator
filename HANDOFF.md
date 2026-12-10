@@ -2,6 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 14:52 IST (read first) — second gain of the day: rain quantile mapping; `native_K128_v10qdm` ready for the 12-11 slot
+- **Best on the board: v9sat 0.10406 (ref 59638994).**
+- **Candidate with a validated gain for 12-11:** `subs/native_K128_v10qdm_f64.parquet` (ec5c5468..., ledger row 12, predicted 0.1051). v9sat + `qdm=0.8` (A16): native hold-outs +0.00128 / +0.00001; temperature indices identical to v9sat. Built by `climx-emu-b10`, checked. **Upload only with the user's yes for this file** (asked 12-10; the slot opens 05:30 IST on 12-11).
+- **Running on Kaggle:** `climx-emu-v16a` (370) and `-v16b` (126): A17, rain from 200 / 256 members with the mapping; `-v16c` (585: v9sat against + qdm) is pushed by a background loop when a GPU session is free (if the loop died: `python -m kaggle kernels push -p kernels/climx_emu_v16c`). Gates in `IDEAS.md` A17. References: 0.18081 / 0.04082.
+- **If A17 passes:** build v10qdm cfg + `K_pr` (smaller passing count), check, ledger row 13, for the slot after.
+- Slots after 12-11: 12-12, 12-13, 12-14, and 12-15 before 16:29 IST.
+- Kaggle CLI: `python -m kaggle` (system Python). `CLAUDE.md` was updated on 12-10 (architecture, workflows).
+
 ## UPDATE 12-10 11:59 IST (read first) — v9sat uploaded: 0.10406, new best
 - **Best on the board: v9sat 0.10406 (ref 59638994)**, v7 + saturated-cell rule (`sat`, commit 5f6ec47). v7 was 0.10262. The base for every further candidate is v9sat (cfg in `EXPERIMENTS.md`, block "v9sat built and checked").
 - **Slots:** 12-10 used. Openings 12-11 .. 12-14, and 12-15 before 16:29 IST.

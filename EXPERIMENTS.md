@@ -2,6 +2,13 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 14:52 IST: `native_K128_v10qdm` built and checked (ledger row 12); not uploaded
+
+- **`climx-emu-b10` complete** (GPU; cfg = v9sat + `qdm=0.8`: `K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, center=0.5, sat=dict(gsl=0.5, su=0.1, tr=0.2, fd=0.1, id=0.1), qdm=0.8, batch=4, test=True`; src at 5f6ec47). `subs/native_K128_v10qdm.parquet` (float32, SHA-256 7a2145523a4bae3d675974352532698aceb6284fb28bcf6267db0d2fa5a6a066, 193,437,713 bytes); upload copy `subs/native_K128_v10qdm_f64.parquet` (float64, values equal, SHA-256 ec5c546881ea81ca5a43bf163024697f124e8233525690cdbabb878c37bfe4e0, 225,898,129 bytes).
+- **Checks against v9sat:** 4,755,456 rows, columns and row_id in order, all finite, `common.check_submission` passed; all 15 land means inside the range of the three truths; **the nine temperature indices are identical to v9sat on every land cell** (same saturated cells: 9,438 for GSL), and all 15 indices are identical on the unscored ocean cells.
+- **What the mapping did to rain on land** (mean difference to v9sat in 2015-44 / 2043-72 / 2071-2100, rms over cells of the 30-year mean in brackets): Rx5day -0.08 / +0.26 / +0.38 mm (0.17 / 0.54 / 0.79); R95p -0.6 / +2.1 / +3.1 mm (1.4 / 4.4 / 6.5); SDII -0.004 / +0.014 / +0.019; CDD +0.05 / -0.14 / -0.21 d; R10mm -0.02 / +0.02 / +0.03 d; CWD about 0. Early years get slightly less intense rain and late years more: the templates of an early target year are on average warmer than it, those of a late year cooler, and the mapping now removes that.
+- Follow-ups on Kaggle at this time: `climx-emu-v16b` (SSP1-2.6, more rain members) running, `-v16a` (SSP3-7.0) queued since 14:04, `-v16c` (SSP5-8.5) not pushed yet (two GPU sessions).
+
 ## 12-10 14:03 IST: A16 rain quantile mapping PASSES the native gate: +0.00128 / +0.00001; build `climx-emu-b10` and follow-ups pushed
 
 **Lite first** (v7 form, K=128; logs `cache/log_lcv_1210_{prc07,qdm08,qdm10,qdm05,qdm08kp200}.txt`), 370 / 126 / 585 against 0.24089 / 0.06305 / 0.26522:

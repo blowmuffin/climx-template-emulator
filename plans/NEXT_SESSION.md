@@ -9,12 +9,12 @@ Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to
 - A placebo regression predictor moves the lite score by sd 0.005 (SSP5-8.5) and 0.0014 (SSP3-7.0). No second predictor is accepted on less.
 - No local job is running.
 
-## Update 12-10 11:59 IST (replaces the list that stood here)
-1. `date`; the submissions list (last must be ref 59638994, 0.10406). Kaggle calls: `python -m kaggle ...` (system Python).
-2. A15 (looser limits) is closed (12-10 12:27: flat). There is no candidate for the 12-11 slot; do not propose rows 9 or 10.
-3. **The vein that worked is the form of the score** (per-cell bounded score, cells scored only if their variance is above the cut-off, the 364-day year 2100). Diagnostics: `research/saturated_cells.py`, `flat_bands.py`, `region_table.py`. The low end and single regions gave nothing common to both hold-outs. Any further idea here: `IDEAS.md` first, gate before the run, control where one exists.
-4. Ask the user by 22:00 IST each evening about the next day's slot. Files without a validated gain (rows 9, 10) are now behind v9sat; do not propose them.
-5. B4 (write-up, model card, export) is due from the top 6 only.
+## Update 12-10 14:52 IST (replaces the list that stood here)
+1. `date`; the submissions list (last must be ref 59638994, 0.10406, unless an upload was made since). Kaggle calls: `python -m kaggle ...` (system Python).
+2. **`subs/native_K128_v10qdm_f64.parquet` (ledger row 12, predicted 0.1051) waits for the user's yes for the 12-11 slot** (opens 05:30 IST). If yes: verify SHA-256 ec5c546881ea81ca5a43bf163024697f124e8233525690cdbabb878c37bfe4e0, list before, one upload (`-m "native K128 v10qdm: rain quantile mapping"`), list after, record ref and score.
+3. **Read `climx-emu-v16a` / `-v16b` / `-v16c`** into `EXPERIMENTS.md`: A17 gate (against 0.18081 / 0.04082: neither below by more than 0.0002, sum above by 0.0003 or more; the smaller member count if both pass); v16c is the SSP5-8.5 record for A16. A17 passes: build (`kernels/make.py emu`, v10qdm cfg + `K_pr`, `test=True`), check against v10qdm (temperature indices must be identical), ledger row 13.
+4. **Re-check other closed options at the settings of the files** (guard of 12-10): anything closed at K=64 or before pool centring. Candidates: distance-weighted repeated templates (`wscale=1.5` passed lite at K=128 on 12-07 and was never run natively), the asymmetric spread, QDM with more quantile levels. Each as its own row in `IDEAS.md` with a gate first.
+5. Ask the user by 22:00 IST each evening about the next day's slot.
 
 ## Needs the user
 - Yes or no on each upload, the evening before.
