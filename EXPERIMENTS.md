@@ -2,6 +2,12 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 12:30 IST: nothing left in the saturated cells; how the hold-outs track the board
+
+- **Saturated cells still missed after the rule** (one-off on `cache/v14a`, `v14b`, variant gsl 1.0 / tr 0.5): of the truth's exactly saturated cells the prediction is exact in 2,899 of 2,899 (GSL), 200 of 201 (SU), 582 of 582 (TR), 1,663 of 1,663 (FD), 1,490 of 1,490 (ID) on SSP3-7.0, and all but 2 FD cells on SSP1-2.6. What is still on the table there: +0.00002 / +0.00001 of the total. Cells predicted exact whose truth is not (GSL 281 / 272, SU 180 / 145, TR 148 / 155, FD 83 / 125, ID 77 / 76) score about zero to +0.17 on average, i.e. they cost nothing. This vein is fully used.
+- **Board against hold-outs, three points now:** pool centring: SSP3-7.0 +0.0012, SSP1-2.6 +0.0004, board +0.0008. Saturated cells: +0.0015, +0.0008, board +0.0014. The warmer path (v7lin) lost on all three. The board moves about as much as the SSP3-7.0 hold-out and about twice as much as SSP1-2.6. Use: an expected board gain is read from SSP3-7.0, with SSP1-2.6 as the guard against harm, as the common gate already does.
+- **Re-read of closed rows under that reading:** nothing closed today or before has a native SSP3-7.0 gain above 0.0003 except the sulphur predictor (+0.0007), whose aerosol-interior test (SSP5-8.5) gave +0.0002 against a placebo's +0.0003 and whose SSP1-2.6 loss is 0.010. It stays closed.
+
 ## 12-10 12:27 IST: looser saturated-cell limits (A15) are flat: closed; v9sat stays
 
 `climx-emu-v14a` (hold SSP3-7.0), `-v14b` (hold SSP1-2.6), GPU, private, stride 3, v7 settings + `sat`. Logs in `cache/v14a`, `cache/v14b`.
