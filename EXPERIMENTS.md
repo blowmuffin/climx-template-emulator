@@ -2,6 +2,28 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 09:49 IST: template choice per latitude band (A7) fails its control on lite: closed; trained response model (A13) planned
+
+Opus agent, plan `plans/BUILD_v10_bands.md`, code commit c6b11f8 (`research/lite_cv.py` only: `bands=N`, `bandw`, `bandmap`, `bandperm`; off = bit-identical). Full report `cache/BUILD_v10_report.md` (per-index table, band statistics). Main session read the result lines in `cache/log_lcv_1210_*.txt` itself; they agree with the report.
+
+| setting (v7 lite form) | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 | d370 | d126 | sum | d585 |
+|---|---|---|---|---|---|---|---|
+| reference | 0.24089 | 0.06305 | 0.26522 | | | | |
+| bands=1 (check, bit-identical) | 0.24089 | 0.06305 | 0.26522 | 0 | 0 | 0 | 0 |
+| 2 bands, selection | 0.24106 | 0.06349 | 0.26528 | +0.00017 | +0.00044 | +0.00061 | +0.00006 |
+| 2 bands, selection + mapping | 0.24137 | 0.06285 | 0.26507 | +0.00048 | -0.00020 | +0.00028 | -0.00015 |
+| 4 bands, selection | 0.24098 | 0.06341 | 0.26517 | +0.00009 | +0.00036 | +0.00045 | -0.00005 |
+| 4 bands, selection + mapping | 0.24129 | 0.06321 | 0.26496 | +0.00040 | +0.00016 | +0.00056 | -0.00026 |
+| 6 bands, selection | 0.24083 | 0.06316 | 0.26523 | -0.00006 | +0.00011 | +0.00005 | +0.00001 |
+| 6 bands, selection + mapping | 0.24090 | 0.06302 | 0.26453 | +0.00001 | -0.00003 | -0.00002 | -0.00069 |
+| **control**: 2 bands, each with the other band's state | 0.24111 | 0.06328 | 0.26525 | +0.00022 | +0.00023 | +0.00045 | +0.00003 |
+
+- **Gate (written before the runs): score part met by the named candidate (2 bands, selection: sum +0.00061), control part failed** (the control gains +0.00045 = 74 % of it; limit 50 %). A7 closed. Only 1-4 % of the picks change with two bands (up to 15 % in the southern polar band with six): a band's regional state (sd 0.05-0.25 K) is small beside the spread of levels among 128 nearest templates.
+- **What this adds:** a reshuffle of a few per cent of the picks moves the lite sum by about +-0.0005 with no physical reason. Together with the placebo of 12-09 this fixes the resolution of the lite hold-outs: nothing below about 0.001 on the sum can be told from noise there.
+- **Plan read differently by the agent (accepted):** the band is regressed on the global-mean tas of the run, not on the template level, because only then does one band reproduce the reference exactly.
+- **Per-cell tail check on the native hold-outs** (one-off, arrays of `cache/v12a`, `v12b`): no tail of badly scored cells. Cells below -0.2 are 0-1.3 % per index (4 % for TR on SSP1-2.6) and flooring every cell below -0.05 at the noise floor would add 0.003 (370) / 0.009 (126). Median |86-year mean offset| / sd is 0.07-0.13 (370) and 0.10-0.15 (126) against about 0.09 expected from sampling alone. The loss is spread evenly; there is no group of cells to repair.
+- **Next (user 12-09 "if we dont find anything lets train the full model ourself"; goal set 12-10):** `plans/BUILD_v11_trained.md`, IDEAS A13: one small network shared by all cells that corrects the per-cell linear response, weather stays real. Stage 0 is a lite diagnostic with an inner check and two controls; gate written in the plan before any run. Given to an Opus agent 09:50 IST.
+
 ## 12-10 08:38 IST: native centring strength (A11) is flat: closed; A12 not planned
 
 `climx-emu-v12a` (hold SSP3-7.0) and `-v12b` (hold SSP1-2.6), GPU, private, K=128, every 3rd land cell, v7 settings, only `center` varied. Logs in `cache/v12a`, `cache/v12b`. Submissions list checked 08:37: last is ref 59580591.
