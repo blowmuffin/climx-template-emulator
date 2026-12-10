@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 09:57 IST: the user holds the 12-10 slot
+
+- **User, 12-10, on `subs/native_K160_v7_f64.parquet` for the 12-10 slot: "No, hold the slot".** Nothing is uploaded; the slot closes 05:30 IST on 12-11. Four openings remain (12-11 .. 12-14) plus 12-15 before 16:29 IST.
+
 ## 12-10 09:49 IST: template choice per latitude band (A7) fails its control on lite: closed; trained response model (A13) planned
 
 Opus agent, plan `plans/BUILD_v10_bands.md`, code commit c6b11f8 (`research/lite_cv.py` only: `bands=N`, `bandw`, `bandmap`, `bandperm`; off = bit-identical). Full report `cache/BUILD_v10_report.md` (per-index table, band statistics). Main session read the result lines in `cache/log_lcv_1210_*.txt` itself; they agree with the report.
