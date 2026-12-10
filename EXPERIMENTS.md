@@ -2,6 +2,22 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 11:06 IST: A14 (saturated cells) PASSES the native gate: +0.00152 / +0.00076; build `climx-emu-b9` pushed 11:06 IST
+
+`climx-emu-v13a` (hold SSP3-7.0), `-v13b` (hold SSP1-2.6), GPU, private, K=128, every 3rd land cell, v7 settings, src at 5f6ec47. Logs in `cache/v13a`, `cache/v13b`.
+
+| variant | SSP3-7.0 | late | SSP1-2.6 | late | GSL 370 / 126 |
+|---|---|---|---|---|---|
+| off (= v7) | 0.17801 | 0.05084 | 0.04005 | 0.01075 | 0.598 / 0.536 |
+| limits of the plan (gsl 0.5, su 0.1, tr 0.2, fd 0.1, id 0.1) | **0.17953** | 0.05192 | **0.04081** | 0.01160 | 0.618 / 0.544 |
+| all limits halved | 0.17952 | 0.05174 | 0.04075 | 0.01149 | 0.618 / 0.544 |
+
+- **Common gate: passed** (+0.00152 and +0.00076, sum +0.0023; needed: neither below by more than 0.0005, sum +0.0005). The largest validated gain of the project (pool centring: +0.0012 / +0.0004). The reference lines reproduce 0.17801 / 0.04005 exactly.
+- **Where it comes from:** GSL +0.020 / +0.008; SU +0.001, TR +0.001 / +0.002; every other index unchanged to three decimals (TNn too). More than the diagnostic's +0.0008 on SSP3-7.0, the same on SSP1-2.6.
+- **Not sensitive to the limits:** halving all of them changes the totals by 0.00001 / 0.00006. The agent's worry about the loose GSL statistic did not bite.
+- **Build for the test scenario:** `climx-emu-b9` pushed 11:06 IST (GPU, private): v7 settings + `sat` with the plan's limits -> `native_K128_v9sat.parquet`. One change against v7. To download, check as `native_K160_v7` (block 12-09 15:41) plus a count of edited cells, float64 copy, hashes, ledger row 11. **Upload only with the user's yes for that file.**
+- **What the rule is, for the record and any write-up:** in cells that the emulator's own daily fields put on one side of a fixed threshold all but a fraction of a day per year, the rare days on the other side are moved 0.01 K across it in every realization. Daily fields, official index code, unweighted mean; no index map is read. Its reason is the per-cell bounded score.
+
 ## 12-10 10:32 IST: A14 built (commit 5f6ec47), stages 0 and 1 pass; hold-outs `climx-emu-v13a` / `-v13b` pushed 10:31 IST
 
 Opus agent, plan `plans/BUILD_v12_saturated.md`; full report `cache/BUILD_v12_report.md`, logs `cache/log_v12_*.txt`.
