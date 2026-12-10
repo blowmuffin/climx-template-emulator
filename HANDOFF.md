@@ -10,6 +10,8 @@
 - Closed today: A7, A11, A12 (reopened as A18), A13, A15, A21 (shared memory after 2014: gone after 2015), quadratic response (lite -0.0012 / -0.0011 / -0.0080), 1850 pool (lite noise level). On lite, none of the v13 options passes and rain centring equals its control.
 - Honest ceiling: a perfect version of this emulator scores about 0.108 by the oracle run; the open ideas are worth +0.001 to +0.002 together if they pass.
 
+**Reports of 12-10 17:56:** `reports/ClimX situation and best plan.md` (verdict: 0.1246 out of reach fairly, top 6 unlikely, target 0.1055-0.1065; one validated file a day, slot table 12-11..12-15, finals with an A14-free hedge) and `reports/Kaggle AI agent practices.md` (audit of our agent practice, 12-item transcript checklist). Notes in `research_notes/Kaggle AI agent practices/`.
+
 **Waiting for**
 1. **The user's yes for an upload.** The user said "Hold the slot" for 12-11 (12-10 15:29). No file goes up without a new yes naming the file. The slot opens 05:30 IST each day; deadline 12-15 16:29 IST.
 2. **`climx-emu-v17a`** (SSP3-7.0, running at 17:43 after about an hour in the queue) and **`climx-emu-v17b`** (SSP1-2.6, queued since 17:06): eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`), about 85 min of GPU each. A background job of the session prints both; otherwise `python -m kaggle kernels output ayushkasare/climx-emu-v17a -p cache/v17a` and grep `LOSO`.
