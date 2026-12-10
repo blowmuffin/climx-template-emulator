@@ -2,6 +2,14 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-10 16:30 IST: build v13 (d5bf66b) on lite: nothing passes there; native hold-outs pushed
+
+- **Code d5bf66b** (Opus agent, plan `plans/BUILD_v13_rain_centre.md`): cfg keys `center_pr`, `center_pr_ctl`, `center_sd`, `qsmooth`, `qmonth`; lite keys `cpr`, `cprctl`, `csd`, `qmonth`, `qbox`. Off = identical: lite 0.24400 / 0.06311 / 0.28236 with byte-identical prediction files; dry run on the small stores byte-identical before and after.
+- **Lite (370 / 126 / 585), logs `cache/log_lcv_1210_v13_<tag>.txt`:** `cpr=0.5` 0.24467 / 0.06313 / 0.28222; `cpr=1.0` 0.24479 / 0.06276 / 0.28179; **control `cpr=0.5 cprctl=1` 0.24473 / 0.06315 / 0.28216 (gains as much as the real option: the control clause of the A18 gate fails on lite)**; `csd=0.5` 0.24396 / 0.06323 / 0.28253; `qmonth=1` 0.24399 / 0.06312 / 0.28283. Mean size of the rain correction 0.008, of the spread correction 0.006: both are small on lite cells.
+- **Reading:** the year-specific pool state is not what moves rain on lite; whatever helps is constant in time. Lite cells do not carry grid-scale pool noise, so the gates are decided natively, as written.
+- **Native hold-outs:** `climx-emu-v17a` (370) pushed 16:30, `-v17b` (126) follows when the b11 build frees a session. Eight variants each on the v9sat + qdm 0.8 base: reference, `center_pr=0.5`, the same with `center_pr_ctl`, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`.
+- `climx-emu-b11` (v10qdm + `K_pr=200`) was queued 15:30-16:29 and is running.
+
 ## 2026-12-10 15:30 IST: A17 passes (200 rain members), A21 closed, lite re-checks on the qdm base, user holds the 12-11 slot
 
 - **A17 native (stride 3, v9sat + qdm 0.8 as reference 0.18081 / 0.04082):** `K_pr=200` 0.18127 / 0.04113; `K_pr=256` 0.18144 / 0.04108. Gate (neither below by more than 0.0002, sum +0.0003 or more) met by both; 200 taken. Logs `cache/v16a`, `cache/v16b`. `climx-emu-v16c` (585, v9sat against + qdm) still to read.
