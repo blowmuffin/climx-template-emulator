@@ -2,6 +2,14 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 11:41 IST: `native_K128_v9sat` built and checked (ledger row 11); not uploaded
+
+- **`climx-emu-b9` complete** (GPU, cfg `K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, center=0.5, sat=dict(gsl=0.5, su=0.1, tr=0.2, fd=0.1, id=0.1), batch=4, test=True`; src at 5f6ec47). `subs/native_K128_v9sat.parquet` (float32, SHA-256 339f4597fffca4c8a7f65eabdd35059829225da81a4af89834c03541e1484dd4, 189,136,388 bytes); upload copy `subs/native_K128_v9sat_f64.parquet` (float64, values equal, SHA-256 d17942d4e7e3261709af3d6fccf434438a398efd092f16f37ac26fb9d8432904, 222,066,671 bytes).
+- **Checks:** 4,755,456 rows, columns and row_id in order, all finite, `common.check_submission` passed; all 15 land means inside the range of the three truths; the six rain indices and WSDI identical to v7 on land.
+- **What the rule did on the 27,871 scored cells** (log: qualifying cells, in brackets those with a rate above zero in the member subsample): GSL 9,438 (602), SU 1,193 (769), TR 2,057 (517), FD 5,384 (516), ID 4,736 (349). Cells exactly saturated (365, and 364 in 2100), v7 -> v9sat: GSL 8,366 -> 9,438, SU 391 -> 1,193, TR 1,516 -> 2,057, FD 4,867 -> 5,384, ID 4,379 -> 4,736. Cells changed: GSL 1,072 (largest change in one cell and year 20.7 days), SU 805 (1.4), TR 541 (1.7), FD 517 (0.23), ID 499 (0.21); side effects through the order of the three temperatures: TNn 541 cells (at most 0.34 K), TXx 357 (0.09 K), CSDI 17 (0.16 day). Land means move by +0.015 to +0.038 day (GSL) and less than 0.003 elsewhere.
+- **Unscored ocean cells** also follow the rule (2 of 8 members for the rates), so they differ from v7 in SU, TR, TNn, ID; they do not enter the score.
+- Submissions list checked: last is ref 59580591 (v7).
+
 ## 12-10 11:06 IST: A14 (saturated cells) PASSES the native gate: +0.00152 / +0.00076; build `climx-emu-b9` pushed 11:06 IST
 
 `climx-emu-v13a` (hold SSP3-7.0), `-v13b` (hold SSP1-2.6), GPU, private, K=128, every 3rd land cell, v7 settings, src at 5f6ec47. Logs in `cache/v13a`, `cache/v13b`.

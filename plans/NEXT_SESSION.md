@@ -9,11 +9,12 @@ Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to
 - A placebo regression predictor moves the lite score by sd 0.005 (SSP5-8.5) and 0.0014 (SSP3-7.0). No second predictor is accepted on less.
 - No local job is running.
 
-## Update 12-10 10:09 IST (replaces the list that stood here)
-1. `date`; the submissions list (last must be ref 59580591 unless the user said yes to an upload since). Kaggle calls: `python -m kaggle ...` (system Python).
-2. **A14 waits for the user's answer** (build and test, or close). If yes: write a code-free plan first. Outline: a two-pass rule on daily fields, per cell and realization, that removes the rare run which ends the saturation (for GSL the 6-day run below 5 degC after 1 July; for SU, TR, FD, ID the few days on the wrong side of the threshold) only where the emulator's own rate of such events is below the limit; limits fixed in advance from the diagnostic (GSL 0.5 day per year, SU 0.1, TR 0.2, FD and ID 0.1); lite cannot test it (lite cells are not saturated in the same way), so small stores dry run, then native hold-outs with the common gate; describe it openly in the write-up. If no: close A14 in `IDEAS.md`.
-3. **Slots.** Ask the user by 22:00 IST each evening about the next day's slot, but not again about the same two files (rows 9, 10) without something new.
-4. Ideas: everything in A1-A13 is closed except A6 and A8. The metric-structure diagnostics of 12-10 (`saturated_cells.py`, `flat_bands.py`, `region_table.py`) are the last place something was found; the low end (flat zero) and single regions gave nothing common to both hold-outs.
+## Update 12-10 11:41 IST (replaces the list that stood here)
+1. `date`; the submissions list. Kaggle calls: `python -m kaggle ...` (system Python).
+2. **`subs/native_K128_v9sat_f64.parquet` (ledger row 11) waits for the user's yes.** If yes: verify the SHA-256 (d17942d4e7e3261709af3d6fccf434438a398efd092f16f37ac26fb9d8432904), list before, one upload (`-m "native K128 v9sat: saturated cells"`), list after (uploads have timed out before: check the list, never upload twice), record ref and score in `EXPERIMENTS.md` and the ledger.
+3. After the score: if it carries (0.1030 or more), the same vein has one more step, a looser GSL limit (new row in `IDEAS.md` with its own gate before any run: hold-outs with gsl 1.0 and 2.0 against 0.5). If it does not carry, say so plainly and keep v7.
+4. Remaining slots: ask the user by 22:00 IST each evening.
+5. The measured ceiling is about 0.107 (oracle block of 12-10). B4 (write-up, model card, export) is due from the top 6 only.
 
 ## Needs the user
 - Yes or no on each upload, the evening before.

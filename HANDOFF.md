@@ -2,6 +2,15 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 11:41 IST (read first) — A14 passed; `native_K128_v9sat` ready, waits for the user's yes
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591), rank 81 on 12-10.
+- **Candidate with a validated gain:** `subs/native_K128_v9sat_f64.parquet` (d17942d4..., ledger row 11, predicted 0.1037). v7 + saturated-cell rule (`sat`, commit 5f6ec47): native hold-outs +0.00152 / +0.00076, not sensitive to the limits. Built by `climx-emu-b9`, checked. **Upload only with the user's yes for this file.** The user said "Yes, build and test" on 12-10; the upload was asked separately.
+- **The 12-10 slot is open until 05:30 IST on 12-11.** After it: 12-11 .. 12-14 openings, 12-15 before 16:29 IST.
+- **Measured ceiling (oracle templates, block 12-10):** a perfect emulator of this kind is about 4 % above us, about 0.107 on the board; 0.1246 is out of reach by any better emulator.
+- **Next ideas in the same vein** (the form of the score): a looser GSL limit (the diagnostic gains up to 2 days per year on SSP3-7.0) as its own row with its own gate. Everything else in A1-A13 is closed except A6, A8.
+- If this file is ever among the finals, the write-up states the rule and its reason openly (`plans/BUILD_v12_saturated.md`, section "Honest statement").
+- Kaggle CLI: `python -m kaggle` (system Python). Nothing runs locally or on Kaggle.
+
 ## UPDATE 12-10 10:09 IST (read first) — one finding waits for the user: saturated cells (A14)
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591), rank 81 of 397 on 12-10. Goal (user, 12-10): first place, hardest measures, inside the rules.
 - **Open decision (asked 12-10, not answered):** build and hold-out test A14 or not. In almost-saturated cells (growing-season length within 0.5 day of 365, day counts within 0.1-0.2) the per-cell score prefers a flat series to our calibrated mean: about +0.0008 / +0.0006 region-weighted on the native hold-outs (`research/saturated_cells.py`, `research/flat_bands.py`, two blocks of 12-10). Using it means editing daily fields so that rare events do not occur: allowed by the letter, score-shaped in purpose. **Nothing is built before the user says yes.**
