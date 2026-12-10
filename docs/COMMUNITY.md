@@ -221,3 +221,37 @@ Decision-relevant for us [inf]: the gap to the 0.105-0.108 group is plausibly cl
 ### 7.7 Could not access in this sweep
 - No leaderboard-attached score for any public notebook (no API field). Discussion topic authors on replies are not exposed; attribution is by signature. GitHub Discussions (GraphQL) not read. 766102 has no answer. Kaggle competition-level "Code" tab rankings in the web UI were not opened.
 - Did not re-read the 11 unchanged older notebooks line by line today; did not run any code; downloaded no competition data and no outputs of other teams.
+
+## 8. Update 2026-12-10 10:00 IST (fourth sweep; read-only; `date` = 2026-12-10 10:00 IST = 04:30 UTC)
+
+Marking as before: **[seen]** = read in the cited source; **[inf]** = inference. Data: Kaggle API (system Python, `kernels_list`, `competition_list_topics`, `competition_list_topic_messages`, `competitions leaderboard -d`), GitHub public REST API. Scratch: `.../947237688677/scratchpad/{sw,lb1210}/`; the 12-09 comparison CSV is in `.../501640054996/scratchpad/lb1209/`.
+
+### 8.1 Forum: 18 topics (unchanged), one new organizer ruling
+- **[seen]** `competition_list_topics` (sort recent) still returns 18 topics; no new topic since 766102 (12-08). Only 766102 got a reply after 12-09 06:30 UTC; every other thread's last-comment stamp is 12-08 13:03 or earlier (same as 12-09 sweep). 765349 re-read in full: nothing beyond 7.3.
+- **Topic 766102 (pierrelouispll, "Can we use public non-climate datasets?"), Oscar, 2026-12-09 10:21 UTC** [seen]: "Yes, this is allowed. The rule restricts weather and climate data, and static geographic data such as elevation or a land-sea mask is neither." Conditions: "It must come from a public source (e.g. ETOPO, GMTED or SRTM), and your reproducibility package must include it or a script that downloads it." Still prohibited: "Reanalysis or observational products (e.g. ERA5), climatologies, and any CMIP6 files ... including NorESM2-MM's own fixed fields such as orog or sftlf." This closes the grey zone noted in 7.3: elevation / land-sea mask from ETOPO, GMTED or SRTM, regridded by us to 192x288, is allowed; the ClimX/NorESM `orog`/`sftlf` fields and any climatology are not [inf: a land mask derived from the ClimX daily fields themselves is not an external file and is not covered by this ruling].
+- **[seen]** Nothing in any topic on methods of the 0.105-0.111 teams, precipitation, 364-day 2100, saturated cells, or any score/submission id. KAIST CILAB is not mentioned.
+
+### 8.2 Public notebooks: nothing new
+- **[seen]** `kernels_list(competition=..., sort_by in dateRun, dateCreated, voteCount, hotness)` returns the same 18 notebooks; newest run is attentionjp 2026-12-01 09:51. Votes: anything 8->9, rank-1 5 (unchanged), attentionjp 1, arsen123 analog 2, kickstart 4. No notebook carries a score field (API has none). No new dataset checked beyond the kernel lists [not re-queried]. I did not re-pull any source; byte-level changes would show in last_run_time, which did not move.
+
+### 8.3 Leaderboard 2026-12-10 (CSV stamp 04:30 UTC; 397 teams vs 384 on 12-09)
+Rank, team, score, submissions, last submission (UTC):
+1 KAIST CILAB 0.12458 5 10-02; 2 Julien Lafrance 0.11072 62 12-04; **3 mkai1981 0.11053 53 12-10 00:01** (was 0.11041, 52); 4 adversarial looper 0.10891 95 12-10; 5 SMBU 0.10834 26 12-08; **6 Emre Cirak 0.10809** 37 11-18; 7 mar 0.10797 17 11-28; 8 Elias T.-H. Shieh 0.10768 24 12-09 (was 23); 9 alexdum 0.10762 15; **10 Kudo 0.10761** 39 11-27; 11 U Magha 0.10759 43; 12 ElliotXie 0.10752 5; 13 Seong-Min Park 0.10741 9 (was 8); 14 Andri Amaro 0.10737 30; 15 gilles colling 0.10734 14.
+- **Reference lines:** rank 3 = 0.11053, rank 6 = 0.10809, rank 10 = 0.10761 (12-09: 0.11041 / 0.10809 / 0.10761). Top 6 line effectively frozen; rank 2 still 0.11072 and idle since 12-04 [seen].
+- **Ours:** score 0.10262, 4 submissions, **rank 81** (12-09: 77, 76 teams above, now 80 above). The loss of 4 places is from 4 teams passing us, i.e. the 0.1026 band is filling up [seen].
+- **Counts, 12-09 -> 12-10:** >=0.100: 140->145; >=0.1026: 77->81; >=0.1035: 64->68; >=0.105: 44->45; >=0.108: 6->6. Per 0.001 bin now: 0.100:19, 0.101:34, 0.102:15, 0.103:20, 0.104:12, 0.105:13, 0.106:15, 0.107:11, 0.108:3 [seen].
+- **Movement:** 28 teams improved their score, 13 are new (2 of them at >=0.100: Aurentium Technologies 0.10072 with 1 submission, ajikajadeh 0.10042 with 2). Only 4 of the 28 improved in the top 50: mkai1981 +0.00012, Panagiotis Niarchos 0.10588->0.10720 (+0.0013, 20->22 subs, now rank 17), noxeyy +0.00033, webmaking 0.10295->0.10572 (+0.00277, 3->4 submissions, now rank 33) [seen].
+- **Jumps >0.002 by a team already near the plateau:** webmaking (+0.0028, rank 33) and Mike93JD 0.10168->0.10406 (+0.0024, 23->24 subs, rank 57) and Lingling232323 0.10189->0.10399 (+0.0021, 23->24 subs, rank 58); Genrry Hernandez +0.0037 (0.09754->0.10127, 3 subs). Mike93JD and Lingling232323 now sit within 0.00007 of each other (0.10406/0.10399) with identical submission counts, the same pattern as the clusters in 7.5 [seen; inf: two teams starting from one shared recipe, each adding one validated tweak worth about +0.002].
+- **Jumps from negative lite scores to ~0.10 (late entrants moving to full resolution):** Hemansshu Raaj -0.445 -> 0.09989 (2 subs), Ayush Ranjan Jha -0.473 -> 0.09014 (2 subs), Sreenivas2416 0.042 -> 0.0953 (2 subs), Bupz Nguyen 0.0797 -> 0.10063 (5 subs) [seen]. The public recipes (arsen123, GMST analog) reproduce about 0.100 in 1-2 submissions [inf].
+- No team jumped by more than 0.002 in ranks 1-30 [seen]. The top (>=0.108) did not move except mkai1981 (+0.0001) [seen].
+
+### 8.4 GitHub IPL-UV/ClimX
+**[seen]** `commits?since=2026-12-09` returns an empty list; `issues?state=all&since=2026-12-01` is empty; repo `pushed_at` = 2026-11-04T16:43:48Z, `open_issues_count` 0. No change since 7.4.
+
+### 8.5 Inference for a team at 0.1026 with an analog-year emulator and a per-cell linear response [inf]
+- The new ruling (8.1) allows an externally sourced elevation / land-sea mask (ETOPO, GMTED, SRTM) as a covariate: e.g. lapse-rate-like or coast-distance terms in the per-cell fit, or for smoothing the parameter fields across neighbouring cells (parameter smoothing is already allowed, 759538). Its use must be backed by a script or file in the reproducibility package. Orography taken from NorESM2-MM, and anything climatological, stays banned.
+- Realization-level mixing of two generators with one fixed share (757704, 12-08), a same-year share in any year (765349), per-cell template years (757704, 12-04) and K_temp != K_precip (764116) are all inside the rules; the 0.105-0.108 teams are asking about exactly these knobs.
+- Score gains of the teams just above us come in steps of 0.001-0.003 per validated tweak (webmaking, Mike93JD, Lingling232323, Panagiotis); none of the top-6 line moved, so 0.108 needs something beyond tuning, while the 0.105 line is reachable by tuning [inf].
+
+### 8.6 Could not access in this sweep
+- Per-notebook scores (no API field); reply authors on topics (attribution by signature, 766102 reply signed Oscar); GitHub Discussions (GraphQL auth). Competition web "Code" tab rankings not opened. No dataset list re-queried; no notebook source re-pulled; no code run; no competition data or other teams' files downloaded.

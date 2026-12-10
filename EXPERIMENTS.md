@@ -2,6 +2,14 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 10:03 IST: fourth community sweep (Sonnet agent, `docs/COMMUNITY.md` section 8); what it means for us
+
+- **Board 12-10 04:30 UTC:** rank 1 0.12458 (5 uploads, idle since 10-02), rank 2 0.11072, rank 3 0.11053, rank 6 0.10809, rank 10 0.10761. Ours 0.10262, **rank 81** of 397 (77 on 12-09). The top-6 line has not moved; 45 teams are at 0.105 or above.
+- **One new ruling (766102, 12-09):** static geographic data (elevation, land-sea mask from ETOPO, GMTED or SRTM) is allowed with a download script; NorESM2-MM's own `orog` / `sftlf`, climatologies and reanalyses stay banned. No use for it here: our response is fitted per cell, and spatial smoothing of its parameters lost natively (12-06).
+- **No method hint, no new notebook, no repository change.**
+- **Teams near us gain 0.002-0.003 with one upload** (0.10295 -> 0.10572 on a 4th upload; 0.10168 -> 0.10406; 0.10189 -> 0.10399). Nothing we validated on hold-outs is worth a third of that. The one axis on which the board is known to be that sensitive is the warming path of SSP2-4.5 (our v7lin, about +0.085 K, cost 0.0075). The driver's leave-one-out error is 0.03-0.11 K, so path differences of a few hundredths of a kelvin between teams are enough to explain steps of this size [inference]. **This does not reopen the path:** moving it because of board scores is fitting to the board (N3), and the only training-justified variant (historical years at weight 0.3) moves the path by 0.007 K. Driver table re-run today: hold-out rmse 0.108 / 0.033 / 0.054 K (126 / 370 / 585); SSP2-4.5 path 288.19 (2030), 288.64 (2050), 289.05 (2075), 289.24 K (2100).
+- **Standing of the search:** A1-A13 closed except A6 and A8. Four upload openings left after today's held slot.
+
 ## 12-10 10:00 IST: trained shared response model (A13), stage 0 fails: closed
 
 Opus agent, plan `plans/BUILD_v11_trained.md`, code commit 198808c (`research/response_net.py`). Report `cache/BUILD_v11_report.md`, logs `cache/log_rnet_1210_*.txt` (main session read the inner-check lines of the main log; they agree with the report). Lite, seasonal means of tas / tasmax / tasmin, mean z2 over 30-year windows (noise alone gives about 1), hist from 1961.
