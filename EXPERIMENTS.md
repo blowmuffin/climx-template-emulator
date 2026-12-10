@@ -2,6 +2,30 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 14:03 IST: A16 rain quantile mapping PASSES the native gate: +0.00128 / +0.00001; build `climx-emu-b10` and follow-ups pushed
+
+**Lite first** (v7 form, K=128; logs `cache/log_lcv_1210_{prc07,qdm08,qdm10,qdm05,qdm08kp200}.txt`), 370 / 126 / 585 against 0.24089 / 0.06305 / 0.26522:
+| rain | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 |
+|---|---|---|---|
+| mean scaling `pr_clip=0.7` | 0.24188 | 0.06300 | 0.27736 |
+| `qdm=0.5` | 0.24376 | 0.06310 | 0.27824 |
+| `qdm=0.8` | 0.24400 | 0.06311 | 0.28236 |
+| `qdm=1.0` | 0.24346 | 0.06309 | 0.28296 |
+| `qdm=0.8`, rain from 200 members (`Kp=200`) | 0.24464 | 0.06346 | 0.28166 |
+
+**Native** (`climx-emu-v15a` hold SSP3-7.0, `-v15b` hold SSP1-2.6; GPU, private, stride 3, v9sat settings; logs `cache/v15a`, `cache/v15b`):
+| variant | SSP3-7.0 | late | SSP1-2.6 | late |
+|---|---|---|---|---|
+| v9sat (rain not mapped) | 0.17953 | 0.05192 | 0.04081 | 0.01160 |
+| + `qdm=0.8` | **0.18081** | 0.05486 | **0.04082** | 0.01160 |
+| + `qdm=0.5` | 0.18078 | 0.05471 | 0.04083 | 0.01160 |
+| + `pr_clip=0.7` (mean scaling) | 0.17904 | 0.05154 | 0.04075 | 0.01154 |
+
+- **Common gate: passed by the quantile mapping** (+0.00128 and +0.00001; sum +0.0013). On SSP3-7.0: R95p -0.000 -> +0.007, SDII -0.002 -> +0.002, CDD -0.009 -> -0.006, CWD -0.009 -> -0.007, R10mm -0.005 -> -0.002; the nine temperature indices are unchanged. The per-cell mean scaling loses natively (-0.0005), as on 12-06: it is the quantile form that survives the noise of the native grid.
+- **What was wrong before.** QDM was closed on 12-07 from a lite run at K=64 (370 -0.0002) and A8 was parked on "failed on 126". At 64 members the templates are close in level and rain needs no mapping; at the 128 we build with, the far half of the templates carries the wrong rain climate. The closure was never re-checked at the member count of the files. Guard: a closed option is re-run when a setting it depends on (member count, pool) changes.
+- **Size expected on the board:** the two adopted changes moved the board about as the SSP3-7.0 hold-out did, so about +0.001.
+- **Pushed 14:03 IST:** `climx-emu-b10` (build: v9sat cfg + `qdm=0.8` -> `native_K128_v10qdm.parquet`, GPU, private); `climx-emu-v16a` (hold SSP3-7.0: reference sat + qdm 0.8; `K_pr` 200; `K_pr` 256). Then `-v16b` (hold SSP1-2.6, same variants) and `-v16c` (hold SSP5-8.5: v9sat, + qdm 0.8) when a GPU session is free.
+
 ## 12-10 12:30 IST: nothing left in the saturated cells; how the hold-outs track the board
 
 - **Saturated cells still missed after the rule** (one-off on `cache/v14a`, `v14b`, variant gsl 1.0 / tr 0.5): of the truth's exactly saturated cells the prediction is exact in 2,899 of 2,899 (GSL), 200 of 201 (SU), 582 of 582 (TR), 1,663 of 1,663 (FD), 1,490 of 1,490 (ID) on SSP3-7.0, and all but 2 FD cells on SSP1-2.6. What is still on the table there: +0.00002 / +0.00001 of the total. Cells predicted exact whose truth is not (GSL 281 / 272, SU 180 / 145, TR 148 / 155, FD 83 / 125, ID 77 / 76) score about zero to +0.17 on average, i.e. they cost nothing. This vein is fully used.
