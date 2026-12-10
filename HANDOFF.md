@@ -12,7 +12,7 @@
 
 **Waiting for**
 1. **The user's yes for an upload.** The user said "Hold the slot" for 12-11 (12-10 15:29). No file goes up without a new yes naming the file. The slot opens 05:30 IST each day; deadline 12-15 16:29 IST.
-2. **`climx-emu-v17a`** (SSP3-7.0, running since about 17:30 after an hour in the queue) and **`climx-emu-v17b`** (SSP1-2.6, queued since 17:06): eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`), about 85 min of GPU each. A background job of the session prints both; otherwise `python -m kaggle kernels output ayushkasare/climx-emu-v17a -p cache/v17a` and grep `LOSO`.
+2. **`climx-emu-v17a`** (SSP3-7.0, running at 17:43 after about an hour in the queue) and **`climx-emu-v17b`** (SSP1-2.6, queued since 17:06): eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`), about 85 min of GPU each. A background job of the session prints both; otherwise `python -m kaggle kernels output ayushkasare/climx-emu-v17a -p cache/v17a` and grep `LOSO`.
 3. **Then:** apply the gates of `IDEAS.md` A18-A20 against the reference variant of the same notebook (expected 0.18081 / 0.04082). An option that passes gets a build on top of the v11kp cfg (one change per file), the file checks, and ledger row 14. Rain centring is closed unless its control gains less than half natively.
 4. Kaggle GPU quota resets in about two days (user, 12-10); notebooks queue for up to an hour meanwhile.
 
