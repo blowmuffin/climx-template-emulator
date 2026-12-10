@@ -6,7 +6,7 @@ import time
 import numpy as np
 import torch
 
-from core import VARS, Response, emulate_tm, monthly_stats, nearest_picks, truth_indices
+from core import SAT_SIDES, VARS, Response, emulate_tm, monthly_stats, nearest_picks, sat_mask, sat_rates, truth_indices
 from driver import SSPS, Driver
 from fastidx import COLS
 
@@ -155,6 +155,28 @@ def print_pick_table(rows, head=""):
             f" | |dg| {r['dg']:.3f} K | |dlnSO2| {r['dx']:.3f} | distinct {r['distinct']} | changed {r['changed']:.2f}")
 
 
+LAST_SAT: dict = {}                                     # rates, masks and edit counters of the last run per part (checks)
+
+
+def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw):
+    """Build v12 (plans/BUILD_v12_saturated.md): first pass over every sc['stride']-th member column of picks
+    (default 4) for the rates of the five daily statistics, then the masks of qualifying cells. sc: limits per side
+    (gsl, su, tr, fd, id; mean days per member-year) and optionally stride."""
+    stride = int(sc.get("stride", 4))
+    t0 = time.time()
+    sub = picks[:, ::stride]
+    opt = {k: kw[k] for k in ("spread", "amp", "asym", "pw", "pw_sd") if k in kw}
+    rates = sat_rates(get, P, P_t, sub, resp, batch=kw.get("batch", 4), center=center, **opt)
+    mask = sat_mask(rates, sc)
+    q = mask.sum(1)
+    nz = (mask & (rates > 0)).sum(1)
+    log(f"   {part} sat rates: {sub.shape[1]} of {picks.shape[1]} members (stride {stride}), {time.time() - t0:.0f}s; "
+        "qualifying cells (with r > 0) " + " ".join(f"{s}<={sc.get(s, '-')}: {int(a)} ({int(b)})"
+                                                     for s, a, b in zip(SAT_SIDES, q, nz)) + f" of {mask.shape[1]}")
+    dev = next(iter(resp.mean.values())).device
+    return dict(mask=torch.as_tensor(mask, device=dev), stats={}, rates=rates)
+
+
 def run(ctx, store, drv, target_key, thr, cfg):
     """Mean indices (86, 15, N) of the emulator for target_key from a prepared pool.
     cfg: K (temperature members), K_pr (precipitation members, default K), spread, asym, amp, pr_clip,
@@ -162,7 +184,9 @@ def run(ctx, store, drv, target_key, thr, cfg):
     weighted repeats), center (pool-centring fraction), so2 / so2_tau (fast sulphur predictor weight),
     slow / slow_split (build v8: weight of the slow-warming predictor on the temperature mean shift; 0 = off),
     sd_warm / sd_cold (build v9: strength of the spread change in each cell's warm / cold half-year; absent = off),
-    so2_sel (build v9: scale in K per unit log sulphur of the two-dimensional template choice; 0 = off), batch; K_ocean for the unscored part."""
+    so2_sel (build v9: scale in K per unit log sulphur of the two-dimensional template choice; 0 = off),
+    sat (build v12: dict of limits gsl, su, tr, fd, id [, stride]; saturated-cell edit of the daily temperatures,
+    absent = off; see core.sat_edit and sat_setup), batch; K_ocean for the unscored part."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -209,9 +233,19 @@ def run(ctx, store, drv, target_key, thr, cfg):
         center = None
         if cfg.get("center") and kind != "P":
             center = resp.centring(ctx["mean"], P, picks, cfg["center"], src, ctx["cells"], store.device)
+        sat = None
+        if cfg.get("sat") and kind != "P":               # build v12: saturated cells (rates from a member subsample)
+            sat = sat_setup(get, P, P_t, picks, resp, center, cfg["sat"], part, kw)
         step = max(1, used // 4)
         prog = lambda a, b: (a % step == 0 or a == b) and log(f"   templates {a}/{b}")
-        r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, **kw)
+        r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, sat=sat, **kw)
+        if sat is not None:
+            st = {k: (v.cpu().numpy() if torch.is_tensor(v) else v) for k, v in sat["stats"].items()}
+            log(f"   {part} sat: edited days " + " ".join(f"{s}={int(c)}" for s, c in zip(SAT_SIDES, st.get("days", [0] * 5)))
+                + "; followers moved (tr>tas, tr>tasmax, gsl>tasmax, id>tas, id>tasmin) " + " ".join(str(int(c)) for c in st.get("casc", []))
+                + f"; columns edited {st.get('cols', 0)} of {st.get('cols_all', 0)} member-years x cells"
+                + f"; order broken on edited days {int(st.get('bad', 0))}, already broken before the edit {int(st.get('pre', 0))}")
+            LAST_SAT[part] = dict(rates=sat["rates"], mask=sat["mask"].cpu().numpy(), stats=st)
         out = r if out is None else out + r
     return out
 

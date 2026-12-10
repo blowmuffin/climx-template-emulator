@@ -478,6 +478,126 @@ def _daily_corr(center, y):
     return out
 
 
+# ----------------------------------------------------------------------------- saturated cells (build v12, IDEAS A14)
+# A rule on the daily temperatures (plans/BUILD_v12_saturated.md). For each cell, rates r of five daily statistics
+# (mean per member and year) are taken from the emulator's own mapped realizations of the target scenario (first
+# pass, every `stride`-th member column of picks); where r <= the side's limit the cell qualifies and, in the
+# second pass, the offending days of every realization are set 0.01 K to the allowed side of the threshold.
+# The decision uses daily statistics only, never an index. Operators are those of the official index code:
+#   gsl: tas < 5 degC on days that lie in a within-year run of >= 6 such days (xclim GSL: season is tas >= thresh)
+#   su : tasmax <= 25 degC (SU counts tasmax > 25)      tr: tasmin <= 20 degC (TR counts tasmin > 20)
+#   fd : tasmin >= 0 degC  (FD counts tasmin < 0)       id: tasmax >= 0 degC  (ID counts tasmax < 0)
+SAT_SIDES = ("gsl", "su", "tr", "fd", "id")
+SAT_EPS = np.float32(0.01)
+_UP = {k: float(np.float32(t) + SAT_EPS) for k, t in (("k5", F.K5), ("k20", F.K20), ("k25", F.K25))}   # just above
+_DN0 = float(np.float32(F.K0) - SAT_EPS)                                                                # just below 0 degC
+
+
+def sat_stats(X) -> torch.Tensor:
+    """(5, M) day counts of the five statistics (SAT_SIDES order) of daily fields X var -> (D, M)."""
+    tas, tx, tn = X["tas"], X["tasmax"], X["tasmin"]
+    cold = tas < F.K5
+    inrun = (F.run_back(cold) + F.run_fwd(cold) - 1) >= 6          # run length of each cold day
+    return torch.stack([(cold & inrun).sum(0), (tx <= F.K25).sum(0), (tn <= F.K20).sum(0),
+                        (tn >= F.K0).sum(0), (tx >= F.K0).sum(0)]).to(torch.float64)
+
+
+def sat_rates(get, P_pool, P_tgt, picks, resp: "Response", last_days: int = 364, batch: int = 4, center=None,
+              **opts) -> np.ndarray:
+    """(5, N) mean per member and year of the five statistics over the members picks (Y, R') (a column subsample
+    of the run's picks), from the same mapping as emulate_tm (temperatures only, pool centring included)."""
+    Y, R = picks.shape
+    acc = None
+    for i in np.unique(picks):
+        x = get(int(i))
+        ys = np.nonzero(picks == i)[0]
+        for last in (False, True):
+            yy = ys[(ys == Y - 1) == last]
+            D = last_days if last else 365
+            for b0 in range(0, len(yy), batch):
+                yb = yy[b0:b0 + batch]
+                parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind="T", corr=_daily_corr(center, int(y)), **opts)
+                         for y in yb]
+                X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
+                s = sat_stats(X).view(5, len(yb), -1).sum(1)
+                acc = s if acc is None else acc + s
+    return (acc / (Y * R)).cpu().numpy()
+
+
+def sat_mask(rates: np.ndarray, limits: dict) -> np.ndarray:
+    """(5, N) bool: cell qualifies on a side when its rate is at or below the side's limit (absent side: never)."""
+    lim = np.array([limits.get(s, -1.0) for s in SAT_SIDES], np.float64)[:, None]
+    return rates <= lim
+
+
+def sat_edit(X: dict, mask: torch.Tensor, stats: dict | None = None) -> dict:
+    """sat_edit_cols on the columns that have a day to edit on some qualifying side (a cheap superset test);
+    all other columns are returned unchanged. Same result as editing every column, at a fraction of the cost."""
+    tas, tx, tn = X["tas"], X["tasmax"], X["tasmin"]
+    need = (((tas < F.K5).any(0) & mask[0]) | ((tx <= F.K25).any(0) & mask[1]) | ((tn <= F.K20).any(0) & mask[2])
+            | ((tn >= F.K0).any(0) & mask[3]) | ((tx >= F.K0).any(0) & mask[4]))
+    cols = torch.nonzero(need).flatten()
+    if stats is not None:
+        stats["cols"] = stats.get("cols", 0) + cols.numel()
+        stats["cols_all"] = stats.get("cols_all", 0) + need.numel()
+    if cols.numel() == 0:
+        return X
+    sub = sat_edit_cols({v: X[v][:, cols] for v in TEMPS}, mask[:, cols], stats)
+    out = dict(X)
+    for v in TEMPS:
+        out[v] = X[v].index_copy(1, cols, sub[v])
+    return out
+
+
+def sat_edit_cols(X: dict, mask: torch.Tensor, stats: dict | None = None) -> dict:
+    """Apply the saturated-cell edit to daily fields X var -> (D, M) on the cells mask (5, M) bool.
+    Raising sides first (tr, su, gsl), then lowering (id, fd). A variable whose order with the edited one
+    (tasmin <= tas <= tasmax) would break is moved by the same amount (at least to the edited value).
+    GSL also sets the cold days among the first 6 days of the year (else a short cold spell on 1-6 January
+    still shortens the season; build report). stats: optional dict of device counters (edited days per side,
+    ordering violations on edited days, violations already present before the edit)."""
+    tas, tx, tn = X["tas"], X["tasmax"], X["tasmin"]
+    D = tas.shape[0]
+    pre = ((tn > tas) | (tas > tx))
+    edited = torch.zeros_like(tas, dtype=torch.bool)
+    cnt, casc = [], []
+    # tr: tasmin <= 20 degC -> 20.01; tas, then tasmax follow
+    sel = (tn <= F.K20) & mask[2]
+    new = torch.where(sel, _UP["k20"], tn); d = new - tn; tn = new
+    mv = sel & (tas < tn); tas = torch.where(mv, torch.maximum(tas + d, tn), tas)
+    mv2 = mv & (tx < tas); tx = torch.where(mv2, torch.maximum(tx + d, tas), tx)
+    edited |= sel; cnt.append(sel.sum()); casc += [mv.sum(), mv2.sum()]
+    # su: tasmax <= 25 degC -> 25.01 (raising tasmax keeps the order)
+    sel = (tx <= F.K25) & mask[1]
+    tx = torch.where(sel, _UP["k25"], tx)
+    edited |= sel; cnt.append(sel.sum())
+    # gsl: tas < 5 degC in a run of >= 6 days, or among the first 6 days -> 5.01; tasmax follows
+    cold = tas < F.K5
+    inrun = (F.run_back(cold) + F.run_fwd(cold) - 1) >= 6
+    head = torch.zeros_like(cold); head[:6] = True
+    sel = cold & (inrun | head) & mask[0]
+    new = torch.where(sel, _UP["k5"], tas); d = new - tas; tas = new
+    mv = sel & (tx < tas); tx = torch.where(mv, torch.maximum(tx + d, tas), tx)
+    edited |= sel; cnt.append(sel.sum()); casc.append(mv.sum())
+    # id: tasmax >= 0 degC -> -0.01; tas, then tasmin follow
+    sel = (tx >= F.K0) & mask[4]
+    new = torch.where(sel, _DN0, tx); d = tx - new; tx = new
+    mv = sel & (tas > tx); tas = torch.where(mv, torch.minimum(tas - d, tx), tas)
+    mv2 = mv & (tn > tas); tn = torch.where(mv2, torch.minimum(tn - d, tas), tn)
+    edited |= sel; cnt.append(sel.sum()); casc += [mv.sum(), mv2.sum()]
+    # fd: tasmin >= 0 degC -> -0.01 (lowering tasmin keeps the order)
+    sel = (tn >= F.K0) & mask[3]
+    tn = torch.where(sel, _DN0, tn)
+    edited |= sel; cnt.append(sel.sum())
+    if stats is not None:
+        c = torch.stack([cnt[2], cnt[1], cnt[0], cnt[4], cnt[3]]).to(torch.float64)     # SAT_SIDES order
+        bad = edited & ((tn > tas) | (tas > tx))
+        cs = torch.stack(casc).to(torch.float64)          # followers moved: tr->tas, tr->tasmax, gsl->tasmax, id->tas, id->tasmin
+        for k, v in (("days", c), ("casc", cs), ("bad", bad.sum().to(torch.float64)), ("pre", (pre & edited).sum().to(torch.float64))):
+            stats[k] = v if k not in stats else stats[k] + v
+    return dict(X, tas=tas, tasmax=tx, tasmin=tn)
+
+
 def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
             progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, **opts) -> np.ndarray:
     """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member.
@@ -510,10 +630,11 @@ def pool_tails(get, n: int) -> torch.Tensor:
 
 
 def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
-               progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, **opts) -> np.ndarray:
+               progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, sat=None, **opts) -> np.ndarray:
     """Same result as `emulate`, computed template by template: each template year is loaded once and
     mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
-    precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`."""
+    precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`.
+    sat: None (off) or dict(mask=(5, N) bool tensor, stats=dict) for the saturated-cell edit (sat_edit)."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     dev = thr["tx90"].device
@@ -531,6 +652,8 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
                 parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind=kind, pr_clip=pr_clip,
                                     corr=_daily_corr(center, int(y)) if kind != "P" else None, **opts) for y in yb]
                 X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
+                if sat is not None and kind != "P":
+                    X = sat_edit(X, sat["mask"].repeat(1, len(yb)), sat.get("stats"))
                 tail = None
                 if name != "first" and kind != "T":
                     tail = torch.cat([resp.apply_pr(tails[int(picks[y - 1, r])], P_pool[int(picks[y - 1, r])],
