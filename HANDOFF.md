@@ -2,6 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 15:31 IST (read first) — slot of 12-11 held by the user; rain from 200 members passes; v13 build running
+- **User 12-10 15:29: "Hold the slot"**: `native_K128_v10qdm_f64.parquet` (ledger row 12) is NOT to be uploaded on 12-11 without a new yes.
+- **A17 passed** (native +0.00046 / +0.00031 with `K_pr=200`): build `climx-emu-b11` -> `native_K128_v11kp` pushed 15:30 (b10 sources + `K_pr=200`). To do: download to `cache/b11`, checks as for b10 (temperature indices identical to v10qdm), f64 copy, ledger row 13 (predicted about v10qdm + 0.0003).
+- **Opus agent on `plans/BUILD_v13_rain_centre.md`** (A18 `center_pr`, A19 `center_sd`, A20 `qsmooth` / `qmonth`): lite and dry run by the agent; native hold-outs by the main session against 0.18081 / 0.04082 (with `K_pr=200`: 0.18127 / 0.04113), gates in `IDEAS.md`.
+- `climx-emu-v16c` (585: v9sat against + qdm) still to read. Lite: 1850 pool at the noise level (+0.0002 / +0.0010 / 0), quadratic response negative.
+
 ## UPDATE 12-10 14:52 IST (read first) — second gain of the day: rain quantile mapping; `native_K128_v10qdm` ready for the 12-11 slot
 - **Best on the board: v9sat 0.10406 (ref 59638994).**
 - **Candidate with a validated gain for 12-11:** `subs/native_K128_v10qdm_f64.parquet` (ec5c5468..., ledger row 12, predicted 0.1051). v9sat + `qdm=0.8` (A16): native hold-outs +0.00128 / +0.00001; temperature indices identical to v9sat. Built by `climx-emu-b10`, checked. **Upload only with the user's yes for this file** (asked 12-10; the slot opens 05:30 IST on 12-11).

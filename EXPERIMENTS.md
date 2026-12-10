@@ -2,6 +2,15 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-10 15:30 IST: A17 passes (200 rain members), A21 closed, lite re-checks on the qdm base, user holds the 12-11 slot
+
+- **A17 native (stride 3, v9sat + qdm 0.8 as reference 0.18081 / 0.04082):** `K_pr=200` 0.18127 / 0.04113; `K_pr=256` 0.18144 / 0.04108. Gate (neither below by more than 0.0002, sum +0.0003 or more) met by both; 200 taken. Logs `cache/v16a`, `cache/v16b`. `climx-emu-v16c` (585, v9sat against + qdm) still to read.
+- **Build `climx-emu-b11` pushed 15:30** (copy of the b10 notebook, cfg + `K_pr=200`, name `native_K128_v11kp`; the embedded sources are those of b10, because `src/` is being edited by the v13 agent). Checks to do: temperature indices identical to v10qdm, then ledger row 13.
+- **A21 (shared memory after the 2014 start) closed by `research/ic_memory.py`:** pattern correlation of residual indices between scenario pairs 0.25 / 0.22 in 2015, 0.07 / -0.01 in 2016, noise afterwards.
+- **Lite re-checks on the qdm base (0.24400 / 0.06311 / 0.28236):** `histfrom=1850` 0.24422 / 0.06414 / 0.28234 (sum of two +0.0012, at the noise level; a native test needs stores from 1850); `quad=1` 370 0.24285 (-0.0012), others in `cache/log_lcv_1210_q_quad.txt`.
+- **Plan `plans/BUILD_v13_rain_centre.md`** (A18 rain centring, A19 spread centring, A20 smoothed rain quantile slopes) given to an Opus agent 15:23.
+- **User, 12-10 about 15:29: "Hold the slot"** for `native_K128_v10qdm_f64.parquet` on 12-11. Nothing uploaded.
+
 ## 12-10 14:52 IST: `native_K128_v10qdm` built and checked (ledger row 12); not uploaded
 
 - **`climx-emu-b10` complete** (GPU; cfg = v9sat + `qdm=0.8`: `K=128, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, center=0.5, sat=dict(gsl=0.5, su=0.1, tr=0.2, fd=0.1, id=0.1), qdm=0.8, batch=4, test=True`; src at 5f6ec47). `subs/native_K128_v10qdm.parquet` (float32, SHA-256 7a2145523a4bae3d675974352532698aceb6284fb28bcf6267db0d2fa5a6a066, 193,437,713 bytes); upload copy `subs/native_K128_v10qdm_f64.parquet` (float64, values equal, SHA-256 ec5c546881ea81ca5a43bf163024697f124e8233525690cdbabb878c37bfe4e0, 225,898,129 bytes).
