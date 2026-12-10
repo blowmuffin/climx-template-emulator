@@ -9,6 +9,7 @@ Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.
 - **A21 (shared memory after the 2014 start) closed by `research/ic_memory.py`:** pattern correlation of residual indices between scenario pairs 0.25 / 0.22 in 2015, 0.07 / -0.01 in 2016, noise afterwards.
 - **Lite re-checks on the qdm base (0.24400 / 0.06311 / 0.28236):** `histfrom=1850` 0.24422 / 0.06414 / 0.28234 (sum of two +0.0012, at the noise level; a native test needs stores from 1850); `quad=1` 370 0.24285 (-0.0012), others in `cache/log_lcv_1210_q_quad.txt`.
 - **Plan `plans/BUILD_v13_rain_centre.md`** (A18 rain centring, A19 spread centring, A20 smoothed rain quantile slopes) given to an Opus agent 15:23.
+- **15:53: `climx-emu-v16c` (SSP5-8.5, stride 3): v9sat 0.20971 -> + qdm 0.8 0.21655 (+0.0068; late window 0.04992 -> 0.06399).** The rain mapping gains on all three native hold-outs (+0.0013 / 0 / +0.0068). Quadratic response on lite: 0.24285 / 0.06206 / 0.27433, closed again.
 - **User, 12-10 about 15:29: "Hold the slot"** for `native_K128_v10qdm_f64.parquet` on 12-11. Nothing uploaded.
 
 ## 12-10 14:52 IST: `native_K128_v10qdm` built and checked (ledger row 12); not uploaded
