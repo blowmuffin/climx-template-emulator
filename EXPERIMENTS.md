@@ -2,6 +2,20 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 08:38 IST: native centring strength (A11) is flat: closed; A12 not planned
+
+`climx-emu-v12a` (hold SSP3-7.0) and `-v12b` (hold SSP1-2.6), GPU, private, K=128, every 3rd land cell, v7 settings, only `center` varied. Logs in `cache/v12a`, `cache/v12b`. Submissions list checked 08:37: last is ref 59580591.
+
+| centring | SSP3-7.0 | late | SSP1-2.6 | late | sum against 0.5 |
+|---|---|---|---|---|---|
+| 0.5 (v7) | 0.17801 | 0.05084 | 0.04005 | 0.01075 | |
+| 0.75 | 0.17824 | 0.05132 | 0.03992 | 0.01068 | +0.00010 |
+| 1.0 | 0.17817 | 0.05168 | 0.03960 | 0.01042 | -0.00029 |
+
+- **Gate (IDEAS A11, written 12-09 before the runs): each hold-out not below 0.5 by more than 0.0005, sum above by 0.0005 or more. Neither strength passes** (sums +0.0001 and -0.0003). The native grid gives the same answer as lite: centring strength above 0.5 does not matter. Per index nothing moves by more than 0.003; the rain indices are untouched, as expected.
+- **What I had wrong.** I read the 0.014-0.018 cost of the per-cell 86-year mean offset as mostly the pool's own multi-year state. Removing all of that state (strength 1.0) gains nothing, so the offset that remains is not removable pool state in the temperature mean: it is the truth's own noise in its 86-year mean plus response error. A12 (the same centring for rain and for the daily spread) rested on that reading and on "strength matters natively"; by the condition written with it, **no plan is written for A12**.
+- State: no candidate with a validated gain. On disk, unsubmitted: `native_K128_v8fs_f64` (row 9), `native_K160_v7_f64` (row 10).
+
 ## 12-09 15:41 IST: fallback file K=160 checked (ledger row 10); SSP1-2.6 sulphur native for the record; native centring test queued
 
 - **`climx-emu-b8` complete** (GPU, cfg `K=160, K_ocean=8, spread=True, early=2, tlevel=5, amp=0.9, pr_clip=0.0, center=0.5, batch=4, test=True`; src at a13c872). Downloaded to `cache/b8`, copied to `subs/native_K160_v7.parquet` (float32, SHA-256 ddf7a203cd0127d1f4f81444fc2709511a59bcc70b7e13da3d64b54d56e460c4, 190,974,008 bytes); upload copy `subs/native_K160_v7_f64.parquet` (float64, values equal, SHA-256 b0b836f94b8ff47a207f6af99c13b9a2006b202119acc571d5ec7ca89d2b0528, 225,359,316 bytes).
