@@ -2,6 +2,13 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-10 17:11 IST: `native_K128_v11kp` built and checked (ledger row 13)
+
+- `climx-emu-b11` complete (b10 sources + `K_pr=200`). `subs/native_K128_v11kp.parquet` SHA-256 bb999656c232790b08886f62dc359dc1b40a5b56d0119fd523c9eef456e513b3 (float32, 194 MB); upload copy `subs/native_K128_v11kp_f64.parquet` SHA-256 4f410f4dce0f68702353903d11a2ea3eb30bc4fc19f9ba53973fbdf1cc427531 (227 MB).
+- **Checks against v10qdm:** 4,755,456 rows, columns and row_id in order, all finite, `common.check_submission` passed; ocean cells identical; **the nine temperature indices identical on every land cell** (9,438 GSL calendar cells in both); rain land means Rx5day 66.157 -> 66.096, CDD 58.879 -> 58.829, CWD 11.660 -> 11.662, R95p 255.80 -> 255.15, R10mm 17.995 -> 17.979, SDII 5.094 -> 5.090; all 15 land means inside the range of the three truths.
+- Ledger row 13: predicted 0.1054 (0.1046-0.1062). Not uploaded; the user held the 12-11 slot.
+- `climx-emu-v17b` (126, eight v13 variants) pushed 17:06; `-v17a` (370) running since 16:30.
+
 ## 2026-12-10 16:30 IST: build v13 (d5bf66b) on lite: nothing passes there; native hold-outs pushed
 
 - **Code d5bf66b** (Opus agent, plan `plans/BUILD_v13_rain_centre.md`): cfg keys `center_pr`, `center_pr_ctl`, `center_sd`, `qsmooth`, `qmonth`; lite keys `cpr`, `cprctl`, `csd`, `qmonth`, `qbox`. Off = identical: lite 0.24400 / 0.06311 / 0.28236 with byte-identical prediction files; dry run on the small stores byte-identical before and after.

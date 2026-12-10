@@ -2,6 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 17:11 IST (read first) — `native_K128_v11kp` ready (ledger row 13); v13 options at full resolution running
+- **Best candidate: `subs/native_K128_v11kp_f64.parquet`** (4f410f4d..., row 13, predicted 0.1054): v9sat + rain mapping + 200 rain members. It supersedes v10qdm (row 12). **The user held the 12-11 slot (15:29); no upload without a new yes for this file.**
+- **Running:** `climx-emu-v17a` (370) and `-v17b` (126), eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`). Gates in `IDEAS.md` A18-A20, references 0.18081 / 0.04082. On lite nothing passed and rain centring equalled its control.
+- A21 (shared memory) and the quadratic response are closed; the 1850 pool is at the lite noise level.
+
 ## UPDATE 12-10 15:31 IST (read first) — slot of 12-11 held by the user; rain from 200 members passes; v13 build running
 - **User 12-10 15:29: "Hold the slot"**: `native_K128_v10qdm_f64.parquet` (ledger row 12) is NOT to be uploaded on 12-11 without a new yes.
 - **A17 passed** (native +0.00046 / +0.00031 with `K_pr=200`): build `climx-emu-b11` -> `native_K128_v11kp` pushed 15:30 (b10 sources + `K_pr=200`). To do: download to `cache/b11`, checks as for b10 (temperature indices identical to v10qdm), f64 copy, ledger row 13 (predicted about v10qdm + 0.0003).
