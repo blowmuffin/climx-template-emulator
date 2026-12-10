@@ -2,7 +2,7 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## UPDATE 12-10 17:11 IST (read first) — `native_K128_v11kp` ready (ledger row 13); v13 options at full resolution running
+## UPDATE 12-10 17:08 IST (read first) — `native_K128_v11kp` ready (ledger row 13); v13 options at full resolution running
 - **Best candidate: `subs/native_K128_v11kp_f64.parquet`** (4f410f4d..., row 13, predicted 0.1054): v9sat + rain mapping + 200 rain members. It supersedes v10qdm (row 12). **The user held the 12-11 slot (15:29); no upload without a new yes for this file.**
 - **Running:** `climx-emu-v17a` (370) and `-v17b` (126), eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`). Gates in `IDEAS.md` A18-A20, references 0.18081 / 0.04082. On lite nothing passed and rain centring equalled its control.
 - A21 (shared memory) and the quadratic response are closed; the 1850 pool is at the lite noise level.

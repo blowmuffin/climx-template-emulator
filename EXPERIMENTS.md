@@ -2,7 +2,7 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-## 2026-12-10 17:11 IST: `native_K128_v11kp` built and checked (ledger row 13)
+## 2026-12-10 17:08 IST: `native_K128_v11kp` built and checked (ledger row 13)
 
 - `climx-emu-b11` complete (b10 sources + `K_pr=200`). `subs/native_K128_v11kp.parquet` SHA-256 bb999656c232790b08886f62dc359dc1b40a5b56d0119fd523c9eef456e513b3 (float32, 194 MB); upload copy `subs/native_K128_v11kp_f64.parquet` SHA-256 4f410f4dce0f68702353903d11a2ea3eb30bc4fc19f9ba53973fbdf1cc427531 (227 MB).
 - **Checks against v10qdm:** 4,755,456 rows, columns and row_id in order, all finite, `common.check_submission` passed; ocean cells identical; **the nine temperature indices identical on every land cell** (9,438 GSL calendar cells in both); rain land means Rx5day 66.157 -> 66.096, CDD 58.879 -> 58.829, CWD 11.660 -> 11.662, R95p 255.80 -> 255.15, R10mm 17.995 -> 17.979, SDII 5.094 -> 5.090; all 15 land means inside the range of the three truths.
