@@ -2,6 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 10:01 IST (read first) — trained model closed too; 12-10 slot held; community sweep running
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). Goal (user, 12-10): first place, hardest measures, inside the rules.
+- **Closed on 12-10 with numbers** (`EXPERIMENTS.md`, four blocks of 12-10): A11 native centring strength, A12 (not built), A7 band selection (fails its control), A13 trained shared response model (stage 0: z2 not reduced, inner weight near zero, rotated aerosol maps do as well).
+- **User, 12-10, on `native_K160_v7_f64` for the 12-10 slot: "No, hold the slot".** Openings left: 12-11 .. 12-14, plus 12-15 before 16:29 IST. Files on disk without a validated gain: rows 9 and 10 of the ledger.
+- **Running:** a Sonnet agent, fourth read-only community sweep, appends section 8 to `docs/COMMUNITY.md`.
+- **Honest state:** no open idea with an expected gain above the noise of the hold-outs (about 0.001 on the lite sum, 0.0005 natively). Everything measured puts this family of methods at 0.103-0.108; no rule-abiding route to 0.1246 has been found.
+- Kaggle CLI: `python -m kaggle` (system Python).
+
 ## UPDATE 12-10 09:49 IST (read first) — band selection closed; trained response model (stage 0) with an Opus agent
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). Goal set by the user on 12-10: first place, hardest measures, inside the rules.
 - **Closed today:** A11 (native centring strength flat), A12 (not built), A7 (band selection: lite sum +0.00061, control +0.00045, fails the control). Lite cannot tell anything below about 0.001 on the sum from noise.

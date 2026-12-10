@@ -9,13 +9,12 @@ Read `CLAUDE.md`, then this file, then `plans/PLAN_final_week.md` (sections 4 to
 - A placebo regression predictor moves the lite score by sd 0.005 (SSP5-8.5) and 0.0014 (SSP3-7.0). No second predictor is accepted on less.
 - No local job is running.
 
-## Update 12-10 09:49 IST (replaces the list that stood here)
+## Update 12-10 10:01 IST (replaces the list that stood here)
 1. `date`; the submissions list (last must be ref 59580591 unless the user said yes to an upload since). Kaggle calls: `python -m kaggle ...` (system Python).
-2. **Read `cache/BUILD_v11_report.md`** (Opus agent, `plans/BUILD_v11_trained.md` stage 0: trained shared response model, lite diagnostic). Check that the baseline line reproduces, that the held-out scenario entered nothing, the inner weight w, and control (b). Merge into `EXPERIMENTS.md`, update `IDEAS.md` A13.
-   - Passes the gate (z2 down by 0.5 or more on two hold-outs, not up by more than 0.2 on the third, control (b) under half): write the stage 1 plan (the correction as an extra mean shift in the lite emulator, common gate; then native on the small stores and GPU hold-outs).
-   - Fails: close A13 with the numbers and tell the user plainly that the trained model was tried in the form with the best chance.
-3. **Slots.** Two files on disk without a validated gain (`native_K128_v8fs_f64` row 9, `native_K160_v7_f64` row 10). The user was asked on 12-10 whether to use the 12-10 slot; ask again by 22:00 IST each evening for the next day's slot. An unused slot is a lost draw; the board is the only test of the interior scenario.
-4. Closed on 12-10: A7, A11, A12. Still open: A8 (rain from all templates with monthly quantile mapping; our seasonal form failed on SSP1-2.6).
+2. **Read section 8 of `docs/COMMUNITY.md`** (fourth sweep, Sonnet agent, started 12-10 about 10:00 IST). Any new ruling or method hint goes to `IDEAS.md` first, with a gate, before any build.
+3. **Slots.** Ask the user by 22:00 IST each evening about the next day's slot. Files: `native_K128_v8fs_f64` (row 9), `native_K160_v7_f64` (row 10); the user held the slot for both (12-09, 12-10). Do not re-ask about the same file without something new to say.
+4. **Ideas: all of A1-A13 are closed except A6 (nothing to mix) and A8 (rain from all templates with monthly quantile mapping; our seasonal form failed on SSP1-2.6).** Before any new build: the control rule of 12-10 (a version of the change without its physical reason must gain less than half) and the noise figures above.
+5. Due from the top 6 only: B4 (write-up, model card, clean export). Not started.
 
 ## Needs the user
 - Yes or no on each upload, the evening before.
