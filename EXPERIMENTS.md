@@ -2,6 +2,26 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 10:06 IST: saturated cells: the metric rewards the typical year, not the mean (diagnostic; A14 written, not built: compliance question for the user)
+
+`research/saturated_cells.py` on the native hold-out arrays of `cache/v12a` (SSP3-7.0) and `cache/v12b` (SSP1-2.6), centring run, every 3rd land cell, plain mean over cells.
+
+- **Size of the group.** A cell whose truth is 365 in 2015-2099 and 364 in 2100 is scored (variance just above the cut-off) and an exact prediction gives nNSE 1. For GSL these are 2,899 of 6,312 scored cells (46 %); FD 1,663, ID 1,490, TR 582, SU 201. We predict 96 % of them exactly (GSL mean nNSE 0.967 / 0.980).
+- **Where we lose.** In cells that are almost saturated the emulator predicts a small mean dip (rare events of 4-7 days for GSL, 1-2 days for the others). Its mean is calibrated: predicted and true mean dip agree in every band (e.g. GSL 0.33 against 0.27 / 0.43 days per year). But a cell whose truth happens to have no event in 85 years has a variance of 1 day^2 in total, so a mean dip of 0.1 day already gives a strongly negative score, while a cell with events loses almost nothing if the dip is left out. The per-cell bounded score therefore prefers the flat series:
+
+| GSL, predicted mean dip (days / yr) | cells 370 | ours | flat | cells 126 | ours | flat |
+|---|---|---|---|---|---|---|
+| 0.02-0.05 | 38 | 0.218 | 0.434 | 36 | 0.576 | 0.763 |
+| 0.05-0.1 | 38 | 0.016 | 0.221 | 36 | 0.118 | 0.389 |
+| 0.1-0.2 | 44 | -0.141 | 0.213 | 47 | -0.143 | 0.263 |
+| 0.2-0.5 | 56 | -0.178 | 0.154 | 64 | -0.097 | 0.078 |
+| 0.5-1 | 37 | -0.220 | 0.178 | 35 | -0.040 | -0.017 |
+| 1-2 | 50 | -0.126 | 0.061 | 46 | -0.090 | 0.006 |
+| 2-5 | 100 | -0.077 | -0.020 | 93 | -0.024 | -0.097 |
+
+- **Worth:** flat below 0.5 day for GSL: +0.0084 / +0.0079 on the GSL score; flat below 0.1 day for SU, TR, FD, ID: +0.0011 / +0.0013, +0.0011 / +0.0011, +0.0011 / +0.0005, +0.0007 / +0.0002. Together about **+0.0008 / +0.0007 on the total** (370 / 126), the same sign in every band on both hold-outs, with a mechanism. Above those limits the flat series loses (SU, TR, FD, ID from 0.2 day on).
+- **Why it is not built.** The gain needs every realization to have no event in those cells, i.e. daily temperatures edited so that the rare cold (or cool) run does not occur where the emulator itself says it occurs at a calibrated rate. That is a daily-field operation by the letter (corrections belong on daily fields), but its only purpose is the index and the score; it replaces the mean of the realizations by their typical value. `docs/COMMUNITY.md` 7.6 item 3 names "index-level post-processing disguised as daily-field operations" as the thing the organizers' check is meant to catch. Whether to use it is the user's decision; nothing is built before that. This block is a diagnostic on index maps and enters no file (N1b).
+
 ## 12-10 10:03 IST: fourth community sweep (Sonnet agent, `docs/COMMUNITY.md` section 8); what it means for us
 
 - **Board 12-10 04:30 UTC:** rank 1 0.12458 (5 uploads, idle since 10-02), rank 2 0.11072, rank 3 0.11053, rank 6 0.10809, rank 10 0.10761. Ours 0.10262, **rank 81** of 397 (77 on 12-09). The top-6 line has not moved; 45 teams are at 0.105 or above.
