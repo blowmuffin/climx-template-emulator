@@ -2,6 +2,16 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 10:09 IST: saturated cells with the region weights; per-region table; driver forms (diagnostics, nothing built)
+
+- **`research/flat_bands.py`** (region-weighted as the official metric; cells whose predicted 86-year mean lies within tau of a bound are set to the flat bound). Change of the index score, SSP3-7.0 / SSP1-2.6:
+  - GSL, high end: tau 0.1 +0.0027 / +0.0020; 0.2 +0.0054 / +0.0045; **0.5 +0.0095 / +0.0066**; 1 +0.0137 / +0.0067; 2 +0.0159 / +0.0074.
+  - SU high: tau 0.1 +0.0005 / +0.0014. TR high: tau 0.2 +0.0010 / +0.0016. FD high: +0.0002 / +0.0003. ID high: +0.0003 / 0.
+  - Low end (flat zero): no gain on both hold-outs for SU, TR, FD, ID, CSDI (CSDI loses from tau 0.05). SU low gains +0.007 on SSP3-7.0 only (one region, below).
+  - **Total with GSL 0.5, SU 0.1, TR 0.2, FD and ID 0.1: about +0.0008 / +0.0006**, confirming the plain-mean estimate of the block below. A14 stays as written: not built, the user's decision.
+- **`research/region_table.py`:** score per AR6 region and index. Reproduces the kernel totals (0.17817 / 0.03960). Regions without a scored cell for an index drop out of that index's mean, so single region entries carry 1/40 to 1/46 of an index. Worst entries: SU in region 0 -0.339 (SSP3-7.0; a handful of cells with one or two summer days in 86 years), FD in region 38 -0.127 and region 20 -0.079, TR in regions 40 / 42 -0.180 / -0.126 and WSDI in region 42 -0.171 (SSP1-2.6). Each is worth 0.0002-0.0005 of the total; they are different entries on the two hold-outs, so there is no common rule to take from them.
+- **Driver forms** (`research/driver_forms.py`, re-run): the three forms with a good hold-out error (co2, ghg, all; historical weight 1 or 0.3) give the same SSP2-4.5 path within 0.02 K (2050: 288.62-288.66 K; 2100: 289.24-289.26 K). The linear forms are 0.1 K warmer and three times worse on the hold-outs. The path is not a free choice.
+
 ## 12-10 10:06 IST: saturated cells: the metric rewards the typical year, not the mean (diagnostic; A14 written, not built: compliance question for the user)
 
 `research/saturated_cells.py` on the native hold-out arrays of `cache/v12a` (SSP3-7.0) and `cache/v12b` (SSP1-2.6), centring run, every 3rd land cell, plain mean over cells.

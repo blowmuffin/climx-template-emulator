@@ -2,6 +2,13 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 10:09 IST (read first) — one finding waits for the user: saturated cells (A14)
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591), rank 81 of 397 on 12-10. Goal (user, 12-10): first place, hardest measures, inside the rules.
+- **Open decision (asked 12-10, not answered):** build and hold-out test A14 or not. In almost-saturated cells (growing-season length within 0.5 day of 365, day counts within 0.1-0.2) the per-cell score prefers a flat series to our calibrated mean: about +0.0008 / +0.0006 region-weighted on the native hold-outs (`research/saturated_cells.py`, `research/flat_bands.py`, two blocks of 12-10). Using it means editing daily fields so that rare events do not occur: allowed by the letter, score-shaped in purpose. **Nothing is built before the user says yes.**
+- **Closed on 12-10:** A7, A11, A12, A13 (trained shared response model). The warming path cannot be moved on training grounds (forms agree within 0.02 K).
+- **Slots:** the user held 12-09's and 12-10's. Files on disk without a validated gain: ledger rows 9 and 10.
+- Kaggle CLI: `python -m kaggle` (system Python). Nothing runs locally or on Kaggle.
+
 ## UPDATE 12-10 10:01 IST (read first) — trained model closed too; 12-10 slot held; community sweep running
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). Goal (user, 12-10): first place, hardest measures, inside the rules.
 - **Closed on 12-10 with numbers** (`EXPERIMENTS.md`, four blocks of 12-10): A11 native centring strength, A12 (not built), A7 band selection (fails its control), A13 trained shared response model (stage 0: z2 not reduced, inner weight near zero, rotated aerosol maps do as well).
