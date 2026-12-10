@@ -2,6 +2,20 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## STATUS 12-10 17:43 IST (read first) — where we stand and what we are waiting for
+**Where we stand**
+- Public board: **0.10406** (v9sat, ref 59638994), about rank 57. Top 0.1246, top-3 line 0.1105, top-6 line 0.1081 (12-10).
+- Gains banked today: saturated cells (A14, board +0.00144), rain quantile mapping (A16, native +0.0013 / 0 / +0.0068 on 370 / 126 / 585), rain from 200 members (A17, native +0.00046 / +0.00031).
+- **Best checked file, not uploaded:** `subs/native_K128_v11kp_f64.parquet` (SHA-256 4f410f4d...27531, ledger row 13, predicted 0.1054, range 0.1046-0.1062). It contains v10qdm (row 12) plus `K_pr=200`.
+- Closed today: A7, A11, A12 (reopened as A18), A13, A15, A21 (shared memory after 2014: gone after 2015), quadratic response (lite -0.0012 / -0.0011 / -0.0080), 1850 pool (lite noise level). On lite, none of the v13 options passes and rain centring equals its control.
+- Honest ceiling: a perfect version of this emulator scores about 0.108 by the oracle run; the open ideas are worth +0.001 to +0.002 together if they pass.
+
+**Waiting for**
+1. **The user's yes for an upload.** The user said "Hold the slot" for 12-11 (12-10 15:29). No file goes up without a new yes naming the file. The slot opens 05:30 IST each day; deadline 12-15 16:29 IST.
+2. **`climx-emu-v17a`** (SSP3-7.0, running since about 17:30 after an hour in the queue) and **`climx-emu-v17b`** (SSP1-2.6, queued since 17:06): eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`), about 85 min of GPU each. A background job of the session prints both; otherwise `python -m kaggle kernels output ayushkasare/climx-emu-v17a -p cache/v17a` and grep `LOSO`.
+3. **Then:** apply the gates of `IDEAS.md` A18-A20 against the reference variant of the same notebook (expected 0.18081 / 0.04082). An option that passes gets a build on top of the v11kp cfg (one change per file), the file checks, and ledger row 14. Rain centring is closed unless its control gains less than half natively.
+4. Kaggle GPU quota resets in about two days (user, 12-10); notebooks queue for up to an hour meanwhile.
+
 ## UPDATE 12-10 17:08 IST (read first) — `native_K128_v11kp` ready (ledger row 13); v13 options at full resolution running
 - **Best candidate: `subs/native_K128_v11kp_f64.parquet`** (4f410f4d..., row 13, predicted 0.1054): v9sat + rain mapping + 200 rain members. It supersedes v10qdm (row 12). **The user held the 12-11 slot (15:29); no upload without a new yes for this file.**
 - **Running:** `climx-emu-v17a` (370) and `-v17b` (126), eight variants each (reference, `center_pr=0.5`, its control, `center_sd=0.5`, `qsmooth` 1 / 2 / 4, `qmonth`). Gates in `IDEAS.md` A18-A20, references 0.18081 / 0.04082. On lite nothing passed and rain centring equalled its control.
