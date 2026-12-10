@@ -2,6 +2,13 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
+## UPDATE 12-10 09:52 IST (read first) — band selection closed; trained response model (stage 0) with an Opus agent
+- **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). Goal set by the user on 12-10: first place, hardest measures, inside the rules.
+- **Closed today:** A11 (native centring strength flat), A12 (not built), A7 (band selection: lite sum +0.00061, control +0.00045, fails the control). Lite cannot tell anything below about 0.001 on the sum from noise.
+- **Running:** an Opus agent on `plans/BUILD_v11_trained.md` stage 0 (IDEAS A13: small network shared by all cells that corrects the per-cell linear response; lite diagnostic `research/response_net.py`; report `cache/BUILD_v11_report.md`). Gate in the plan.
+- **On disk, unsubmitted, neither with a validated gain:** `subs/native_K128_v8fs_f64.parquet` (row 9), `subs/native_K160_v7_f64.parquet` (row 10). The 12-10 slot is open until 05:30 IST on 12-11; the user held it on 12-09 and was asked again on 12-10 (see the last message). No upload without the user's yes for that file.
+- Kaggle CLI: `python -m kaggle` (system Python).
+
 ## UPDATE 12-10 08:42 IST (read first) — native centring flat; band selection (A7) on lite with an Opus agent
 - **Start from `plans/NEXT_SESSION.md`.** Best on the board: v7 0.10262 (ref 59580591). The 12-10 slot is held (user, 12-09); four slots remain after it (12-11 .. 12-14 openings, plus 12-15 before 16:29 IST).
 - **A11 closed (block 12-10 08:38):** native centring 0.75 / 1.0 against 0.5: sums +0.0001 / -0.0003. A12 closed without a build.
