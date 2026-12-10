@@ -2,6 +2,22 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-10 10:00 IST: trained shared response model (A13), stage 0 fails: closed
+
+Opus agent, plan `plans/BUILD_v11_trained.md`, code commit 198808c (`research/response_net.py`). Report `cache/BUILD_v11_report.md`, logs `cache/log_rnet_1210_*.txt` (main session read the inner-check lines of the main log; they agree with the report). Lite, seasonal means of tas / tasmax / tasmin, mean z2 over 30-year windows (noise alone gives about 1), hist from 1961.
+
+| | SSP1-2.6 | SSP3-7.0 | SSP5-8.5 |
+|---|---|---|---|
+| baseline (per-cell linear in the warming level) | 5.451 | 2.698 | 5.414 |
+| network, seed 0 (inner weight w, epochs) | 13.871 (0.250, 20) | 2.659 (0.067, 12) | 5.378 (0.058, 8) |
+| network, seed 1 | 4.683 (w 0.737, 1 epoch) | 2.662 | 5.344 |
+| control (a): warming level only, no aerosol input | 5.202 | 2.678 | 5.104 |
+| control (b): aerosol maps of another scenario | 13.077 | 2.662 | 5.360 |
+
+- **Gate (z2 down by 0.5 or more on two hold-outs): failed.** The network gains 0.04 on two hold-outs and on SSP1-2.6 it moves between +8.4 and -0.8 with the seed. The inner check sets w near zero: at full weight the correction makes the left-out scenario worse in every inner fold. Rotated aerosol maps do as well as the real ones, so the maps carry nothing the model can use across scenarios. The simplest control (sharing only, no extra input) is the best of the three and still gains at most 0.3.
+- **Reading:** the regional response error of the hold-outs is not something a shared model learns from two scenarios and the historical run; with three training trajectories every extra input acts as a scenario label. A13 is closed. This was the form of a trained model with the best chance; a network that generates the weather has in addition the bias problem of the organizers' baselines (-0.48 / -0.45).
+- Baseline with hist from 1850 reproduces the logged 4.57 / 2.87 / 4.92.
+
 ## 12-10 09:57 IST: the user holds the 12-10 slot
 
 - **User, 12-10, on `subs/native_K160_v7_f64.parquet` for the 12-10 slot: "No, hold the slot".** Nothing is uploaded; the slot closes 05:30 IST on 12-11. Four openings remain (12-11 .. 12-14) plus 12-15 before 16:29 IST.
