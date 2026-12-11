@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 21:13 IST: A31, historical pool from 1850 on the current base: lite gate met; build v16 started
+
+`cache/log_lcv_1211_a31_h1850.txt` (`histfrom=1850 Kp=200`, rest as v11kp) against `v15_off`: SSP3-7.0 0.24422 (-0.00042), SSP1-2.6 0.06497 (+0.00151), SSP5-8.5 0.28166 (0.00000); late window +0.0009 / +0.0016 / -0.0008. Sum of the first two +0.00109 (gate 0.001), third run of this option with the same sign on SSP1-2.6 (+0.0008 on 12-08, +0.0010 on 12-10). Per index on SSP1-2.6: every rain index +0.001 to +0.004, ID +0.004, TNn +0.003. The margin is at the noise; the native run decides. Cost accepted: a third native store (hist 1850-1960). Plan `plans/BUILD_v16_hist1850.md`.
+
 ## 12-11 21:02 IST: A30 (mean of several driver forms) killed by its first test
 
 `research/driver_forms.py` (training data only, 20 s): five forms of the forcing non-linearity x two weights of the historical period. Leave-one-scenario-out rmse (126 / 370 / 585) and the SSP2-4.5 path (2050 / 2075 / 2100, K):
