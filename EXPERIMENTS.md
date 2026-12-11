@@ -2,7 +2,7 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
-## 2026-12-11 09:20 IST: whole-pool rain build fails a file check; K=72 beats K=128 on SSP3-7.0; v14 on lite
+## 2026-12-11 09:15 IST: whole-pool rain build fails a file check; K=72 beats K=128 on SSP3-7.0; v14 on lite
 
 - **`climx-emu-b12` -> `native_K128_v12kpall`** (rain from all 308 pool years, mean level distance 0.885 K, max 3.55 K). float32 SHA-256 def23525...7401, f64 copy e9cf6415...fbcf. Checks against v11kp: rows, order, finite, `check_submission` pass; temperature indices identical. **The land mean of R10mm (17.956) is below the range of the three truths (17.960-18.044): the range check fails.** R95p in the last period is 2.4 mm below v11kp (first period +0.24): the rain trend flattens. **Not a candidate.** Hypothesis, not shown yet: with `qdm=0.8` a far template is moved only 80 % of the way, so more distant members pull the late years back; lite `Kp=999 qdm=1.0` and `Kp=200 qdm=1.0` running (`cache/log_lcv_1211_r_*_q10.txt`).
 - **`climx-emu-v18a` (SSP3-7.0, stride 3, rain from the whole pool in every variant):** K=128 0.18144 (late 0.05522); **K=72 0.18192 (late 0.05780)**; K=72 with centring 0.75 0.18213, 1.0 0.18182. Fewer temperature members score higher here (+0.0005, late window +0.0026); centring above 0.5 adds +0.0002 / -0.0001. `-v18b` (SSP1-2.6) running.
