@@ -2,6 +2,19 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 14:19 IST: A28 SSP5-8.5 (`climx-emu-v22c`): K=96 meets the gate on three hold-outs; no build, because the mapped build K is unverifiable and worth about 0.0001
+
+| K (rain 0.8 / 200) | SSP5-8.5 | late |
+|---|---|---|
+| 128 | 0.21639 | 0.06349 |
+| 96 | 0.21665 | 0.06450 |
+| 72 | 0.21710 | 0.06590 |
+| 48 | 0.21734 | 0.06781 |
+
+K=96 against K=128: +0.00028 / +0.00046 / +0.00026 (370 / 126 / 585), sum of the first two +0.00074: the gate is met, provisionally (under twice the noise, three counts compared). Best count per hold-out: 96 (SSP1-2.6), 72 (SSP3-7.0), 48 or fewer (SSP5-8.5); the mean level distance at that count is 0.36, 0.46 and 0.52 K or less (`research/k_distance.py`). The farther the pool, the fewer members win, which is the distance-against-noise trade.
+The build is at 0.30 K with K=128: nearer than every hold-out optimum and with more members than every hold-out optimum. The gate's mapping (equal distance) gives a build K of about 160; the two-term fit puts the build's optimum between 128 and 160 with a gain of about 0.0001 (SSP1-2.6 coefficients) or zero (SSP3-7.0 coefficients). No hold-out can test a build K above 128 at the build's distance, since their pool is 223 years.
+**Decision: no K change, v11kp's K=128 stands.** A change that cannot be validated and is expected below the noise is not a candidate. What the run does establish: fewer members is not better for the build, and the member count is near its optimum.
+
 ## 12-11 13:38 IST: A27 (full-strength rain mapping) gives nothing over v11kp; A28 (temperature member count) K=96 passes two hold-outs, but maps to a build K above 128
 
 Native, stride 3, logs `cache/v21a`, `v21b`, `v22a`, `v22b`. SSP5-8.5 (`v21c`, `v22c`) still running.
