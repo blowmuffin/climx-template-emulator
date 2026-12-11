@@ -2,9 +2,9 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-11 08:27 IST (read first)
+## STATUS 12-11 08:25 IST (read first)
 - Board 0.10406 (v9sat). Best checked file, not uploaded: `subs/native_K128_v11kp_f64.parquet` (row 13, predicted 0.1054). **The 12-11 slot is open and held by the user (12-10 15:29); it closes 05:30 IST 12-12. No upload without a yes naming the file.**
-- v13 options closed natively (A18 as written, A19, A20); A24 closed on lite. A18's gain is time-constant -> **A26**, Opus agent on `plans/BUILD_v14_rain_const.md` since 08:26 (lite and dry run only).
+- v13 options closed natively (A18 as written, A19, A20); A24 closed on lite. A18's gain is time-constant -> **A26**, Opus agent on `plans/BUILD_v14_rain_const.md` since 08:25 (lite and dry run only).
 - **On Kaggle:** `climx-emu-b12` (build, rain from the whole pool, A22) and `-v18a` (370, centring at K=72, A23) pushed 08:24; a background job pushes `-v18b` (126) and `-v19c` (585: `K_pr` 200 / whole pool, `center_pr` and control) and prints all four. If the session died: push by hand, then `kernels output` and grep `LOSO`.
 - **Open condition on rain member counts:** lite SSP5-8.5 loses with more rain members (-0.0007 at 200, -0.0013 whole pool). `-v19c` decides natively: if `K_pr=200` is below the reference by more than 0.0005 there, v11kp is not better than v10qdm on that hold-out and the user must be told before any upload.
 
