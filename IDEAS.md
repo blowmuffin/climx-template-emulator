@@ -43,6 +43,7 @@ Last full rewrite: 12-09 12:22 IST (after the independent review, `plans/REVIEW_
 | B3 | Upload script (ledger and hash check, list before and after, one upload) | three uploads timed out | Opus, 1 h | deferred; until then: list the submissions before any retry |
 | B4 | `WRITEUP.md`, model card, README, clean export for a private GitHub repo | due from the top 6 by 12-15, grace to 12-22 | 3 h | only if we are in or near the top 6 |
 | B5 | Time the full inference on one machine and build the final twice | reproducibility check | with the last build | only with B4 |
+| B6 | Shorten `CLAUDE.md` (15.6 KB on 60 long lines): keep commands, architecture and the hard rules; move process detail to `PLAYBOOK.md` / `RULES.md` | long instruction files are followed less reliably (`reports/Kaggle AI agent practices.md`) | 1 h | **after the deadline** (user, 12-11) |
 
 ## C. Closed (number that closed it)
 
