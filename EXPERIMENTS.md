@@ -2,6 +2,16 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 08:25 IST: v13 options natively: none passes; lite pool tests; next notebooks pushed
+
+- **Native stride 3, reference 0.18081 / 0.04082 (370 / 126), logs `cache/v17a`, `cache/v17b`:**
+  - `center_pr=0.5` 0.18129 / 0.04079 (+0.00048 / -0.00003); **control (years reversed) 0.18127 / 0.04074 (+0.00046 / -0.00008)**. Size clause met, control clause not: A18 closed as written. The gain survives reversing the years, so it sits in the time-constant part of the correction, which that control keeps; see A26.
+  - `center_sd=0.5` 0.18096 / 0.04087 (sum +0.0002, below the gate): A19 closed.
+  - `qsmooth` 1 / 2 / 4: 0.18083 / 0.18082 / 0.18075 and 0.04082 each; `qmonth` 0.18079 / 0.04082: A20 closed.
+- **Lite, rain from the whole pool (`Kp=999`, pool 226):** 0.24487 / 0.06323 / 0.28106 against 0.24400 / 0.06311 / 0.28236 (+0.0009 / +0.0001 / **-0.0013**). `Kp=200` was +0.0006 / +0.0004 / -0.0007. SSP5-8.5 loses with more rain members on lite; no native SSP5-8.5 run of `K_pr` exists yet -> `climx-emu-v19c`.
+- **Lite, 1850 history with the whole pool:** 370 0.24357 (below the 1961 whole pool by 0.0013): A24 closed. The remaining runs of that job died with the session.
+- The session ended overnight; the push loop died with it. **Pushed 08:24:** `climx-emu-b12` (build, `K_pr` = whole pool) and `climx-emu-v18a` (370, K=72 centring). To push when sessions free: `-v18b` (126), `-v19c` (585: reference, `K_pr` 200, whole pool, `center_pr` 0.5 and its control).
+
 ## 2026-12-10 17:08 IST: `native_K128_v11kp` built and checked (ledger row 13)
 
 - `climx-emu-b11` complete (b10 sources + `K_pr=200`). `subs/native_K128_v11kp.parquet` SHA-256 bb999656c232790b08886f62dc359dc1b40a5b56d0119fd523c9eef456e513b3 (float32, 194 MB); upload copy `subs/native_K128_v11kp_f64.parquet` SHA-256 4f410f4dce0f68702353903d11a2ea3eb30bc4fc19f9ba53973fbdf1cc427531 (227 MB).
