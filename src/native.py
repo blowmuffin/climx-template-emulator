@@ -23,7 +23,10 @@ class Store:
                 self.keys[key] = dict(info, dir=root)
             self.n_land, self.n_ocean = meta["n_land"], meta["n_ocean"]
             self.lat, self.lon = np.array(meta["lat"]), np.array(meta["lon"])
-            self.land_index = np.load(os.path.join(root, "land_flat_index.npy"))
+            li = np.load(os.path.join(root, "land_flat_index.npy"))
+            if hasattr(self, "land_index"):          # build v16: a third root (part C) must share the land / ocean split
+                assert np.array_equal(li, self.land_index), f"land cells of {root} differ from the other stores"
+            self.land_index = li
             self.root = root
         full = np.ones(len(self.lat) * len(self.lon), bool)
         full[self.land_index] = False

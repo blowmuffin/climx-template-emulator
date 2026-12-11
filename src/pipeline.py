@@ -31,23 +31,52 @@ def mem():
     return s
 
 
-def make_pool(store, keys, part, drv, train_ssps, early=5, window=5):
-    """Template years (365-day years only) with their warming level (Driver.template_level)."""
+HIST_KEYS = ("hist", "hist0", "hist1")                  # store keys of the historical run (build v16: hist0 = 1850-1931,
+                                                        # hist1 = 1932-1960, store part C; hist = 1961-2014)
+
+
+def is_hist(key) -> bool:
+    return key in HIST_KEYS
+
+
+def hist_keys(store, hist_from=None):
+    """Store keys of the historical run in the pool, in time order. hist_from (build v16, cfg; None or 1961 = present
+    pool, hist from 1961): below 1961 also the years >= hist_from of hist0 and hist1 (store part C)."""
+    if hist_from is None or int(hist_from) == 1961:
+        return ["hist"]
+    if int(hist_from) > 1961:
+        raise ValueError(f"hist_from={hist_from}: only values <= 1961 are implemented")
+    miss = [k for k in ("hist0", "hist1") if k not in store.keys]
+    if miss:
+        raise ValueError(f"hist_from={hist_from} needs the store keys {miss} (store part C)")
+    return ["hist0", "hist1", "hist"]
+
+
+def make_pool(store, keys, part, drv, train_ssps, early=5, window=5, hist_from=None):
+    """Template years (365-day years only) with their warming level (Driver.template_level). hist_from (build v16):
+    years of hist0 / hist1 before it are left out (None = all years of the keys given)."""
     pool, g = [], []
     for key in keys:
-        gg = drv.template_level(train_ssps[0] if key == "hist" else key, early, window)   # 1850..2100
+        gg = drv.template_level(train_ssps[0] if is_hist(key) else key, early, window)   # 1850..2100
         for j, y, nd in store.years(key, part):
-            if nd == 365:
+            if nd == 365 and (hist_from is None or key not in ("hist0", "hist1") or y >= int(hist_from)):
                 pool.append((key, j, y)); g.append(gg[y - 1850])
     return pool, np.array(g)
 
 
-def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False, qmonth=None):
+def prepare(store, drv, train_ssps, part, cells, early=5, window=5, qdm=False, qmonth=None, hist_from=None):
     """Template pool, warming levels and monthly statistics. Statistics are taken on ALL cells of the
     part (one pass over the store), so that fitted parameters can be smoothed in space before a subset
     of cells (cells) is emulated. qmonth (build v13): None = season quantiles only (old path); 'month' =
-    month quantiles only; 'both' = season and month quantiles (variants that differ in qmonth)."""
-    pool, g = make_pool(store, ["hist"] + list(train_ssps), part, drv, train_ssps, early, window)
+    month quantiles only; 'both' = season and month quantiles (variants that differ in qmonth).
+    hist_from (build v16, cfg hist_from; None = 1961 = present pool): first historical year of the pool."""
+    hk = hist_keys(store, hist_from)
+    pool, g = make_pool(store, hk + list(train_ssps), part, drv, train_ssps, early, window, hist_from)
+    if hk != ["hist"]:
+        hy = [y for k, j, y in pool if is_hist(k)]
+        log(f"   {part} pool from hist_from={hist_from}: {len(pool)} years, hist {len(hy)} ({min(hy)}-{max(hy)}; "
+            + ", ".join(f"{k} {sum(1 for kk, _, _ in pool if kk == k)}" for k in hk)
+            + f"), left out (364-day) " + ", ".join(f"{k} {[y for _, y, nd in store.years(k, part) if nd != 365]}" for k in hk))
     full = lambda i: store.get(pool[i][0], pool[i][1], part, None)
     quant = None
     if qdm:
@@ -85,7 +114,7 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
     n = len(pool)
     gx, src = list(g), list(range(n))
     sf = cfg.get("same_frac", ())
-    same = [[i for i, (k, j, y) in enumerate(pool) if k != "hist" and y == 2015 + m] for m in range(len(sf))]
+    same = [[i for i, (k, j, y) in enumerate(pool) if not is_hist(k) and y == 2015 + m] for m in range(len(sf))]
     exclude = []
     if sf and cfg.get("same_lvl", "level") == "fit":     # same-year templates keep their weather: level = forced fit + early anomaly
         for m, ids in enumerate(same):
@@ -101,8 +130,8 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
     w = cfg.get("so2", 0.0)
     if w:                                                # fast sulphur predictor, orthogonal to the warming level over the pool
         tau = cfg.get("so2_tau", 2.0)
-        ser = {k: sulphur_series("reg", drv, k, tau) for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
-        e = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
+        ser = {k: sulphur_series("reg", drv, k, tau) for k in {("ssp126" if is_hist(k) else k) for k, _, _ in pool}}
+        e = np.array([ser["ssp126" if is_hist(k) else k][y - 1850] for k, j, y in (pool[i] for i in src)])
         A = np.stack([np.ones(len(gx)), gx], 1)
         bb = np.linalg.lstsq(A[:n], e[:n], rcond=None)[0]
         e_t = sulphur_series("reg", drv, target_key, tau)[165:]
@@ -113,8 +142,8 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
     ws = cfg.get("slow", 0.0)
     if ws:                                               # build v8: slow part of the warming (Driver.fast_slow), orthogonal to the
         split = cfg.get("slow_split", 10.0)              # warming level over the pool; an extra trailing column of P / P_t that
-        ser = {k: drv.fast_slow(k, split)[:, 1] for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
-        s = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
+        ser = {k: drv.fast_slow(k, split)[:, 1] for k in {("ssp126" if is_hist(k) else k) for k, _, _ in pool}}
+        s = np.array([ser["ssp126" if is_hist(k) else k][y - 1850] for k, j, y in (pool[i] for i in src)])
         A = np.stack([np.ones(len(gx)), gx], 1)          # acts only on the temperature mean shift (Response.fit_extra)
         bb = np.linalg.lstsq(A[:n], s[:n], rcond=None)[0]
         s_t = drv.fast_slow(target_key, split)[165:, 1] - np.stack([np.ones(len(g_t)), g_t], 1) @ bb
@@ -125,8 +154,8 @@ def members(pool, g, g_t, drv, target_key, early, cfg):
     sc = cfg.get("so2_sel", 0.0)
     if sc:                                               # build v9: template choice by level and log sulphur (no regression)
         tau = cfg.get("so2_tau", 2.0)
-        ser = {k: sulphur_series("sel", drv, k, tau) for k in {("ssp126" if k == "hist" else k) for k, _, _ in pool}}
-        x2 = np.array([ser["ssp126" if k == "hist" else k][y - 1850] for k, j, y in (pool[i] for i in src)])
+        ser = {k: sulphur_series("sel", drv, k, tau) for k in {("ssp126" if is_hist(k) else k) for k, _, _ in pool}}
+        x2 = np.array([ser["ssp126" if is_hist(k) else k][y - 1850] for k, j, y in (pool[i] for i in src)])
         x2_t = sulphur_series("sel", drv, target_key, tau)[165:]
         sel = dict(x2_pool=x2, x2_tgt=x2_t, x2_scale=float(sc))
     return dict(P=P, P_t=P_t, src=src, same=same, exclude=exclude, opts=opts, slow=slow, sel=sel)
@@ -136,7 +165,7 @@ def pick_table(pool, src, picks, x2_pool, x2_tgt, g_pool, g_tgt, picks0=None, ye
     """Build v9 diagnostic rows per period (2015-44, 2045-72, 2073-2100): share of members by source run, mean
     |level difference|, mean |log-sulphur difference|, distinct templates, share of members that differ from
     picks0 (the level-only picks; compared as multisets per target year)."""
-    keys = np.array([pool[int(s)][0] for s in src])
+    keys = np.array([("hist" if is_hist(pool[int(s)][0]) else pool[int(s)][0]) for s in src])   # v16: hist0/hist1 count as hist
     rows = []
     for name, a, b in (("2015-44", 0, 30), ("2045-72", 30, 58), ("2073-2100", 58, 86)):
         pk = picks[a:b]
@@ -205,7 +234,9 @@ def run(ctx, store, drv, target_key, thr, cfg):
     years) and center_pr_ctl=2 (control: correction shifted by half the globe in longitude within the part's cell set).
     Build v15 (plans/BUILD_v15_donor_rain.md; absent = off): donor=dict(m, dmin, dmax, tol), rain realizations borrowed
     from nearby cells of the part's cell set (land only, needs qdm; core.donor_table / Response.donor_move), with
-    donor_ctl (control: donors searched around the column shifted by half the globe)."""
+    donor_ctl (control: donors searched around the column shifted by half the globe).
+    Build v16 (plans/BUILD_v16_hist1850.md; absent = 1961 = off): hist_from, first historical year of the template pool
+    (read by prepare(); store keys hist0 / hist1 of store part C count as hist everywhere)."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -312,7 +343,10 @@ def loso(store, hold, cfg):
     log(f"hold={hold}: thresholds ready, {len(cells)} cells; " + mem())
     allc = [dict(cfg, **v) for v in cfg.get("variants", [{}])]
     anyq = bool(cfg.get("qdm")) or any(v.get("qdm") for v in cfg.get("variants", [{}]))
-    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq, qmonth_mode(allc))
+    if len({c.get("hist_from") for c in allc}) > 1:      # build v16: the pool is prepared once, from the base cfg
+        raise ValueError("hist_from must be the same in every variant")
+    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq, qmonth_mode(allc),
+                  cfg.get("hist_from"))
     yrs = store.years(hold, "land")
     truth = truth_indices(lambda j: store.get(hold, j, "land", cells), len(yrs), [nd for _, _, nd in yrs], thr)
     sc = store.scorer(cells)
@@ -343,11 +377,12 @@ def build_test(store, cfg):
     thr = store.thresholds("land")
     log("test: land thresholds ready")
     q, qm = bool(cfg.get("qdm")), qmonth_mode([cfg])
-    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5), q, qm), store, drv, "ssp245", thr, cfg)
+    land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5), q, qm, cfg.get("hist_from")), store, drv, "ssp245", thr, cfg)
     out[:, :, store.land_index] = land
     if store.n_ocean:
         thr_o = store.thresholds("ocean")
-        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5), q, qm), store, drv, "ssp245", thr_o, cfg)
+        out[:, :, store.ocean_index] = run(prepare(store, drv, SSPS, "ocean", None, early, cfg.get("tlevel", 5), q, qm,
+                                                          cfg.get("hist_from")), store, drv, "ssp245", thr_o, cfg)
     assert np.isfinite(out).all()
     return out, land
 
@@ -368,7 +403,7 @@ def build_part(store, cfg, part="land", cells=None):
     thr = store.thresholds(part, cells)
     log(f"part {part}: thresholds ready, {thr['tx90'].shape[1]} cells; " + mem())
     ctx = prepare(store, drv, SSPS, part, cells, cfg.get("early", 5), cfg.get("tlevel", 5), bool(cfg.get("qdm")),
-                  qmonth_mode([cfg]))
+                  qmonth_mode([cfg]), cfg.get("hist_from"))
     out = run(ctx, store, drv, "ssp245", thr, cfg)
     assert np.isfinite(out).all()
     return out

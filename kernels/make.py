@@ -1,5 +1,5 @@
 """Build the Kaggle kernel folders from the body files (run: python kernels/make.py).
-Kernels are private; ids ayushkasare/climx-store-a, -b."""
+Kernels are private; ids ayushkasare/climx-store-a, -b, -c (build v16: store("C"), the years 1850-1960)."""
 import json
 import pathlib
 
@@ -29,8 +29,9 @@ def store(part):
         meta(f"climx-store-{part.lower()}", f"climx-store-{part.lower()}", f"climx_store_{part.lower()}.py", [MIRROR]), indent=1))
 
 
-def emu(slug, cfg, gpu=True, body="emu_body.py", extra=()):
-    """Emulator kernel: embeds src/*.py and cache/annual.npz, reads the two store kernels' outputs."""
+def emu(slug, cfg, gpu=True, body="emu_body.py", extra=(), store_c=False):
+    """Emulator kernel: embeds src/*.py and cache/annual.npz, reads the two store kernels' outputs
+    (store_c=True: also climx-store-c, the historical years 1850-1960 of build v16, for cfg hist_from)."""
     import base64
     root = HERE.parent
     emb = {n: base64.b64encode((root / "src" / n).read_bytes()).decode() for n in
@@ -41,8 +42,8 @@ def emu(slug, cfg, gpu=True, body="emu_body.py", extra=()):
     d.mkdir(exist_ok=True)
     code = slug.replace("-", "_") + ".py"
     (d / code).write_text(f"CFG = {cfg!r}\nEMBED = {emb!r}\n" + body, encoding="utf-8", newline="\n")
-    (d / "kernel-metadata.json").write_text(json.dumps(
-        meta(slug, slug, code, kernels=["ayushkasare/climx-store-a", "ayushkasare/climx-store-b"], gpu=gpu), indent=1))
+    stores = ["ayushkasare/climx-store-a", "ayushkasare/climx-store-b"] + (["ayushkasare/climx-store-c"] if store_c else [])
+    (d / "kernel-metadata.json").write_text(json.dumps(meta(slug, slug, code, kernels=stores, gpu=gpu), indent=1))
     return d
 
 

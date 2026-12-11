@@ -27,9 +27,12 @@ SHA = {
     "hist_train_1932_2014": "__SHA_hist2__", "train_ssp126": "__SHA_ssp126__",
     "train_ssp370": "__SHA_ssp370__", "train_ssp585": "__SHA_ssp585__",
 }
-JOBS = {  # key -> (file stem, first year kept)
+JOBS = {  # key -> (file stem, first year kept[, last year kept])
     "A": {"hist": ("hist_train_1932_2014", 1961), "ssp126": ("train_ssp126", 2015)},
     "B": {"ssp370": ("train_ssp370", 2015), "ssp585": ("train_ssp585", 2015)},
+    # build v16 (A31): the historical years before 1961; hist0 = the whole 1850-1931 file (its SHA-256 is logged,
+    # not checked: no reference id in this notebook), hist1 = 1932-1960 of the 1932-2014 file. No thresholds.
+    "C": {"hist0": ("hist_train_1850_1931", 1850), "hist1": ("hist_train_1932_2014", 1932, 1960)},
 }[PART]
 VARS = ["tas", "tasmax", "tasmin", "pr"]
 OCEAN_STRIDE = 4
@@ -108,9 +111,12 @@ def pack(v, a):
 
 
 def work(args):
-    key, path, v, y0, land, ocean = args
+    key, path, v, y0, land, ocean = args[:6]
+    y1 = args[6] if len(args) > 6 else None               # last year kept (part C only)
     yrs, lat, lon, dims = time_axis(path)
     uy = np.unique(yrs[yrs >= y0])
+    if y1 is not None:
+        uy = uy[uy <= y1]
     oy = uy[::OCEAN_STRIDE]
     f = h5py.File(path, "r")
     d = f[v]
@@ -162,7 +168,7 @@ def main():
     meta = {"part": PART, "vars": VARS, "encoding": {"temp": "uint16 = rint((K-170)*200)", "pr": "float16 mm/day"},
             "ocean_stride": OCEAN_STRIDE, "keys": {}}
     tasks = []
-    for key, (stem, y0) in JOBS.items():
+    for key, (stem, y0, *y1) in JOBS.items():
         path = find(stem)
         log(key, path, round(os.path.getsize(path) / 2**30, 2), "GB")
         yrs, lat, lon, dims = time_axis(path)
@@ -179,16 +185,20 @@ def main():
         meta["n_land"], meta["n_ocean"] = int(land.sum()), int(ocean.sum())
         meta["lat"], meta["lon"] = [float(x) for x in np.sort(lat)], [float(x) for x in lon]
         np.save(f"{OUT}/land_flat_index.npy", np.flatnonzero(land).astype(np.int32))
-        tasks += [(key, path, v, y0, land, ocean) for v in VARS]
+        tasks += [(key, path, v, y0, land, ocean, *y1) for v in VARS]
         meta["keys"][key] = {"file": os.path.basename(path), "bytes": os.path.getsize(path)}
     with Pool(4) as pool:
         for key, v, uy, nd, oy in pool.imap_unordered(work, tasks):
             meta["keys"][key].update(years=uy, ndays=nd, ocean_years=oy)
             log("done", key, v)
     if os.environ.get("CLIMX_SKIP_SHA") != "1":
-        for key, (stem, _) in JOBS.items():
+        for key, (stem, *_) in JOBS.items():
             h = sha256(find(stem))
             meta["keys"][key]["sha256"] = h
+            if stem not in SHA:                           # part C, 1850-1931 file: logged for a check by hand
+                meta["keys"][key]["sha256_matches_hf"] = None
+                log("sha256", key, stem, h, "(no reference id in this notebook: compare with the Hugging Face LFS id)")
+                continue
             meta["keys"][key]["sha256_matches_hf"] = bool(h == SHA.get(stem))
             log("sha256", key, h, "matches the Hugging Face release:", h == SHA.get(stem))
     json.dump(meta, open(f"{OUT}/meta.json", "w"))
