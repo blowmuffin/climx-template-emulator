@@ -2,6 +2,13 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 21:32 IST: build v16 (A31, commit 12200f1) done; `climx-store-c` pushed; hold-outs `climx-emu-v24a/b/c` made
+
+- Opus agent on `plans/BUILD_v16_hist1850.md`: store part C (`hist0` 1850-1931, `hist1` 1932-1960), cfg `hist_from` (absent = 1961 = present pool), `make.emu(..., store_c=True)`. Off run on lite identical (0.24464 / 0.06346 / 0.28166); small stores A and B rebuilt byte-identical with the new store body; without `hist_from` the hold-out and the test build are byte-identical with or without the third root.
+- With `hist_from=1850` on the small stores: hold-out pool 334 years (223 + 111), build pool 419 (308 + 111); packed values of 1931 / 1932 / 1960 / 1961 equal the lite files. The template picks are unchanged (same `|dg|` and templates used): the extra years enter through the fitted response and the centring, not as members. Small-store score 0.23118 -> 0.23067 (stride 3), 0.23480 -> 0.23438 (48 cells, not a test).
+- `climx-store-c` pushed 21:31 (private CPU notebook, mirror dataset; about 11 GB, 30-45 min expected). It logs the SHA-256 of the 1850-1931 file, to be compared with the Hugging Face id.
+- `climx-emu-v24a/b/c` (370 / 126 / 585, stride 3): v11kp cfg + `hist_from=1850`, one variant. `hist_from` cannot differ between variants of one notebook, so the reference is the `K_pr=200` line of `climx-emu-v22a/b/c` and `-v23a/b` (0.18127 / 0.04113 / 0.21639, reproduced in every notebook that ran it; same sources apart from options that are off). A background job pushes them after the store and prints the `LOSO` lines. If the session dies: push `kernels/climx_emu_v24a` .. `c` by hand once `climx-store-c` is COMPLETE.
+
 ## 12-11 21:13 IST: A31, historical pool from 1850 on the current base: lite gate met; build v16 started
 
 `cache/log_lcv_1211_a31_h1850.txt` (`histfrom=1850 Kp=200`, rest as v11kp) against `v15_off`: SSP3-7.0 0.24422 (-0.00042), SSP1-2.6 0.06497 (+0.00151), SSP5-8.5 0.28166 (0.00000); late window +0.0009 / +0.0016 / -0.0008. Sum of the first two +0.00109 (gate 0.001), third run of this option with the same sign on SSP1-2.6 (+0.0008 on 12-08, +0.0010 on 12-10). Per index on SSP1-2.6: five of six rain indices +0.001 to +0.004 (CDD 0), ID +0.004, TNn +0.003, CSDI -0.004. The margin is at the noise; the native run decides. Cost accepted: a third native store (hist 1850-1960). Plan `plans/BUILD_v16_hist1850.md`.
