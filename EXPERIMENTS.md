@@ -2,6 +2,21 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 14:21 IST: A29 kill test (donor rain members): survives
+
+`research/donor_corr.py` (diagnostic): native truth index maps of the three hold-out notebooks (`cache/v22a/b/c`, every 3rd scored cell), annual anomalies after removing a quadratic in time, mean correlation between cells by grid distance (1,500 random cells against all others). Identical to 0.02 across the three scenarios; SSP3-7.0:
+
+| distance (cells) | 1-1.5 | 1.5-2.5 | 2.5-3.5 | 3.5-5 | 5-7 | 7-10 | 10-16 |
+|---|---|---|---|---|---|---|---|
+| Rx5day | 0.71 | 0.46 | 0.41 | 0.26 | 0.19 | 0.11 | 0.06 |
+| R95p | 0.83 | 0.66 | 0.62 | 0.48 | 0.39 | 0.27 | 0.15 |
+| R10mm | 0.72 | 0.56 | 0.50 | 0.37 | 0.29 | 0.19 | 0.10 |
+| SDII | 0.77 | 0.57 | 0.52 | 0.36 | 0.27 | 0.16 | 0.08 |
+| CDD | 0.64 | 0.49 | 0.48 | 0.35 | 0.28 | 0.19 | 0.11 |
+| TXx (for comparison) | 0.83 | 0.71 | 0.68 | 0.57 | 0.48 | 0.37 | 0.25 |
+
+Gate: below 0.5 at a usable ring. At 4 cells every rain index is below 0.5, at 8 cells below 0.3. Survives. Size estimate: 8 donors at correlation 0.3 with the cell and with each other count as about 9 / (1 + 8 x 0.3) = 2.6 independent series, so 200 members act like about 520. The measured slope (K_pr 128 -> 200: +0.00046 / +0.00031 for 0.0028 in 1/K) gives +0.0005 / +0.0003 if donors were as good as own members; half of that is the realistic figure. Whether the mapped donor series are unbiased in the spell indices (CDD, CWD, Rx5day) is not shown by this test.
+
 ## 12-11 14:19 IST: A28 SSP5-8.5 (`climx-emu-v22c`): K=96 meets the gate on three hold-outs; no build, because the mapped build K is unverifiable and worth about 0.0001
 
 | K (rain 0.8 / 200) | SSP5-8.5 | late |
