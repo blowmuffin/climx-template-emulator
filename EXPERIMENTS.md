@@ -2,6 +2,17 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 11:15 IST: A26 (time-constant rain centring) meets its gate natively; blind review running
+
+- **`climx-emu-v20a/b/c` (stride 3; reference / constant form / longitude-shift control):**
+  - SSP3-7.0: 0.18081 / **0.18127** / 0.18060
+  - SSP1-2.6: 0.04082 / **0.04076** / 0.04062
+  - SSP5-8.5: 0.21655 / **0.21660** / 0.21633
+  Gains +0.00046 / -0.00006 / +0.00005; control -0.00021 / -0.00020 / -0.00022. Gate A26: neither of 370 / 126 below by more than 0.0002 (met), sum +0.00040 >= 0.0003 (met), control gains less than half (met: it loses on all three), SSP5-8.5 not below by more than 0.0005 (met).
+- **Count of comparisons:** this is the fifth variant of rain centring run natively on SSP3-7.0 (0.5, its years-reversed control, constant form, its shift control; 1.0 on lite only). The margin (+0.0004 on the sum) is below the native noise of 0.0005; by `PLAYBOOK.md` 14.6 the pass is provisional. What speaks for it: the same +0.0005 on SSP3-7.0 in three forms (v17a 0.18129, 0.18127; v20a 0.18127) and a control that loses by 0.0002 on every hold-out.
+- **Not yet shown:** the option together with `K_pr=200` (hold-outs ran with 128 rain members). `climx-emu-v23a/b` made (K_pr 200 reference / + constant form / + control). Build notebook `climx-emu-b13` (`native_K128_v13cpr` = v11kp cfg + `center_pr=0.5, center_pr_const=True`) made, **not pushed before the blind review** (`cache/review_pack_a26.md` -> `cache/review_a26.md`).
+- **`climx-emu-v21a` (SSP3-7.0, rain mapping at full strength):** reference 0.18081; `qdm=1.0` 0.18051; with `K_pr=200` 0.18100 (0.8: 0.18127); whole pool 0.18128 (0.8: 0.18144). Full strength is lower at every count on this hold-out; `-v21b/c` still to come.
+
 ## 2026-12-11 10:50 IST: divergence pass 2 (blind Opus proposer): 20 ideas, top five killed by cheap tests, one parked candidate
 
 - **Pass:** `research_notes/divergence_pass_2/ideas.md`. Ban list: the plateau recipe, all of `IDEAS.md`, the 20 ideas of the first pass, everything tested on 12-10 / 12-11. 20 ideas, 12 rated below a 10 % chance that another team proposes them, 5 rejected by the proposer itself.
