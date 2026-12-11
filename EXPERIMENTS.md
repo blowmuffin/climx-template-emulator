@@ -2,6 +2,12 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 14:28 IST: SUBMISSION `native_K128_v11kp_f64.parquet` -> public 0.10490 (new best, +0.00084 over v9sat)
+
+- User's yes in chat 12-11 ("Yes, upload v11kp"). Uploaded 14:27 IST, ref **59695140**, SHA-256 4f410f4dce0f68702353903d11a2ea3eb30bc4fc19f9ba53973fbdf1cc427531 (verified before upload; float32 bb999656...). Message "native K128 v11kp: rain quantile mapping, 200 rain members".
+- Predicted 0.1054 (0.1046-0.1062), ledger row 13: inside the range, 0.0005 below the point. The file holds two changes over v9sat (rain quantile mapping, 200 rain members); native hold-out gains together +0.00174 / +0.00032 / +0.0066 (370 / 126 / 585). The board moved 48 % of the SSP3-7.0 gain, below the 65-95 % of the three earlier results.
+- Slot of 12-11 used. Next slot opens 05:30 IST 12-12.
+
 ## 12-11 14:21 IST: A29 kill test (donor rain members): survives
 
 `research/donor_corr.py` (diagnostic): native truth index maps of the three hold-out notebooks (`cache/v22a/b/c`, every 3rd scored cell), annual anomalies after removing a quadratic in time, mean correlation between cells by grid distance (1,500 random cells against all others). Identical to 0.02 across the three scenarios; SSP3-7.0:

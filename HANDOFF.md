@@ -2,7 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-11 13:38 IST (read first)
+## STATUS 12-11 14:28 IST (read first)
+- **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11 14:27 with the user's yes; predicted 0.1054).** Previous best 0.10406 (v9sat). The 12-11 slot is used; the next opens 05:30 IST 12-12. No checked file is waiting.
+- **In work: A29 (donor rain members).** Plan `plans/BUILD_v15_donor_rain.md`, Opus agent building (lite + dry run; it edits `src/core.py`, `src/pipeline.py`, `src/lite.py`, `research/lite_cv.py`: no `make.emu` before its commit). Then native hold-outs against the gate in `IDEAS.md` A29 (reference: `K_pr=200`, 0.18127 / 0.04113 / 0.21639), blind review, build on the v11kp cfg, range check, ledger row 14.
+- Closed 12-11 with numbers: A18-A20, A22-A24, A26, A27, A28 (build K stays 128). Nothing is running on Kaggle.
+
+## STATUS 12-11 13:38 IST
 - Board 0.10406 (v9sat, ref 59638994). **Best checked file, not uploaded: `subs/native_K128_v11kp_f64.parquet`** (ledger row 13, SHA-256 4f410f4d...27531, predicted 0.1054; three hold-outs +0.00046 / +0.00031 / -0.00016). **The 12-11 slot is held** (user 08:29 "Hold the slot"; later "keep looking for better candidates"). It closes 05:30 IST 12-12. No upload without a yes naming the file.
 - **Nothing found today beats v11kp.** Closed with numbers (`EXPERIMENTS.md` 12-11): A18-A20, A22 (whole-pool rain build fails the range check), A23, A24, A26 (constant rain centring: redundant with 200 rain members, +0.00015 / -0.00004 natively), A27 (rain mapping at full strength: at or below 0.8 at every count). Divergence pass 2: 20 ideas, top five killed by cheap tests, A29 (donor rain members) parked.
 - **14:19: all hold-outs are read; nothing is running on Kaggle. A27 lower on SSP5-8.5 too. A28 closed without a build: K=96 gains on all three hold-outs (+0.00028 / +0.00046 / +0.00026), but that reflects their sparser pool; build K stays 128. Next: new ideas (A29 parked; `divergence-pass` if two days pass without a gain) and the upload question for v11kp.**
