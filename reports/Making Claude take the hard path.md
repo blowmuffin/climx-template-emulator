@@ -79,3 +79,6 @@ So idea 1 is a real gap in our own coverage. It is the kind the protocol is mean
 - Peeperkorn et al., temperature and creativity, arXiv 2405.00492
 - Gaba, Tsetlin, Winkler (2004), risk taking in contests; Hvide (2002), tournament rewards and risk taking; Lichtendahl & Winkler (2007), Management Science; Lichtendahl, Grushka-Cockayne & Pfeifer (2013), "The wisdom of competitive crowds"
 - Kaggle write-ups and secondary sources as cited in `contrarian_competition_strategy.md`
+
+## Result of idea 1 (12-11 08:37 IST)
+Counted with `research/saturated_cdd.py` on the native hold-outs: **no cell is dry in every year** in either truth (0 exact cells, 0 with a mean dip below one day). The driest cell still has years with only 195 (SSP3-7.0) or 284 (SSP1-2.6) dry days, so the flat rule gains nothing. Closed (`EXPERIMENTS.md` 12-11 08:37, `IDEAS.md` section C). The idea was sound and cheap to kill; the trial's cost was about 11 minutes of agent time and 2 minutes of CPU.

@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 08:37 IST: CDD dry-all-year cells (divergence pass idea 1): none exist; closed
+
+- Idea (`reports/Making Claude take the hard path.md`, trial run): cells whose truth CDD is 365 every year and 364 in 2100 would count only through 2100, like the temperature cells of A14; `sat_edit` covers only the five temperature indices.
+- `research/saturated_cdd.py` on `cache/v16a` / `cache/v16b` (every 3rd land cell, 9,291 cells): **0 cells exactly saturated and 0 with a mean dip below 1 day** in either truth. Dry cells exist (364 / 397 cells with mean CDD above 200 days, 8,047 / 10,359 cell-years at 365), but every cell has wet years: the driest cell has a mean of 356.9 / 361.8 days and a minimum of 195 / 284. The prediction never reaches 365 in a cell mean (max 361.5 / 360.7). Gain of any flat rule: 0. **Closed.**
+
 ## 2026-12-11 08:25 IST: v13 options natively: none passes; lite pool tests; next notebooks pushed
 
 - **Native stride 3, reference 0.18081 / 0.04082 (370 / 126), logs `cache/v17a`, `cache/v17b`:**

@@ -64,6 +64,7 @@ Last full rewrite: 12-09 12:22 IST (after the independent review, `plans/REVIEW_
 | Direct regression of indices (diagnostic; forbidden in a file) | lite 0.213 / 0.044, below the emulator (T) | 12-08 |
 | Larger effective pool, near-saturated cells, rare-event cells, edge years, common calendar-year signal | each <= 0.0015 (R) | 12-08 |
 | Copying January 2015 from the training SSPs | a few 1e-4 at most (R) | 12-08 |
+| CDD cells dry in every year (saturated-cell rule for rain) | 0 such cells in both native hold-out truths; driest cell has wet years (T) | 12-11 |
 | A cooler path set from the board | forbidden (N3); see `RULES.md` board table | 12-09 |
 | Driver with the historical years at weight 0.3 (was A3) | lite -0.0002 / +0.0023 / +0.0001; the gain is the left-out fit's warm bias on SSP1-2.6 and does not carry to the full fit; SSP2-4.5 path -0.007 K on average; a third value on the path axis. Not uploaded | 12-09 |
 | Block hold-outs inside one scenario | not built: leak the run's decadal state (review 12-09) | 12-09 |
