@@ -2,7 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-11 14:28 IST (read first)
+## STATUS 12-11 21:01 IST (read first)
+- **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11 14:27).** The 12-11 slot is used; the next opens 05:30 IST 12-12. **No checked file is waiting and no idea is open that could make one.**
+- Closed 12-11 with numbers: A18-A20, A22-A24, A26, A27, A28 (build K stays 128), A29 (donor rain, build v15 4011ec5, off by default). Nothing runs locally or on Kaggle.
+- **Divergence pass 3** (`research_notes/divergence_pass_3/ideas.md`, 20 ideas, none claimed above 0.002). Measured: a perfect expected-value emulator is about +0.010 on the board above us (about 0.115; top 0.1246), `research/ev_ceiling_native.py`; the gap is mostly per-cell 86-year offsets, not sampling noise (`research/ev_gap_parts.py`). Variance-reduction ideas closed on size; CWD pocket closed.
+- **Open questions for the user:** (1) idea 10, a mean of several driver forms for the SSP2-4.5 path: allowed only if the user accepts it under N3, since one alternative path has a board result. (2) which files to select as the two finals (now v11kp and v9sat by score).
+- Remaining slots: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST). An unused slot is a lost draw, but there is no untested-yet-validated file to spend one on.
+
+## STATUS 12-11 14:28 IST
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11 14:27 with the user's yes; predicted 0.1054).** Previous best 0.10406 (v9sat). The 12-11 slot is used; the next opens 05:30 IST 12-12. No checked file is waiting.
 - **A29 (donor rain members) CLOSED 18:15:** build v15 committed (4011ec5, key `donor`, off by default); loses 0.011-0.035 on lite and 0.02 on the native small stores. No GPU run. **The backlog is empty: next is a `divergence-pass` (ban list = all of `IDEAS.md` and both earlier passes).** Nothing is running locally or on Kaggle.
 - Closed 12-11 with numbers: A18-A20, A22-A24, A26, A27, A28 (build K stays 128). Nothing is running on Kaggle.

@@ -2,6 +2,25 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 21:01 IST: where the gap to the expected-value ceiling sits (`research/ev_gap_parts.py`, diagnostic)
+
+Same arrays as the block below. Per cell, e = prediction minus a cubic fitted to the truth (proxy of the expected value); mean e^2 as a share of the truth's variance, region-weighted, split into the 86-year offset, the linear-trend part and the rest. The proxy's own fit noise is 4/86 of the noise share: about 0.012 in the offset, 0.012 in the trend, 0.023 in the rest for an index that is all noise.
+
+| share of variance | 370 offset | trend | rest | 126 offset | trend | rest | 585 offset | trend | rest |
+|---|---|---|---|---|---|---|---|---|---|
+| six rain indices (range) | 0.021-0.028 | 0.014-0.016 | 0.021-0.024 | 0.024-0.036 | 0.013-0.016 | 0.023-0.024 | 0.021-0.026 | 0.017-0.025 | 0.023-0.025 |
+| TXx | 0.019 | 0.009 | 0.018 | 0.048 | 0.018 | 0.037 | 0.017 | 0.019 | 0.019 |
+| TNn | 0.031 | 0.018 | 0.023 | 0.068 | 0.028 | 0.032 | 0.033 | 0.024 | 0.023 |
+| WSDI | 0.014 | 0.010 | 0.014 | 0.073 | 0.024 | 0.046 | 0.015 | 0.017 | 0.017 |
+| CSDI | 0.038 | 0.038 | 0.055 | 0.031 | 0.022 | 0.037 | 0.028 | 0.032 | 0.052 |
+
+(SU, TR, FD, ID, GSL: the rest term is 0.05-0.49 because the cubic cannot follow the 364-day step of saturated cells in 2100; not readable this way.)
+
+- **Rain:** the rest equals the proxy's own share (0.023), so the year-to-year sampling noise of the 200-member mean is not measurable here: at most about 0.005. The trend part is 0.002-0.004 above the proxy on 370 / 126. What is left is the **offset: 0.010-0.024 of the variance above the proxy**, about 0.005-0.012 nNSE per rain index.
+- **Temperature extremes:** the offset is also the largest part, and on SSP1-2.6 it is 0.04-0.07 (TXx, TNn, WSDI).
+- So the gap of 0.010 measured below is mostly a per-cell 86-year offset between the pool and the truth. That is the term already worked on (pool centring 0.5; shared offsets anti-correlated between hold-outs, 12-11 divergence pass 2; rain centring redundant with 200 members). It is the pool's finite state plus any scenario dependence at a fixed level; four runs do not separate the two.
+- **Consequence for pass 3:** ideas 4-9 and 18 (antithetic members, moment matching, pair blends, surrogates: all attack year-to-year sampling noise) are closed on size: that term is at most 0.005 of a rain index's variance and is the same for temperature (1/K). Idea 2 (split-half notebook) is answered by this table and not run. Idea 3 (member count by band) stays below 0.0003 by A28's mapping argument. Idea 10 (mean of several driver forms) stays open as a question for the user: one alternative path was already uploaded (v7lin, -0.0075), so any new choice of path is made knowing a board result (N3).
+
 ## 12-11 21:00 IST: divergence pass 3 (20 ideas, `research_notes/divergence_pass_3/ideas.md`); two kill tests run; the native expected-value ceiling measured
 
 Proposer: fresh Opus agent, blind to HANDOFF / EXPERIMENTS / LESSONS / plans / reports; ban list = plateau recipe, all of `IDEAS.md`, both earlier passes. It was asked for ideas worth 0.002 or more. Its own verdict: none found; its top item is a measurement that decides whether such an idea can exist.
@@ -27,7 +46,7 @@ Proposer: fresh Opus agent, blind to HANDOFF / EXPERIMENTS / LESSONS / plans / r
 | SDII | 0.003 | 0.039 | 0.018 | -0.013 | 0.024 | 0.005 | 0.012 | 0.047 | 0.029 |
 
 - The noise formula does not hold for GSL and TR: their score comes from cells that sit at 365 days and are exact (A14), which a noise-variance ceiling cannot see. Both are left out of the gap.
-- Gap to the cubic ceiling over the other 13 indices, divided by 15: SSP3-7.0 0.012, SSP1-2.6 0.016 (K=128 reference), SSP5-8.5 about 0.015. Times 0.7 for the board: **about 0.010**. With the first-difference ceiling the same sum is about 0.03 x 0.7 = 0.02, but that estimate is known to be too high.
+- Gap to the cubic ceiling over the other 13 indices, divided by 15: SSP3-7.0 0.012, SSP1-2.6 0.016 (K=128 reference), SSP5-8.5 about 0.020. Times 0.7 for the board: **about 0.010**. With the first-difference ceiling the same sum is about 0.03 x 0.7 = 0.02, but that estimate is known to be too high.
 - **Reading (the numbers, not a mechanism):** a perfect expected-value emulator would score about 0.105 + 0.010 = 0.115 on the board by the cubic estimate. The top (0.1246) is above that; the plateau (0.100-0.111) is below it. The gap is spread evenly: about 0.015 per rain index, 0.01-0.03 for TXx / TNn / WSDI / CSDI, near zero for SU / FD / ID. No single index holds it.
 - The proposer's kill line was G < 0.004 = stop; G is 0.010, so the search is not stopped by this test. What the test does not say is how much of the 0.010 is the pool's own finite-sample noise (not removable with four runs) and how much is response error.
 
