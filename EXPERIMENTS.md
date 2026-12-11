@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 22:05 IST: `climx-store-c` complete and verified; `climx-emu-v24a/b` pushed
+
+- Store part C ran 1,377 s. SHA-256 of `hist_train_1850_1931.nc` logged by the notebook: 1bb687b68d99a0028b266ee8e188def6d6965dac3b9b89606d712574f1300bdd, equal to the Hugging Face LFS id of `full/..._hist_train_1850_1931.nc` (API listing, size 31,580,665,406). The 1932-2014 file matches as before. Log and meta in `cache/store_c_log`.
+- `climx-emu-v24a` (370) and `-v24b` (126) pushed 22:05; `-v24c` (585) waits for a free GPU session (a background job pushes it and prints the three `LOSO` lines).
+
 ## 12-11 21:32 IST: build v16 (A31, commit 12200f1) done; `climx-store-c` pushed; hold-outs `climx-emu-v24a/b/c` made
 
 - Opus agent on `plans/BUILD_v16_hist1850.md`: store part C (`hist0` 1850-1931, `hist1` 1932-1960), cfg `hist_from` (absent = 1961 = present pool), `make.emu(..., store_c=True)`. Off run on lite identical (0.24464 / 0.06346 / 0.28166); small stores A and B rebuilt byte-identical with the new store body; without `hist_from` the hold-out and the test build are byte-identical with or without the third root.
