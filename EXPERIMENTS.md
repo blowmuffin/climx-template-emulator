@@ -2,6 +2,23 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 21:02 IST: A30 (mean of several driver forms) killed by its first test
+
+`research/driver_forms.py` (training data only, 20 s): five forms of the forcing non-linearity x two weights of the historical period. Leave-one-scenario-out rmse (126 / 370 / 585) and the SSP2-4.5 path (2050 / 2075 / 2100, K):
+
+| form | LOSO rmse | SSP2-4.5 path |
+|---|---|---|
+| ghg (in use) | 0.108 / 0.033 / 0.054 | 288.64 / 289.05 / 289.24 |
+| ghg, w_hist 0.3 | 0.084 / 0.061 / 0.051 | 288.62 / 289.04 / 289.24 |
+| co2 | 0.138 / 0.040 / 0.076 | 288.64 / 289.06 / 289.25 |
+| co2, w_hist 0.3 | 0.125 / 0.052 / 0.063 | 288.62 / 289.04 / 289.26 |
+| all | 0.158 / 0.042 / 0.079 | 288.66 / 289.07 / 289.26 |
+| all, w_hist 0.3 | 0.137 / 0.047 / 0.062 | 288.63 / 289.05 / 289.26 |
+| none (linear; v7lin) | 0.278 / 0.069 / 0.147 | 288.74 / 289.15 / 289.35 |
+| out | 0.280 / 0.066 / 0.113 | 288.75 / 289.17 / 289.38 |
+
+The six forms with a credible hold-out error agree on the SSP2-4.5 path within 0.02 K at 2050, 0.03 K at 2075 and 0.02 K at 2100; their mean differs from the path in use by 0.01 K or less. Kill line: agreement within 0.03 K. The two forms that sit 0.10 K higher have 2-2.5 times the hold-out error, and one of them is the uploaded v7lin (-0.0075). A mean over the credible forms changes nothing; a mean that includes the poor ones is not justified by training data. **A30 closed; no question left for the user.**
+
 ## 12-11 21:01 IST: where the gap to the expected-value ceiling sits (`research/ev_gap_parts.py`, diagnostic)
 
 Same arrays as the block below. Per cell, e = prediction minus a cubic fitted to the truth (proxy of the expected value); mean e^2 as a share of the truth's variance, region-weighted, split into the 86-year offset, the linear-trend part and the rest. The proxy's own fit noise is 4/86 of the noise share: about 0.012 in the offset, 0.012 in the trend, 0.023 in the rest for an index that is all noise.

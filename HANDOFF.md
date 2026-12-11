@@ -6,7 +6,7 @@
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11 14:27).** The 12-11 slot is used; the next opens 05:30 IST 12-12. **No checked file is waiting and no idea is open that could make one.**
 - Closed 12-11 with numbers: A18-A20, A22-A24, A26, A27, A28 (build K stays 128), A29 (donor rain, build v15 4011ec5, off by default). Nothing runs locally or on Kaggle.
 - **Divergence pass 3** (`research_notes/divergence_pass_3/ideas.md`, 20 ideas, none claimed above 0.002). Measured: a perfect expected-value emulator is about +0.010 on the board above us (about 0.115; top 0.1246), `research/ev_ceiling_native.py`; the gap is mostly per-cell 86-year offsets, not sampling noise (`research/ev_gap_parts.py`). Variance-reduction ideas closed on size; CWD pocket closed.
-- **Open questions for the user:** (1) idea 10, a mean of several driver forms for the SSP2-4.5 path: allowed only if the user accepts it under N3, since one alternative path has a board result. (2) which files to select as the two finals (now v11kp and v9sat by score).
+- A30 (mean of driver forms) closed 21:02: credible forms agree within 0.03 K. **Open question for the user:** which files to select as the two finals (now v11kp and v9sat by score).
 - Remaining slots: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST). An unused slot is a lost draw, but there is no untested-yet-validated file to spend one on.
 
 ## STATUS 12-11 14:28 IST
