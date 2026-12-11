@@ -199,7 +199,9 @@ def run(ctx, store, drv, target_key, thr, cfg):
     Build v13 (plans/BUILD_v13_rain_centre.md; all absent = off): center_pr (fraction, rain centring in the log
     domain, clamp 0.5) with center_pr_ctl (control: corrections of the target years reversed), center_sd
     (fraction, spread centring of the temperatures, clamp 0.3, needs spread), qsmooth (box radius of the relative
-    smoothing of the rain quantile slopes, within the part's cell set), qmonth (twelve month blocks of rain quantiles)."""
+    smoothing of the rain quantile slopes, within the part's cell set), qmonth (twelve month blocks of rain quantiles).
+    Build v14 (plans/BUILD_v14_rain_const.md): center_pr_const (rain correction replaced by its mean over the target
+    years) and center_pr_ctl=2 (control: correction shifted by half the globe in longitude within the part's cell set)."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -256,9 +258,12 @@ def run(ctx, store, drv, target_key, thr, cfg):
             log(f"   {part} spread centring {cfg['center_sd']}: |c| mean {np.mean([c.abs().mean().item() for c in csd.values()]):.4f}, "
                 f"share at the clamp {np.mean([(c.abs() >= 0.3 - 1e-6).float().mean().item() for c in csd.values()]):.4f}")
         if cfg.get("center_pr") and kind != "T":         # build v13 (A18): rain centring (the rain path's own picks)
+            ctl = int(cfg.get("center_pr_ctl") or 0)     # 1 / True: years reversed (v13); 2: half-globe longitude shift (v14)
+            cconst = bool(cfg.get("center_pr_const"))    # build v14 (A26): time-constant correction
             cpr = resp.centring_pr(ctx["mean"], P, picks, cfg["center_pr"], src, ctx["cells"], store.device,
-                                   reverse=bool(cfg.get("center_pr_ctl")))
-            log(f"   {part} rain centring {cfg['center_pr']}{' (control: years reversed)' if cfg.get('center_pr_ctl') else ''}: "
+                                   reverse=(ctl == 1), const=cconst, shift=(ctl == 2), grid=ctx["grid"])
+            log(f"   {part} rain centring {cfg['center_pr']}{' (control: years reversed)' if ctl == 1 else ''}"
+                f"{' (control: longitude shift)' if ctl == 2 else ''}{' (time-constant)' if cconst else ''}: "
                 f"|c| mean {cpr.abs().mean().item():.4f}, share at the clamp {(cpr.abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
         sat = None
         if cfg.get("sat") and kind != "P":               # build v12: saturated cells (rates from a member subsample)

@@ -103,6 +103,25 @@ def smooth_params(c: np.ndarray, grid=None, box: int = 0, season: bool = False) 
     return c
 
 
+def lon_shift(c: np.ndarray, grid) -> np.ndarray:
+    """Build v14 (A26) spatial control: c (..., N) on the cell set grid=(flat_index, nlat, nlon) (flat index =
+    lat * nlon + lon). Each cell takes the value of the cell at the same latitude and longitude index + nlon // 2
+    (periodic); where that cell is not in the set, the mean of its latitude row over the cells of the set (0 if
+    the row has none)."""
+    idx, nlat, nlon = grid
+    idx = np.asarray(idx, np.int64)
+    ilat, ilon = idx // nlon, idx % nlon
+    pos = np.full(nlat * nlon, -1, np.int64)
+    pos[idx] = np.arange(len(idx))
+    pp = pos[ilat * nlon + (ilon + nlon // 2) % nlon]
+    cnt = np.bincount(ilat, minlength=nlat).astype(np.float64)
+    R = np.zeros((len(idx), nlat))
+    R[np.arange(len(idx)), ilat] = 1.0 / np.maximum(cnt[ilat], 1.0)
+    rowm = c @ R                                                                    # (..., nlat) row means over the set
+    has = pp >= 0
+    return np.where(has, c[..., np.where(has, pp, 0)], rowm[..., ilat])
+
+
 # ----------------------------------------------------------------------------- response
 class Response:
     """Per cell and month linear response of the monthly mean (pr: log mean) and of the log daily
@@ -123,10 +142,11 @@ class Response:
         self.S = np.linalg.solve(G, Aw.T)                                   # (p+1, n)
         self.A, self.Ginv_diag = A, np.diag(np.linalg.inv(G))
         self.M = month_matrix()
-        self.mean, self.mean_m = {}, {}
+        self.mean, self.mean_m, self.mean_m_all = {}, {}, {}
         for v, a in mean.items():
             self.mean[v] = self._solve(a, "mean")                               # (p+1, 365, N) float32
             self.mean_m[v] = self._last_monthly                                 # (p+1, 12, N) numpy
+            self.mean_m_all[v] = self._last_monthly_all                         # (p+1, 12, N_all): build v14 shift control
         self.logsd, self.logsd_m = {}, {}
         for v, a in logsd.items():
             self.logsd[v] = self._solve(a, "logsd")
@@ -155,6 +175,7 @@ class Response:
                 d = c[1:] - cs
                 lam = d ** 2 / (d ** 2 + kappa * se2 + 1e-30)
                 c[1:] = cs + lam * d
+        self._last_monthly_all = c.astype(np.float32)                          # (p+1, 12, N_all), before the cell subset
         if self._cells is not None:
             c = c[:, :, self._cells]
         self._last_monthly = c.astype(np.float32)                              # (p+1, 12, N), kept for pool centring
@@ -268,16 +289,30 @@ class Response:
         return mb - fit
 
     def centring_pr(self, mean: dict, P_pool, picks, frac: float, src=None, cells=None, device="cpu",
-                    clamp: float = 0.5, reverse: bool = False) -> torch.Tensor:
+                    clamp: float = 0.5, reverse: bool = False, const: bool = False, shift: bool = False,
+                    grid=None) -> torch.Tensor:
         """Build v13 (A18), rain centring in the log domain of the rain response: for each target year, month and
         cell c = frac x the mean over the rain members (picks of the rain path) of [template log monthly mean -
         fitted log monthly mean at the template's state], clamped to [-clamp, clamp]. The mapped daily rain is
         multiplied by exp(-c) of the day's month (pr_factor). reverse: control, target year y takes the
-        correction of year Y-1-y. Returns (Y, 12, N) float32 tensor."""
+        correction of year Y-1-y. Build v14 (A26): const: c of every year replaced by its mean over the target
+        years (per month and cell); shift: control, the field of every year shifted by half the globe in
+        longitude on grid=(flat_index, nlat, nlon) of N_all (lon_shift; computed on all N_all cells of the
+        set, then the subset cells is taken). Returns (Y, 12, N) float32 tensor."""
         Wt, Pbar = self._pool_weights(mean, P_pool, picks, src)
-        c = np.clip(frac * self._pool_resid(mean["pr"], self.mean_m["pr"], Wt, Pbar, cells), -clamp, clamp)
+        if shift:
+            assert grid is not None, "center_pr shift control needs the grid"
+            c = np.clip(frac * self._pool_resid(mean["pr"], self.mean_m_all["pr"], Wt, Pbar, None), -clamp, clamp)
+        else:
+            c = np.clip(frac * self._pool_resid(mean["pr"], self.mean_m["pr"], Wt, Pbar, cells), -clamp, clamp)
         if reverse:
             c = c[::-1].copy()
+        if const:
+            c = np.broadcast_to(c.mean(0, keepdims=True), c.shape).copy()
+        if shift:
+            c = lon_shift(c, grid)
+            if cells is not None:
+                c = c[..., np.asarray(cells)]
         return torch.from_numpy(c.astype(np.float32)).to(device)
 
     def centring_sd(self, logsd: dict, P_pool, picks, frac: float, src=None, cells=None, device="cpu",

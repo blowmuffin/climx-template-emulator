@@ -13,6 +13,8 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  sdw=0 sdc=1 : build v9, strength of the spread change in each cell's warm / cold half-year (absent = off)
  so2sel=0.4 [so2tau=2] : build v9, template choice by distance in level and scale x log sulphur
  cpr=0.5 [cprctl=1] : build v13 (A18), rain centring (log domain, clamp 0.5); cprctl: control, corrections of the years reversed
+ cprconst=1 : build v14 (A26), with cpr: rain correction replaced by its mean over the 86 target years
+ cprctl=2   : build v14 (A26), with cpr: control, correction shifted by half the globe in longitude (lite: 9 cells)
  csd=0.5    : build v13 (A19), spread centring of the temperatures (clamp 0.3; spread=1 only)
  qmonth=1   : build v13 (A20), rain quantiles in twelve month blocks (with qdm)
  qbox=1     : build v13 (A20), relative box smoothing of the rain quantile slopes (code check only on lite)
@@ -231,7 +233,9 @@ for hold in holds:
             rsp.fit_quantiles(qarr, box=qb, grid=(np.arange(_nla * _nlo), _nla, _nlo) if qb else None)
             opts = dict(opts, qdm=qd)
         cpr_f, csd_f = float(o.get("cpr", 0)), float(o.get("csd", 0))      # build v13: rain / spread centring fractions
-        cprctl = bool(int(o.get("cprctl", 0)))
+        cprctl = int(o.get("cprctl", 0))               # 1: years reversed (v13); 2: half-globe longitude shift (v14)
+        cprconst = bool(int(o.get("cprconst", 0)))     # build v14 (A26): time-constant rain correction
+        _lgrid = (np.arange(len(lite.META["lat"]) * len(lite.META["lon"])), len(lite.META["lat"]), len(lite.META["lon"]))
         for kind, kk in ([("both", k)] if kp == k else [("T", k), ("P", kp)]):
             if mb is None:
                 picks = nearest_picks(g, g_t, kk, sy, same)
@@ -270,8 +274,10 @@ for hold in holds:
                     print(f"   spread centring {csd_f}: |c| mean {np.mean([c.abs().mean().item() for c in v13['center_sd'].values()]):.4f}"
                           f" at clamp {np.mean([(c.abs() >= 0.3 - 1e-6).float().mean().item() for c in v13['center_sd'].values()]):.4f}")
                 if cpr_f and kind != "T":
-                    v13["center_pr"] = rsp.centring_pr(mean, Pp, picks, cpr_f, None if mb is None else mb["src"], reverse=cprctl)
-                    print(f"   rain centring {cpr_f}{' control' if cprctl else ''}: |c| mean {v13['center_pr'].abs().mean().item():.4f}"
+                    v13["center_pr"] = rsp.centring_pr(mean, Pp, picks, cpr_f, None if mb is None else mb["src"],
+                                                       reverse=(cprctl == 1), const=cprconst, shift=(cprctl == 2), grid=_lgrid)
+                    print(f"   rain centring {cpr_f}{' control' if cprctl == 1 else ''}{' lon-shift control' if cprctl == 2 else ''}"
+                          f"{' const' if cprconst else ''}: |c| mean {v13['center_pr'].abs().mean().item():.4f}"
                           f" at clamp {(v13['center_pr'].abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
                 r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
                             pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **v13, **opts)
