@@ -2,6 +2,13 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 09:20 IST: whole-pool rain build fails a file check; K=72 beats K=128 on SSP3-7.0; v14 on lite
+
+- **`climx-emu-b12` -> `native_K128_v12kpall`** (rain from all 308 pool years, mean level distance 0.885 K, max 3.55 K). float32 SHA-256 def23525...7401, f64 copy e9cf6415...fbcf. Checks against v11kp: rows, order, finite, `check_submission` pass; temperature indices identical. **The land mean of R10mm (17.956) is below the range of the three truths (17.960-18.044): the range check fails.** R95p in the last period is 2.4 mm below v11kp (first period +0.24): the rain trend flattens. **Not a candidate.** Hypothesis, not shown yet: with `qdm=0.8` a far template is moved only 80 % of the way, so more distant members pull the late years back; lite `Kp=999 qdm=1.0` and `Kp=200 qdm=1.0` running (`cache/log_lcv_1211_r_*_q10.txt`).
+- **`climx-emu-v18a` (SSP3-7.0, stride 3, rain from the whole pool in every variant):** K=128 0.18144 (late 0.05522); **K=72 0.18192 (late 0.05780)**; K=72 with centring 0.75 0.18213, 1.0 0.18182. Fewer temperature members score higher here (+0.0005, late window +0.0026); centring above 0.5 adds +0.0002 / -0.0001. `-v18b` (SSP1-2.6) running.
+- **Build v14 (5daac81, Opus):** `center_pr_const`, `center_pr_ctl=2`; off byte-identical. Lite (370 / 126 / 585): `cpr=0.5 cprconst=1` 0.24464 / 0.06312 / 0.28227 (as `cpr=0.5`: 0.24467 / 0.06313 / 0.28222); **longitude-shift control 0.24398 / 0.06272 / 0.28188**; `cpr=1.0 cprconst=1` 0.24489 / 0.06278 / 0.28197. All differences are inside the lite noise of 0.001. On the small-store dry run the constant form keeps none of the gain (+0.00006 against +0.0039). Native hold-outs `climx-emu-v20a/b/c` (reference, constant form, its control) are pushed by a background job as sessions free.
+- Running on Kaggle: `-v18b`, `-v19c` (585: `K_pr` 200 / whole pool, `center_pr` and its control).
+
 ## 2026-12-11 09:10 IST: blind review of `native_K128_v11kp` (skill `blind-review`): CLEAN WITH NOTES
 
 - Evidence pack `cache/review_pack_v11kp.md` (CFG lines of b10 / b11, LOSO lines of v15a/b and v16a/b/c, gates A16 / A17, file checks, ledger rows 12 / 13, RULES N1 / N1b / N3); the reviewer (Sonnet, fresh) saw no HANDOFF, plans, reports or LESSONS. Report `cache/review_v11kp.md`.
