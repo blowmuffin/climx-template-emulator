@@ -2,6 +2,54 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 13:38 IST: A27 (full-strength rain mapping) gives nothing over v11kp; A28 (temperature member count) K=96 passes two hold-outs, but maps to a build K above 128
+
+Native, stride 3, logs `cache/v21a`, `v21b`, `v22a`, `v22b`. SSP5-8.5 (`v21c`, `v22c`) still running.
+
+**A27** (rain: strength / member count):
+
+| rain | SSP3-7.0 | SSP1-2.6 | sum |
+|---|---|---|---|
+| 0.8, 128 (old base) | 0.18081 | 0.04082 | 0.22163 |
+| 0.8, 200 (v11kp) | 0.18127 | 0.04113 | 0.22240 |
+| 1.0, 128 | 0.18051 | 0.04081 | 0.22132 |
+| 1.0, 200 | 0.18100 | 0.04107 | 0.22207 |
+| 1.0, whole pool | 0.18128 | 0.04097 | 0.22225 |
+
+The gate was written against the old base, and against it two variants pass (+0.00044, +0.00062). That reference was the wrong one: the question is a file better than v11kp, and at every member count strength 1.0 is at or below strength 0.8 (-0.0003 at 128 and 200). No variant beats v11kp's cfg. A27 closed; mistake noted (a gate names the cfg of the best checked file as its reference).
+
+**A28** (temperature members, rain fixed at 0.8 / 200):
+
+| K | SSP3-7.0 | late | SSP1-2.6 | late | sum |
+|---|---|---|---|---|---|
+| 128 | 0.18127 | 0.05503 | 0.04113 | 0.01184 | 0.22240 |
+| 96 | 0.18155 | 0.05623 | 0.04159 | 0.01256 | 0.22314 |
+| 72 | 0.18175 | 0.05762 | 0.04094 | 0.01152 | 0.22269 |
+| 48 | 0.18090 | 0.05826 | 0.03940 | 0.00979 | 0.22030 |
+
+K=96: +0.00028 / +0.00046, sum +0.00074: the first two conditions are met, at less than twice the noise, so provisional; the curve is single-peaked (not monotone), which is what a trade of level distance against sampling noise predicts.
+
+**What it means for the build** (`research/k_distance.py`, diagnostic; mean level distance of the K nearest pool years, all years / 2071-2100):
+
+| K | 48 | 72 | 96 | 128 | 160 | 200 | 256 |
+|---|---|---|---|---|---|---|---|
+| build (308 years) | 0.13/0.21 | 0.19/0.30 | 0.24/0.37 | 0.30/0.44 | 0.36/0.51 | 0.46/0.60 | 0.62/0.75 |
+| hold SSP1-2.6 (223) | 0.19/0.22 | 0.28/0.30 | 0.36/0.37 | 0.50/0.51 | 0.63/0.64 | 0.82/0.82 | 0.99/0.97 |
+| hold SSP3-7.0 (223) | 0.34/0.59 | 0.46/0.83 | 0.55/0.99 | 0.66/1.13 | 0.77/1.26 | 0.97/1.47 | 1.14/1.62 |
+| hold SSP5-8.5 (223) | 0.52/1.07 | 0.69/1.39 | 0.80/1.58 | 0.91/1.74 | 1.03/1.90 | 1.21/2.12 | 1.35/2.27 |
+
+The hold-outs' best count (96) sits at a distance of 0.36 K (SSP1-2.6) and 0.55 K (SSP3-7.0). The build reaches 0.36 K only at K=160 and is at 0.30 K with K=128: the build is already nearer than the hold-outs' optimum, with more members. By the gate's mapping the build K would be about 160, not below 128. A two-term fit to the SSP1-2.6 curve (loss = a d^2 + b/K: a 0.0080, b 0.34, predicts the K=48 step as -0.0020 against -0.0015 measured) puts the build's optimum at K 150-160 with a gain of about 0.0001 over K=128; the SSP3-7.0 curve does not fit the form (K=48 step predicted 0.0000, measured -0.0009). So the hold-out gain of K=96 is a statement about the hold-outs' sparser pool; the expected gain of any K change in the build is about 0.0001, below noise. Decision after SSP5-8.5.
+
+## 12-11 13:35 IST: A26 confirming run with 200 rain members (`climx-emu-v23a/b`, native, stride 3): stays closed
+
+| variant (K=128, qdm 0.8, K_pr 200) | SSP3-7.0 | late | SSP1-2.6 | late |
+|---|---|---|---|---|
+| reference | 0.18127 | 0.05503 | 0.04113 | 0.01184 |
+| + center_pr 0.5, const | 0.18142 | 0.05521 | 0.04109 | 0.01182 |
+| + const, longitude-shift control | 0.18121 | 0.05500 | 0.04112 | 0.01181 |
+
+Gain +0.00015 / -0.00004, sum +0.00011: below the reopening bar (+0.0003) and below native noise (0.0005). The control loses on SSP3-7.0 (-0.00006) and ties on SSP1-2.6. Same picture as the lite check: with 200 rain members the constant centring has about a third of the effect it had at 128 (+0.00046 there). A26 stays closed, `climx_emu_b13` is not pushed. Logs: `cache/v23a`, `cache/v23b`.
+
 ## 2026-12-11 11:36 IST: blind review of A26 and its check: the option is redundant with 200 rain members; no build
 
 - **Blind review (Sonnet, `cache/review_a26.md`): BUILD WITH CONDITIONS, leaning DO NOT BUILD.** Objections and answers:
