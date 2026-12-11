@@ -4,10 +4,10 @@ The working method for this folder and for every competition after it. It was di
 
 This file is about **how to work**. What the task is, the current state and the competition's own rules live in the files named in section 2. Where this file and the competition's rules disagree, the rules win. Where this file and the user disagree, the user wins.
 
-## 1. The ten rules
+## 1. The rules
 
 1. **Understand what decides the score before modelling anything.** Read the metric code, find the ceiling, find which part of the data carries the score. Write it down (`docs/PROBLEM.md`).
-2. **Trust validation you built over the public leaderboard.** The public board is a small, possibly unrepresentative sample. Decide by cross-validation that mimics the hidden split; use the board to confirm, never to tune.
+2. **Trust validation you built over the public leaderboard.** The public board is a small, possibly unrepresentative sample. Decide by cross-validation that mimics the hidden split; use the board to confirm, never to tune. (Where the organizers state that the public board is the final ranking, as in ClimX, section 13.5 replaces the first sentence; the ban on tuning stands.)
 3. **Write the prediction before the result.** Every experiment and every submission gets its expected outcome and its pass mark in `PREDICTIONS.md` first. A pass mark set after the result is not a pass mark.
 4. **Change one thing at a time.** One idea, one changed axis, one comparison. It is the only way to know what a change did.
 5. **Look at the stake, not only the expected value.** For every change state how far it can move the score in each direction. In the soil competition changes estimated at "+0.05" turned out as −1.14 and +0.76.
@@ -16,6 +16,8 @@ This file is about **how to work**. What the task is, the current state and the 
 8. **Log as you go, from the clock.** Context gets compacted and sessions end. What is not in a file did not happen.
 9. **Never break a competition rule, and separate the competition's rules from our own stricter ones.** When unsure, the answer is no until the rules page has been re-read.
 10. **Stop on time.** Freeze before the deadline. The last day is for verification.
+11. **Search off the consensus, decide by the gates.** When the field shares one recipe (and one kind of AI assistant), more of the same buys little; a team that is behind gains most from candidates that are less correlated with the field. Generate those deliberately (section 14, skill `divergence-pass`), then give them exactly the same gates as everything else. Novelty earns a place in the queue, never an exemption.
+12. **A claim needs its number; a review needs a fresh mind.** An agent's explanation is a hypothesis until a run shows it. A reviewer who has seen our argument inherits it: reviews get the evidence and not our conclusion (skill `blind-review`).
 
 ## 2. Files every competition folder has
 
@@ -77,7 +79,7 @@ A pass mark written before the result → evidence of grade T or S → a review 
 
 ## 6. Agents and reviews
 
-Agents are used when the user asks, or for a review of a decision that changes a final. They are read-only, write only to their own file, and return a short summary.
+Agents are used when the user asks, for a review of a decision that changes a final, and at two fixed points: a **blind review** (skill `blind-review`) before every upload question and before a build plan costs a GPU day, and a **divergence pass** (skill `divergence-pass`) at the triggers of section 14. They are read-only, write only to their own file, and return a short summary. A reviewer gets the raw evidence (diff, log lines, gate text, file checks, ledger row, the rules word for word), never our verdict; a second model family where one is available. Builds follow the user's split: the main session writes a code-free plan, an Opus agent implements it, small tests come before any big resource.
 
 ### The three-seat review ("debate")
 For a decision with a real stake. Three seats, one per model, with separate reading lists in round one so that they cannot simply agree:
@@ -132,7 +134,7 @@ Agreed with the user at the start, and written into `CLAUDE.md`:
 - **Submissions:** ask before each one, unless the user grants a standing authorization with limits (for example: only files that passed the adoption path, a cap per day, never the day's last slot). A new session confirms once that it still holds.
 - **One Kaggle account. Kernels and datasets private. Nothing shared outside the competition's own pages before the deadline.**
 - **The laptop is not a compute node:** one background job at a time, minutes not hours, no local training. Heavy work goes to private Kaggle kernels within their quotas.
-- **Sources:** open-access papers and documentation; the user's rule against Kaggle forums and discussions as a source stands unless the user lifts it.
+- **Sources:** open-access papers and documentation. Kaggle forums: banned in the soil competition; in ClimX read-only through a Sonnet agent (user, 12-05), never posting, voting or copying anyone's files.
 - **Privacy:** the API token is never printed; the user's e-mail and account details never go into a request to an outside service.
 - **Timers** set inside a session die with the session and when the computer sleeps. Anything that must happen at a time also gets by-hand commands in `HANDOFF.md`.
 
@@ -145,7 +147,7 @@ Agreed with the user at the start, and written into `CLAUDE.md`:
 | The last day | read-only checks of the selection (script and the Submissions page); the user's own look; nothing else |
 | After the deadline | private scores into the ledger and `EXPERIMENTS.md`; for each rule, the private effect from pairs of files that differ in that rule alone; `LESSONS.md` updated with what the private board taught; write-up; token rotated |
 
-**Choosing the two finals.** The first final is the conservative file: every choice in it tested on validation or by a planned one-change test. The second is either the same file with one hedge, or a second model family. Decide the pair from validation and the stakes, written down before the last submissions, not from the public rank of the day.
+**Choosing the two finals.** The first final is the conservative file: every choice in it tested on validation or by a planned one-change test. The second is either the same file with one hedge, or a second model family. Decide the pair from validation and the stakes, written down before the last submissions, not from the public rank of the day. Where the public board is the final ranking (ClimX), the two finals are the two best scored files (section 13.5); a hedge is kept only for a risk the board cannot show, such as a rule interpretation (in ClimX: one final without the saturated-cell edit, if the user wants it).
 
 **If the result is in the prize ranks:** answer the host within the stated time; deliver the write-up, the code and the environment. The public repository is a new repository made from a clean export that has been scanned for other people's material, competition data, personal paths and tokens. Never push the working history.
 
@@ -169,6 +171,8 @@ Agreed with the user at the start, and written into `CLAUDE.md`:
 - [ ] A ledger row with the predicted score, a range and what the result will decide.
 - [ ] Validation on every hold-out, with the spread.
 - [ ] The file passes the format check and the audit.
+- [ ] A blind review (skill `blind-review`) found no unanswered objection; its file is named in `EXPERIMENTS.md`.
+- [ ] The number of variants tried before this one passed is written next to its gate.
 - [ ] It rebuilds from code.
 - [ ] Not a duplicate of a file already on the list; slots counted for the current UTC day.
 - [ ] Allowed by `RULES.md`; if it uses the board, a row in "Uses of the public board".
@@ -181,8 +185,32 @@ Written after a review of the first five days, in which the process held on rule
 
 1. **Assumption register** (`docs/PROBLEM.md`, last section). Every belief a decision rests on gets a row: the belief, its grade (S/T/R/N/J), what would break it, when it was last checked. A row graded J or R is re-tested before a second decision is built on it. When the leaderboard contradicts a row (many teams above a "ceiling"), the row is wrong until shown right.
 2. **Idea backlog** (`IDEAS.md`). One row per idea: mechanism, expected gain, spread (how far the board score can move either way), cost in hours and Kaggle sessions, the gate, status, the number that closed it. New ideas go there first, not into a session's memory. Sorted by value per cost; the top of it is the next session's work.
-3. **Run registry** (`logs/runs.jsonl`, in git). Every hold-out run appends one line: clock time, git commit, command, settings, hold-out, total, late window, the 15 per-index scores, path of the saved prediction. Prose in `EXPERIMENTS.md` explains; the registry is what gets compared. Two runs are compared per index with a paired bootstrap over regions (`research/compare_runs.py`), so "a gain below the noise" is a measured statement.
+3. **Run registry** (`logs/runs.jsonl`, in git). *Status 12-11: not built (`IDEAS.md` B2, deferred); until it exists, the `LOSO` lines of the downloaded kernel logs in `cache/` are the registry and gains are judged against the stated noise.* Every hold-out run appends one line: clock time, git commit, command, settings, hold-out, total, late window, the 15 per-index scores, path of the saved prediction. Prose in `EXPERIMENTS.md` explains; the registry is what gets compared. Two runs are compared per index with a paired bootstrap over regions (`research/compare_runs.py`), so "a gain below the noise" is a measured statement.
 4. **Slot calendar** (top block of `HANDOFF.md`). Each remaining upload day has a candidate and a fallback named a day ahead. The candidate is on disk, checked and in the ledger by 22:00 IST the evening before; the upload question goes to the user then, not after more development (guard for M5).
 5. **Know what the board is.** Here the organizers state that the public board is the final ranking (no hidden split). Then: the best selected upload is the result; an unused slot is a lost draw; two finals are the two best scores, not a main file and a hedge. Section 5's warnings about a small public sample do not apply; the ban on fitting to the board (their rule) applies in full: every uploaded file is a complete, code-built variant with its reason from the training data written in the ledger first, one change per file, never a second value on an axis after the first was scored.
 6. **A plan is reviewed before it costs a day.** The session that writes a plan gives it to an independent reviewer (reads the plan, the logs and the code; not the author's reasoning) with one question: what in this plan will fail or is already known to be false. Its objections are answered in the plan.
-7. **Session protocol.** Start: `date`; top block of `HANDOFF.md`; the slot calendar; the first five rows of `IDEAS.md`; `kernels status` of everything listed as running; the submissions list. End: results in the registry and `EXPERIMENTS.md`; `HANDOFF.md` top block rewritten; `IDEAS.md` statuses; commit; a brief for the next session in `plans/NEXT_SESSION.md` (what to do first, what is running, what needs the user).
+7. **Session protocol.** Start: `date`; top block of `HANDOFF.md`; the slot calendar; the first five rows of `IDEAS.md`; `kernels status` of everything listed as running; the submissions list; the divergence triggers of section 14. If today's slot has a checked file, the upload question goes to the user first, before any new work. End: results in the registry and `EXPERIMENTS.md`; `HANDOFF.md` top block rewritten; `IDEAS.md` statuses; commit; a brief for the next session in `plans/NEXT_SESSION.md` (what to do first, what is running, what needs the user).
+
+## 14. The approach for Claude sessions: take the path others will not, and keep it honest (12-11)
+
+Written from three research reports (`reports/Kaggle AI agent practices.md`, `reports/ClimX situation and best plan.md`, `reports/Making Claude take the hard path.md`). What they found, in one paragraph: LLM agents in Kaggle work rarely lose for lack of ideas. They lose on discipline: invalid files, a validation number over-trusted at selection, scores gamed where the scorer is visible, conclusions written into memory and believed later, ceilings declared early. Models and the teams that use them also converge: in one study only 5 % of 4,000 generated ideas were not duplicates; lower idea diversity cost 7-8 medal-rate points on MLE-bench, and temperature changed nothing. Our validation discipline is already better than most agent loops. What we lacked was breadth of search (24 of 25 ideas in one method family), blind review, and one current state.
+
+**How a session thinks**
+1. **Start from what decides the score, not from the last idea.** Before choosing work, read the per-index and per-region losses and the assumption register (`docs/PROBLEM.md` section 10). Ask: where is the field not looking (the exact metric form, index definitions, calendar, what the truth run shares with the training runs, physical thresholds, variance of an expected value)?
+2. **Name the consensus before proposing.** Write down what the plateau does (`docs/COMMUNITY.md` 7.6) and what our backlog already holds; an idea that is a small tweak of either is ranked as such, not as new.
+3. **Prefer the less correlated candidate at equal evidence.** Behind in a winner-take-all contest, a candidate that differs from the field is worth more than one that moves along the field's own axis by the same expected amount. Expected gain still has to pass the gate; this only orders the queue.
+4. **Attack our own ceilings.** A ceiling is a measurement of one method family with stated assumptions; write which. When teams sit above a ceiling, that row is wrong until shown right (section 13.1).
+5. **Generate wide, kill cheap.** Many ideas, then a rule check (quote the rule), a size estimate, and the cheapest test that can kill it (cached arrays in minutes, then lite, then native). 12-11 example: the CDD idea was true in the code and worth 0 in the data, settled in two minutes of CPU.
+6. **Count comparisons.** Write how many variants were tried before one passed; a pass after many tries at one or two times the noise is provisional.
+7. **A finding needs its number and its run;** an agent's explanation is a hypothesis. Wrong findings already had to be corrected three times here (F15, F16, a QDM closure).
+8. **Ask the decision early.** The upload question goes out as soon as a file is checked; two slots were lost to waiting. Score-shaped edits of daily fields (like the saturated-cell rule) go to the user with their honest statement before they are built.
+
+**Triggers for a divergence pass** (skill `divergence-pass`, one fresh proposer that does not see HANDOFF, plans, reports or LESSONS):
+- the start of a new phase or a new competition;
+- the top five rows of `IDEAS.md` are all one method family;
+- two working days without a gain that passed a gate;
+- the user asks for ideas other teams would not try.
+
+**What the hard path never means:** a rule bent (N1, N1b, N3 in `RULES.md`), a file shaped by board scores, an untested contrarian upload, or outside climate data. On a board that is the final ranking, a slot is a draw that counts; spend it only on a file with a mechanism that passed its gate.
+
+**Cost so far:** one divergence pass is about 10-15 minutes of an Opus agent; one blind review is a few minutes of a Sonnet agent. Both are cheap next to one GPU build or one slot.
