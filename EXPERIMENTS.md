@@ -2,6 +2,16 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 10:50 IST: divergence pass 2 (blind Opus proposer): 20 ideas, top five killed by cheap tests, one parked candidate
+
+- **Pass:** `research_notes/divergence_pass_2/ideas.md`. Ban list: the plateau recipe, all of `IDEAS.md`, the 20 ideas of the first pass, everything tested on 12-10 / 12-11. 20 ideas, 12 rated below a 10 % chance that another team proposes them, 5 rejected by the proposer itself.
+- **Kill tests (index-level diagnostics on the saved native hold-out arrays `cache/v17a`, `v17b`, `v19c`; nothing enters a file):**
+  - *Shared per-cell offsets, removed on the daily fields* (its ideas 1, 10 and the first test of 5): `research/shared_offsets.py`. Correlation of the per-cell standardized 86-year offset between hold-outs: 370-126 **-0.33 to -0.68** on all 15 indices, 126-585 -0.21 to -0.46 (GSL 0), 370-585 -0.37 to +0.26; control (cell list rolled) within +-0.07. Removing the mean offset of the other two hold-outs lowers the unweighted per-cell score: 0.19825 -> 0.18206, 0.06895 -> 0.04149, 0.22866 -> 0.21738. **Killed: the offsets are not shared; they are anti-correlated.** Hypothesis for the sign (not tested): each hold-out's truth is a third of the other hold-outs' pools, so the runs' own 86-year anomalies enter with opposite signs. That reading supports register row 10 (the excess offset is the internal variability of four runs).
+  - *Sea-like cells as their own class* (idea 2): `research/sea_class.py`. Cells with detrended TXx sd below 0.6 K and mean TXx - TNn below 20 K are 5.8 % / 9.4 % / 2.9 % of the scored cells (kill line 10 %), and they score **higher** than the rest on TXx, TNn, SU, TR, WSDI, GSL with a smaller offset share. Killed.
+  - *Two-band spread mapping* (idea 3 / top-5 no. 4): `research/two_band_spread.py` (lite daily fields, 1961-2100, four runs). Slope of log sd on level for the 7-day running mean against the remainder: tasmax -0.0153 against -0.0123 per K, tasmin -0.0193 against -0.0165; per-cell difference rms 0.021 with a standard error of 0.014, so about 0.015 per K real. At the build's template distance of 0.34 K that is 0.5 % of a standard deviation. Killed on size.
+- **Parked with a row:** spatial-donor rain members (A29). Not followed: ozone-recovery predictor south of 45 S (second predictors failed three times; two regions), sharper seasonal response and interannual-band spread (second order at 0.34 K), sea freezing floor (variant of the banned 0 degC pin).
+- The proposer's claim that a perfect version of this family reaches 0.110-0.115 rested on removable shared offsets; with the test above it has no support.
+
 ## 2026-12-11 10:04 IST: SSP5-8.5 check of the rain member count passes for v11kp; centring at K=72 closed
 
 - **`climx-emu-v19c` (SSP5-8.5, stride 3), reference 0.21655:** `K_pr=200` **0.21639 (-0.00016)**, whole pool 0.21624 (-0.00031); `center_pr=0.5` 0.21654, its years-reversed control 0.21650. The open condition on v11kp (not below by more than 0.0005) is met: v11kp's step is +0.00046 / +0.00031 / -0.00016 on 370 / 126 / 585.
