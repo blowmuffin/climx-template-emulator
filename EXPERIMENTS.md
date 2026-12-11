@@ -16,7 +16,7 @@ Native, stride 3, logs `cache/v21a`, `v21b`, `v22a`, `v22b`. SSP5-8.5 (`v21c`, `
 | 1.0, 200 | 0.18100 | 0.04107 | 0.22207 |
 | 1.0, whole pool | 0.18128 | 0.04097 | 0.22225 |
 
-The gate was written against the old base, and against it two variants pass (+0.00044, +0.00062). That reference was the wrong one: the question is a file better than v11kp, and at every member count strength 1.0 is at or below strength 0.8 (-0.0003 at 128 and 200). No variant beats v11kp's cfg. A27 closed; mistake noted (a gate names the cfg of the best checked file as its reference).
+The gate was written against the old base, and against it two variants pass (+0.00044, +0.00062). That reference was the wrong one: the question is a file better than v11kp, and at every member count strength 1.0 is at or below strength 0.8 (-0.0003 at 128 and 200). No variant beats v11kp's cfg. 12-11 13:43: SSP5-8.5 (`cache/v21c`): 0.8 0.21655; 1.0 with 128 / 200 / whole pool 0.21614 / 0.21609 / 0.21606 (v11kp's cfg 0.21639). Lower on the third hold-out too; the lite hint that full strength removes the SSP5-8.5 loss did not hold natively. A27 closed; mistake noted (a gate names the cfg of the best checked file as its reference).
 
 **A28** (temperature members, rain fixed at 0.8 / 200):
 
