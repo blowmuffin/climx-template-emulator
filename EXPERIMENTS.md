@@ -2,6 +2,17 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 09:10 IST: blind review of `native_K128_v11kp` (skill `blind-review`): CLEAN WITH NOTES
+
+- Evidence pack `cache/review_pack_v11kp.md` (CFG lines of b10 / b11, LOSO lines of v15a/b and v16a/b/c, gates A16 / A17, file checks, ledger rows 12 / 13, RULES N1 / N1b / N3); the reviewer (Sonnet, fresh) saw no HANDOFF, plans, reports or LESSONS. Report `cache/review_v11kp.md`.
+- Findings: both gates met clause by clause; b11 differs from b10 only by `K_pr=200` and the name, and its embedded sources equal those of the v16a hold-out kernel; no rule broken. Five native variants on the rain axis. **The `K_pr` gains (+0.00046 / +0.00031) are at or below the 0.0005 noise**; adopted on sign agreement across both hold-outs and lite, not margin.
+- Notes and answers:
+  - **(1) The `K_pr` gains are at noise:** agreed; the ledger range 0.1046-0.1062 already covers zero effect.
+  - **(2) SSP5-8.5 natively is open:** lite loses -0.0007 at 200. `climx-emu-v19c` is **not yet pushed** (`kernels status` at 09:10: not found); it follows `-v18b` (running). The upload question must state this.
+  - **(3) 200 rain members against 128 temperature members:** allowed by the organizer, who said different K for temperature and precipitation generators is fine (forum 764116, `docs/COMMUNITY.md` item 19). Ledger row 13 already says "rain from 200 members".
+  - **(4) The common-gate text was not in the pack:** it is in `RULES.md` / `PLAYBOOK.md`. Next pack includes it.
+- Reviewer's estimate: choosing v10qdm instead gives up about 0.0003 at most, which one board draw cannot resolve.
+
 ## 2026-12-11 08:37 IST: CDD dry-all-year cells (divergence pass idea 1): none exist; closed
 
 - Idea (`reports/Making Claude take the hard path.md`, trial run): cells whose truth CDD is 365 every year and 364 in 2100 would count only through 2100, like the temperature cells of A14; `sat_edit` covers only the five temperature indices.
