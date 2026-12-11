@@ -18,6 +18,9 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  csd=0.5    : build v13 (A19), spread centring of the temperatures (clamp 0.3; spread=1 only)
  qmonth=1   : build v13 (A20), rain quantiles in twelve month blocks (with qdm)
  qbox=1     : build v13 (A20), relative box smoothing of the rain quantile slopes (code check only on lite)
+ donor=m,dmin,dmax,tol [donorctl=1] : build v15 (A29), rain realizations borrowed from up to m cells at grid distance
+              [dmin, dmax] with rain-climate distance below tol (needs qdm); donorctl: donors around the column shifted
+              by half the globe (control). Rain path only; logs the donor table, the pass time and donor - own
  placebo=<seed> : build v9 (B1), the sulphur series of the active route (so2 and/or so2sel) replaced by a smooth random
               series (shared 1850-2014, own continuation per scenario), scaled to the real series' sd over the pool
 """
@@ -26,7 +29,7 @@ import time
 from collections import Counter
 import numpy as np, torch
 import lite
-from core import VARS, Response, emulate, monthly_stats, nearest_picks, pr_quantiles
+from core import VARS, Response, donor_diag_log, donor_log, donor_table, emulate, monthly_stats, nearest_picks, pr_quantiles
 from driver import SSPS, Driver, running, series
 import pipeline
 from pipeline import members, pick_table, print_pick_table
@@ -267,6 +270,17 @@ for hold in holds:
                     print(f"   band {b}: slope s_b {band_r[b]['s']:.4f}  sd r_b over pool {band_r[b]['sd']:.4f}  "
                           f"max|r_b| {band_r[b]['mx']:.2e}  sd r_b(on level) {band_r[b]['sd_lvl']:.4f}  share of picks != global {dif:.3f}", flush=True)
             else:
+                dk = {}
+                if "donor" in o and kind != "T":               # build v15 (A29): rain donors (needs qdm)
+                    if not qd:
+                        raise ValueError("donor needs qdm")
+                    dm_, dmin_, dmax_, dtol_ = o["donor"].split(",")
+                    dctl = bool(int(o.get("donorctl", 0)))
+                    dtab = donor_table(rsp.q[0].numpy(), _lgrid[0], _lgrid[1], _lgrid[2], lite.META["lat"], int(dm_),
+                                       float(dmin_), float(dmax_), float(dtol_), ctl=dctl, eps=rsp.q_eps)
+                    print(donor_log(dtab, f"   {'(control: half-globe shift) ' if dctl else ''}"), flush=True)
+                    dk = dict(donor=dtab)
+                t_pass = time.time()
                 center = rsp.centring(mean, Pp, picks, cfgm["center"], None if mb is None else mb["src"])                 if (cfgm["center"] and kind != "P") else None
                 v13 = {}
                 if csd_f and kind != "P" and spread:
@@ -280,7 +294,10 @@ for hold in holds:
                           f"{' const' if cprconst else ''}: |c| mean {v13['center_pr'].abs().mean().item():.4f}"
                           f" at clamp {(v13['center_pr'].abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
                 r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
-                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **v13, **opts)
+                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **v13, **dk, **opts)
+                print(f"   pass {kind}: {time.time() - t_pass:.0f}s", flush=True)
+                if dk:
+                    print(donor_diag_log(dk["donor"]["diag"], "   "), flush=True)
             pred = r if pred is None else pred + r
         np.save(f"cache/pred_lite_{hold}_{o.get('tag', 'x')}.npy", pred.astype(np.float32))
         tot, per = sc.score(tr, pred)

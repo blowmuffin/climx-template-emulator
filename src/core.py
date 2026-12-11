@@ -423,6 +423,11 @@ class Response:
         qs = torch.cummax(q[0] + torch.tensordot(dpi, q[1:], dims=1), dim=1).values      # (4, L, N), monotone knots
         qt = torch.cummax(q[0] + torch.tensordot(dpt, q[1:], dims=1), dim=1).values
         r = (qt.clamp(min=0) + self.q_eps) / (qs.clamp(min=0) + self.q_eps)              # (4, L, N)
+        return self._block_interp(pr, qs, r, last4)
+
+    def _block_interp(self, pr, qs, r, last4=False):
+        """(D, N) factor of each day: per block, the ratio r (B, L, N) interpolated in the day's value between the
+        knots qs (B, L, N) (constant beyond the ends). last4: pr is the four-day tail, last block only."""
         D = pr.shape[0]
         st = getattr(self, "q_starts", SEASON_START)                                     # block starts (4 seasons or 12 months)
         nb = len(st) - 1
@@ -444,6 +449,20 @@ class Response:
             out[d0:d1] = (rlo + w * (rhi - rlo)).T
         return out
 
+    def donor_move(self, pr, Pi, dcol, last4=False):
+        """Build v15 (A29): daily rain of donor cells moved to each cell's rain climate at the template's state Pi.
+        pr (D, N) template rain of the cell set, dcol (N,) long: donor column of each cell. Per block, each day of
+        the donor is multiplied by (q_c(Pi) + eps) / (q_d(Pi) + eps), interpolated between the donor's (monotone)
+        knots in the donor's value, constant beyond the ends; dry days stay dry (the form of qdm_ratio with the two
+        cells in the place of the two states). last4: pr is the four-day tail (last block). Returns (D, N)."""
+        q = self.q
+        dpi = torch.as_tensor(np.asarray(self._p(Pi), np.float64) - self.P0, dtype=torch.float32, device=pr.device)
+        qs = torch.cummax(q[0] + torch.tensordot(dpi, q[1:], dims=1), dim=1).values      # (B, L, N), monotone knots
+        qd = qs[..., dcol]
+        x = pr[:, dcol]
+        r = (qs.clamp(min=0) + self.q_eps) / (qd.clamp(min=0) + self.q_eps)
+        return x * self._block_interp(x, qd, r, last4)
+
 
 SEASON_START = np.array([0, 90, 181, 273, 365])          # JFM, AMJ, JAS, OND day ranges of a 365-day year
 MONTH_START = np.concatenate([[0], np.cumsum([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])])   # build v13 (qmonth)
@@ -456,6 +475,92 @@ def pr_quantiles(x_pr: torch.Tensor, levels=QLEVELS, month: bool = False) -> tor
     lv = torch.as_tensor(levels, dtype=torch.float32, device=x_pr.device)
     st = MONTH_START if month else SEASON_START
     return torch.stack([torch.quantile(x_pr[st[b]:st[b + 1]].float(), lv, dim=0) for b in range(len(st) - 1)])
+
+
+def donor_table(q0, flat, nlat: int, nlon: int, lat, m: int, dmin: float, dmax: float, tol: float,
+                ctl: bool = False, eps: float = 0.1, device="cpu") -> dict:
+    """Build v15 (A29, plans/BUILD_v15_donor_rain.md): rain donors of each cell of a cell set, deterministic.
+    q0 (B, L, N): fitted quantile intercepts (curves at the reference state); flat (N,): flat grid index
+    (lat * nlon + lon) of the cells; lat (nlat,) degrees. Candidates: the other cells of the set at grid distance
+    sqrt(drow^2 + (dcol cos(lat of the target row))^2) in [dmin, dmax] (columns wrap); ctl: the target's column is
+    shifted by nlon // 2 before the distance is taken (control). Climate distance: RMS over blocks and knots of
+    log((q_c + eps) / (q_d + eps)) (q clamped at 0). The m candidates with the smallest climate distance are kept,
+    and of those the ones below tol. Returns dict(idx (m, N) long tensor, donor column of each slot, the cell itself
+    where a slot is empty; valid (m, N) float tensor; n (N,) donors per cell; stats)."""
+    q0 = np.asarray(q0, np.float64)
+    flat = np.asarray(flat, np.int64)
+    N = len(flat)
+    lq = np.log(np.clip(q0, 0.0, None) + eps).reshape(-1, N).T                      # (N, B*L)
+    row, col = flat // nlon, flat % nlon
+    cosl = np.cos(np.deg2rad(np.asarray(lat, np.float64)))
+    tcol = (col + nlon // 2) % nlon if ctl else col
+    idx = np.tile(np.arange(N, dtype=np.int64), (m, 1))
+    valid = np.zeros((m, N), bool)
+    gd_used, cd_used = [], []
+    cells_by_row = {r: np.flatnonzero(row == r) for r in np.unique(row)}
+    for r in np.unique(row):
+        tg = cells_by_row[r]                                                         # targets of this row
+        rows_c = [rr for rr in cells_by_row if abs(rr - r) <= dmax]
+        cand = np.concatenate([cells_by_row[rr] for rr in rows_c]) if rows_c else np.zeros(0, np.int64)
+        if not len(cand):
+            continue
+        dr = (row[cand][None, :] - r).astype(np.float64)
+        dc = np.abs(col[cand][None, :] - tcol[tg][:, None])
+        dc = np.minimum(dc, nlon - dc).astype(np.float64)
+        gd = np.sqrt(dr ** 2 + (dc * cosl[r]) ** 2)                                  # (n_tg, n_cand)
+        ok = (gd >= dmin) & (gd <= dmax) & (cand[None, :] != tg[:, None])
+        for a, c in enumerate(tg):
+            cs = cand[ok[a]]
+            if not len(cs):
+                continue
+            cd = np.sqrt(((lq[c][None, :] - lq[cs]) ** 2).mean(1))
+            g = gd[a][ok[a]]
+            o = np.lexsort((cs, g, cd))[:m]                                          # climate distance, then grid distance, then index
+            o = o[cd[o] < tol]
+            idx[:len(o), c] = cs[o]
+            valid[:len(o), c] = True
+            gd_used += list(g[o]); cd_used += list(cd[o])
+    n = valid.sum(0)
+    stats = dict(mean_donors=float(n.mean()), share_none=float((n == 0).mean()),
+                 grid_dist=float(np.mean(gd_used)) if gd_used else float("nan"),
+                 clim_dist=float(np.mean(cd_used)) if cd_used else float("nan"),
+                 hist={int(k): int((n == k).sum()) for k in range(m + 1)})
+    return dict(idx=torch.as_tensor(idx, device=device), valid=torch.as_tensor(valid.astype(np.float32), device=device),
+                n=n, m=m, stats=stats)
+
+
+def donor_log(d: dict, head: str = "") -> str:
+    s = d["stats"]
+    return (f"{head}donor table: m={d['m']}, mean donors per cell {s['mean_donors']:.3f}, share with none {s['share_none']:.3f}, "
+            f"mean grid distance {s['grid_dist']:.3f}, mean climate distance {s['clim_dist']:.4f}, cells by count {s['hist']}")
+
+
+def donor_diag(acc_own, acc_don, R: int, n: np.ndarray) -> dict:
+    """Build v15 diagnostic (never used by the emulator): for the six rain indices, mean over cells with donors and
+    target years of (mean over donor realizations) - (mean over own realizations), as a fraction of the own mean,
+    and the difference split by the cells' donor counts. acc_own (Y, 6, N) sum over the R own members, acc_don
+    (Y, 6, N) sum over the R x n donor members."""
+    has = n > 0
+    out = dict(diff=np.full(6, np.nan), frac=np.full(6, np.nan), by_count={})
+    if not has.any():
+        return out
+    own = acc_own[:, :, has] / R
+    don = acc_don[:, :, has] / (R * n[has])
+    d = (don - own).mean((0, 2))
+    out["diff"], out["frac"] = d, d / own.mean((0, 2))
+    for k in np.unique(n[has]):
+        s = n == k
+        out["by_count"][int(k)] = (acc_don[:, :, s] / (R * k) - acc_own[:, :, s] / R).mean((0, 2))
+    return out
+
+
+def donor_diag_log(dg: dict, head: str = "") -> str:
+    nm = F.COLS[9:]
+    s = (f"{head}donor - own: " + " ".join(f"{c}={v:+.4f}" for c, v in zip(nm, dg["diff"]))
+         + " | fraction " + " ".join(f"{c}={v:+.4f}" for c, v in zip(nm, dg["frac"])))
+    for k, v in dg["by_count"].items():
+        s += f" | n={k}: " + " ".join(f"{c}={x:+.4f}" for c, x in zip(nm, v))
+    return s
 
 
 def monthly_stats(get, n: int, with_tails: bool = False, progress=None, quant: dict | None = None):
@@ -720,18 +825,24 @@ def sat_edit_cols(X: dict, mask: torch.Tensor, stats: dict | None = None) -> dic
 
 def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
             progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, center_sd=None, center_pr=None,
-            **opts) -> np.ndarray:
+            donor=None, **opts) -> np.ndarray:
     """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member.
     center: var -> (n_years, 12, N) pool-centring correction (Response.centring) or None.
-    center_sd / center_pr: build v13 spread / rain centring (Response.centring_sd / centring_pr) or None."""
+    center_sd / center_pr: build v13 spread / rain centring (Response.centring_sd / centring_pr) or None.
+    donor: build v15 (A29) donor table (donor_table) or None; rain indices only, each cell's rain indices are the
+    mean over its R own and R x n_c donor realizations; the diagnostic is written to donor['diag']."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=thr["tx90"].device)
+    dn = donor if (donor is not None and kind != "T") else None
+    if dn is not None:
+        acc_d = torch.zeros((Y, 6, N), dtype=torch.float64, device=thr["tx90"].device)
     for b0 in range(0, R, batch):
         rs = list(range(b0, min(b0 + batch, R)))
         B = len(rs)
         th = {k: v.repeat(1, B) for k, v in thr.items()}
         tail = None
+        tails_d = [None] * (dn["m"] if dn is not None else 0)
         for yi in range(Y):
             D = last_days if yi == Y - 1 else 365
             cr = _daily_corr(center, yi) if kind != "P" else None
@@ -743,9 +854,33 @@ def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int
             acc[yi] += _indices(X, th, tail, kind).view(15, B, N).sum(1).to(torch.float64)
             if kind != "T":
                 tail = X["pr"][-4:]
+            if dn is not None:                                  # build v15: donor realizations, one slot at a time
+                for j in range(dn["m"]):
+                    dc = dn["idx"][j]
+                    pj = []
+                    for r in rs:
+                        pk = int(picks[yi, r])
+                        xm = resp.donor_move(get(pk)["pr"], P_pool[pk], dc)
+                        pj.append(resp.apply({"pr": xm}, P_pool[pk], P_tgt[yi], D, kind="P", pr_clip=pr_clip,
+                                             pr_fac=fpr, **opts)["pr"])
+                    Xp = torch.cat(pj, 1)
+                    ij = F.indices_pr(Xp, th, tails_d[j]).view(6, B, N).sum(1).to(torch.float64)
+                    acc_d[yi] += ij * dn["valid"][j].to(torch.float64)
+                    tails_d[j] = Xp[-4:]
         if progress:
             progress(b0 + B, R)
-    return (acc / R).cpu().numpy()
+    if dn is None:
+        return (acc / R).cpu().numpy()
+    return _donor_mean(acc, acc_d, R, dn)
+
+
+def _donor_mean(acc, acc_d, R: int, dn: dict) -> np.ndarray:
+    """Build v15: (Y, 15, N) means; rain indices over the R x (1 + n_c) realizations of each cell."""
+    out = acc / R
+    cnt = R * (1.0 + dn["valid"].to(torch.float64).sum(0))                      # (N,)
+    out[:, 9:] = (acc[:, 9:] + acc_d) / cnt
+    dn["diag"] = donor_diag(acc[:, 9:].cpu().numpy(), acc_d.cpu().numpy(), R, np.asarray(dn["n"]))
+    return out.cpu().numpy()
 
 
 def pool_tails(get, n: int) -> torch.Tensor:
@@ -755,17 +890,20 @@ def pool_tails(get, n: int) -> torch.Tensor:
 
 def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
                progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, sat=None, center_sd=None,
-               center_pr=None, **opts) -> np.ndarray:
+               center_pr=None, donor=None, **opts) -> np.ndarray:
     """Same result as `emulate`, computed template by template: each template year is loaded once and
     mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
     precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`.
     sat: None (off) or dict(mask=(5, N) bool tensor, stats=dict) for the saturated-cell edit (sat_edit).
     center_sd / center_pr: build v13 spread / rain centring (the tail of year y-1 gets December's rain
-    factor of year y-1)."""
+    factor of year y-1). donor: build v15 (A29) donor table (as in `emulate`)."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     dev = thr["tx90"].device
     acc = torch.zeros((Y, 15, N), dtype=torch.float64, device=dev)
+    dn = donor if (donor is not None and kind != "T") else None
+    if dn is not None:
+        acc_d = torch.zeros((Y, 6, N), dtype=torch.float64, device=dev)
     used = np.unique(picks)
     for n_done, i in enumerate(used):
         x = get(int(i))
@@ -794,9 +932,30 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
                 idx = _indices(X, th, tail, kind).view(15, B, N)
                 for b, y in enumerate(yb):
                     acc[int(y)] += idx[:, b].to(torch.float64)
+                if dn is not None:                              # build v15: donor realizations, one slot at a time
+                    for j in range(dn["m"]):
+                        dc = dn["idx"][j]
+                        xm = {"pr": resp.donor_move(x["pr"], P_pool[int(i)], dc)}
+                        Xp = torch.cat([resp.apply(xm, P_pool[int(i)], P_tgt[int(y)], D, kind="P", pr_clip=pr_clip,
+                                                   pr_fac=_pr_fac(center_pr, int(y)), **opts)["pr"] for y in yb], 1)
+                        del xm
+                        tj = None
+                        if name != "first":
+                            tj = torch.cat([resp.apply_pr(resp.donor_move(tails[int(picks[y - 1, r])], P_pool[int(picks[y - 1, r])],
+                                                                          dc, last4=True),
+                                                          P_pool[int(picks[y - 1, r])], P_tgt[int(y) - 1], pr_clip, last4=True,
+                                                          qdm=opts.get("qdm", 0.0), fac=_pr_fac(center_pr, int(y) - 1, last4=True))
+                                            for y, r in zip(yb, rb)], 1)
+                        ij = F.indices_pr(Xp, th, tj).view(6, B, N)
+                        w = dn["valid"][j].to(torch.float64)
+                        for b, y in enumerate(yb):
+                            acc_d[int(y)] += ij[:, b].to(torch.float64) * w
+                        del Xp, tj, ij
         if progress:
             progress(n_done + 1, len(used))
-    return (acc / R).cpu().numpy()
+    if dn is None:
+        return (acc / R).cpu().numpy()
+    return _donor_mean(acc, acc_d, R, dn)
 
 
 def truth_indices(get_year, n_years: int, ndays, thr: dict) -> np.ndarray:

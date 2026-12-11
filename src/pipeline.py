@@ -6,7 +6,8 @@ import time
 import numpy as np
 import torch
 
-from core import SAT_SIDES, VARS, Response, emulate_tm, monthly_stats, nearest_picks, sat_mask, sat_rates, truth_indices
+from core import (SAT_SIDES, VARS, Response, donor_diag_log, donor_log, donor_table, emulate_tm, monthly_stats,
+                  nearest_picks, sat_mask, sat_rates, truth_indices)
 from driver import SSPS, Driver
 from fastidx import COLS
 
@@ -201,7 +202,10 @@ def run(ctx, store, drv, target_key, thr, cfg):
     (fraction, spread centring of the temperatures, clamp 0.3, needs spread), qsmooth (box radius of the relative
     smoothing of the rain quantile slopes, within the part's cell set), qmonth (twelve month blocks of rain quantiles).
     Build v14 (plans/BUILD_v14_rain_const.md): center_pr_const (rain correction replaced by its mean over the target
-    years) and center_pr_ctl=2 (control: correction shifted by half the globe in longitude within the part's cell set)."""
+    years) and center_pr_ctl=2 (control: correction shifted by half the globe in longitude within the part's cell set).
+    Build v15 (plans/BUILD_v15_donor_rain.md; absent = off): donor=dict(m, dmin, dmax, tol), rain realizations borrowed
+    from nearby cells of the part's cell set (land only, needs qdm; core.donor_table / Response.donor_move), with
+    donor_ctl (control: donors searched around the column shifted by half the globe)."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -231,6 +235,17 @@ def run(ctx, store, drv, target_key, thr, cfg):
     resp = resp.to(store.device)
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
               asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), qdm=cfg.get("qdm", 0.0), **mb["opts"])
+    dtab = None
+    if cfg.get("donor") and part == "land":              # build v15 (A29): rain donors within the part's cell set
+        if not cfg.get("qdm"):
+            raise ValueError("donor needs qdm")
+        dd = cfg["donor"]
+        gi, nla, nlo = ctx["grid"]
+        flat = np.asarray(gi) if ctx["cells"] is None else np.asarray(gi)[np.asarray(ctx["cells"])]
+        dtab = donor_table(resp.q[0].cpu().numpy(), flat, nla, nlo, np.asarray(store.lat), int(dd["m"]), float(dd["dmin"]),
+                           float(dd["dmax"]), float(dd["tol"]), ctl=bool(cfg.get("donor_ctl")), eps=resp.q_eps,
+                           device=store.device)
+        log(donor_log(dtab, f"   {part} {'(control: half-globe shift) ' if cfg.get('donor_ctl') else ''}"))
     get, tails = ctx["get"], ctx["tails"]
     if len(src) > n:
         get = lambda i, _g=ctx["get"]: _g(int(src[i]))
@@ -270,8 +285,13 @@ def run(ctx, store, drv, target_key, thr, cfg):
             sat = sat_setup(get, P, P_t, picks, resp, center, cfg["sat"], part, kw, csd)
         step = max(1, used // 4)
         prog = lambda a, b: (a % step == 0 or a == b) and log(f"   templates {a}/{b}")
+        t_pass = time.time()
+        dk = {} if (dtab is None or kind == "T") else dict(donor=dtab)
         r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, sat=sat,
-                       center_sd=csd, center_pr=cpr, **kw)
+                       center_sd=csd, center_pr=cpr, **dk, **kw)
+        log(f"   {part} {kind} pass: {time.time() - t_pass:.0f}s")
+        if dk:
+            log(donor_diag_log(dtab["diag"], f"   {part} "))
         if sat is not None:
             st = {k: (v.cpu().numpy() if torch.is_tensor(v) else v) for k, v in sat["stats"].items()}
             log(f"   {part} sat: edited days " + " ".join(f"{s}={int(c)}" for s, c in zip(SAT_SIDES, st.get("days", [0] * 5)))
