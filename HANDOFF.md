@@ -2,7 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-11 08:25 IST (read first)
+## STATUS 12-11 13:38 IST (read first)
+- Board 0.10406 (v9sat, ref 59638994). **Best checked file, not uploaded: `subs/native_K128_v11kp_f64.parquet`** (ledger row 13, SHA-256 4f410f4d...27531, predicted 0.1054; three hold-outs +0.00046 / +0.00031 / -0.00016). **The 12-11 slot is held** (user 08:29 "Hold the slot"; later "keep looking for better candidates"). It closes 05:30 IST 12-12. No upload without a yes naming the file.
+- **Nothing found today beats v11kp.** Closed with numbers (`EXPERIMENTS.md` 12-11): A18-A20, A22 (whole-pool rain build fails the range check), A23, A24, A26 (constant rain centring: redundant with 200 rain members, +0.00015 / -0.00004 natively), A27 (rain mapping at full strength: at or below 0.8 at every count). Divergence pass 2: 20 ideas, top five killed by cheap tests, A29 (donor rain members) parked.
+- **Open: A28, temperature member count.** In the hold-outs K=96 is +0.00028 / +0.00046 over K=128 (provisional). `research/k_distance.py`: the hold-outs' best count sits 0.36-0.55 K from the target; the build is already at 0.30 K with K=128 and reaches 0.36 K at K=160. The mapped build K is about 160, expected gain about 0.0001. Decision after SSP5-8.5 (`climx-emu-v22c`, running). A build needs `blind-review` first.
+- **On Kaggle:** `climx-emu-v21c` and `-v22c` (SSP5-8.5) running; two background jobs of the session print them. If the session died: `python -m kaggle kernels output ayushkasare/climx-emu-v22c -p cache/v22c`, grep `LOSO`. `climx_emu_b13` is not to be pushed.
+- Mistake of the day: A27's gate named the old base as reference; a gate names the cfg of the best checked file.
+
+## STATUS 12-11 08:25 IST
 - Board 0.10406 (v9sat). Best checked file, not uploaded: `subs/native_K128_v11kp_f64.parquet` (row 13, predicted 0.1054). **The 12-11 slot is held: the user said "Hold the slot" again on 12-11 08:29 IST (asked about v11kp). It closes 05:30 IST 12-12. No upload without a yes naming the file.**
 - v13 options closed natively (A18 as written, A19, A20); A24 closed on lite. A18's gain is time-constant -> **A26**, Opus agent on `plans/BUILD_v14_rain_const.md` since 08:25 (lite and dry run only).
 - **On Kaggle:** `climx-emu-b12` (build, rain from the whole pool, A22) and `-v18a` (370, centring at K=72, A23) pushed 08:24; a background job pushes `-v18b` (126) and `-v19c` (585: `K_pr` 200 / whole pool, `center_pr` and control) and prints all four. If the session died: push by hand, then `kernels output` and grep `LOSO`.
