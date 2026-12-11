@@ -2,6 +2,39 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 21:00 IST: divergence pass 3 (20 ideas, `research_notes/divergence_pass_3/ideas.md`); two kill tests run; the native expected-value ceiling measured
+
+Proposer: fresh Opus agent, blind to HANDOFF / EXPERIMENTS / LESSONS / plans / reports; ban list = plateau recipe, all of `IDEAS.md`, both earlier passes. It was asked for ideas worth 0.002 or more. Its own verdict: none found; its top item is a measurement that decides whether such an idea can exist.
+
+**Idea 1, native expected-value ceiling** (`research/ev_ceiling_native.py`, diagnostic; saved stride-3 truth and prediction arrays of `cache/v22a/b/c`; the saved prediction is the notebook's last variant, K=48, which is 0.0004 / 0.0017 below and 0.0010 above the K=128 reference). A perfect predictor of the expected index has MSE = the truth's noise variance. Two estimates of that variance per cell: half the variance of first differences (too small for red noise, so the ceiling is too high) and the residual of a cubic in time with the degrees-of-freedom correction (the cubic also absorbs slow internal variability, so still on the high side).
+
+| index | 370 ours | diff | cubic | 126 ours | diff | cubic | 585 ours | diff | cubic |
+|---|---|---|---|---|---|---|---|---|---|
+| TXx | 0.314 | 0.359 | 0.328 | 0.003 | 0.059 | 0.032 | 0.414 | 0.462 | 0.443 |
+| TNn | 0.204 | 0.263 | 0.230 | -0.021 | 0.057 | 0.017 | 0.285 | 0.352 | 0.325 |
+| SU | 0.311 | 0.358 | 0.311 | 0.028 | 0.077 | 0.036 | 0.398 | 0.440 | 0.404 |
+| TR | 0.390 | 0.381 | 0.322 | 0.078 | 0.099 | 0.037 | 0.460 | 0.473 | 0.416 |
+| FD | 0.217 | 0.271 | 0.226 | 0.020 | 0.066 | 0.026 | 0.233 | 0.300 | 0.268 |
+| ID | 0.204 | 0.237 | 0.200 | 0.025 | 0.072 | 0.025 | 0.254 | 0.300 | 0.270 |
+| WSDI | 0.463 | 0.524 | 0.477 | 0.012 | 0.112 | 0.058 | 0.570 | 0.643 | 0.604 |
+| CSDI | -0.001 | 0.052 | 0.030 | -0.017 | 0.028 | 0.010 | -0.001 | 0.047 | 0.029 |
+| GSL | 0.617 | 0.256 | 0.099 | 0.541 | 0.197 | 0.043 | 0.623 | 0.272 | 0.119 |
+| Rx5day | -0.004 | 0.027 | 0.009 | -0.011 | 0.024 | 0.004 | -0.001 | 0.030 | 0.013 |
+| CDD | -0.006 | 0.033 | 0.008 | -0.013 | 0.022 | 0.005 | -0.006 | 0.033 | 0.014 |
+| CWD | -0.006 | 0.026 | 0.008 | -0.011 | 0.022 | 0.005 | -0.006 | 0.029 | 0.012 |
+| R95p | 0.008 | 0.052 | 0.024 | -0.015 | 0.027 | 0.006 | 0.018 | 0.061 | 0.036 |
+| R10mm | 0.000 | 0.047 | 0.016 | -0.016 | 0.026 | 0.005 | 0.008 | 0.053 | 0.027 |
+| SDII | 0.003 | 0.039 | 0.018 | -0.013 | 0.024 | 0.005 | 0.012 | 0.047 | 0.029 |
+
+- The noise formula does not hold for GSL and TR: their score comes from cells that sit at 365 days and are exact (A14), which a noise-variance ceiling cannot see. Both are left out of the gap.
+- Gap to the cubic ceiling over the other 13 indices, divided by 15: SSP3-7.0 0.012, SSP1-2.6 0.016 (K=128 reference), SSP5-8.5 about 0.015. Times 0.7 for the board: **about 0.010**. With the first-difference ceiling the same sum is about 0.03 x 0.7 = 0.02, but that estimate is known to be too high.
+- **Reading (the numbers, not a mechanism):** a perfect expected-value emulator would score about 0.105 + 0.010 = 0.115 on the board by the cubic estimate. The top (0.1246) is above that; the plateau (0.100-0.111) is below it. The gap is spread evenly: about 0.015 per rain index, 0.01-0.03 for TXx / TNn / WSDI / CSDI, near zero for SU / FD / ID. No single index holds it.
+- The proposer's kill line was G < 0.004 = stop; G is 0.010, so the search is not stopped by this test. What the test does not say is how much of the 0.010 is the pool's own finite-sample noise (not removable with four runs) and how much is response error.
+
+**Idea 13, CWD saturation pocket:** no scored cell has CWD of 100 days or more in every year, none is constant, on any of the three truths (9,291 cells each). Closed.
+
+**Not run yet:** idea 2 (split-half measurement of the sampling noise, one GPU hold-out), idea 10 (mean of several driver forms for the SSP2-4.5 path; compare their paths first), idea 3 (member count by latitude band through repeats; only after idea 2).
+
 ## 12-11 18:15 IST: A29 donor rain members (build v15, commit 4011ec5): fails on lite and on the native small stores; CLOSED, no Kaggle run
 
 Opus agent on `plans/BUILD_v15_donor_rain.md`. Off run identical (0.24464 / 0.06346 / 0.28166); temperature indices identical in every run. Lite, `Kp=200`, logs `cache/log_lcv_1211_v15_<tag>.txt`:
