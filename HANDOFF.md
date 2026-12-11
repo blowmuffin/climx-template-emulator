@@ -1,6 +1,6 @@
 # HANDOFF — ClimX main track (resume here)
 
-**Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; private LB decides.** The block below is the whole current state; older blocks go underneath as history.
+**Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
 ## STATUS 12-11 08:25 IST (read first)
 - Board 0.10406 (v9sat). Best checked file, not uploaded: `subs/native_K128_v11kp_f64.parquet` (row 13, predicted 0.1054). **The 12-11 slot is held: the user said "Hold the slot" again on 12-11 08:29 IST (asked about v11kp). It closes 05:30 IST 12-12. No upload without a yes naming the file.**
