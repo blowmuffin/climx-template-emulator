@@ -2,6 +2,15 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 2026-12-11 11:36 IST: blind review of A26 and its check: the option is redundant with 200 rain members; no build
+
+- **Blind review (Sonnet, `cache/review_a26.md`): BUILD WITH CONDITIONS, leaning DO NOT BUILD.** Objections and answers:
+  1. *The cfg to be built (K_pr=200) was never run; the correction depends on the picks.* Correct. Check named by the reviewer, run on lite (`cache/log_lcv_1211_k200_ref.txt`, `_k200_cprconst.txt`): with 200 rain members the reference is 0.24464 / 0.06346 / 0.28166 and the constant form 0.24482 / 0.06337 / 0.28150 (+0.0002 / -0.0001 / -0.0002); **mean size of the correction 0.0027 against 0.0066 at 128 members (41 %)**. The reviewer's drop criterion (under half) is met.
+  2. *Evidence at noise level, all of it on SSP3-7.0.* Agreed (logged as provisional at 11:14).
+  3. *About 15 variants in the family; the A26 gate was written after A18's result.* Agreed; the threshold is the standard one, the idea was shaped by the earlier result.
+  4. *Code and rules:* no objection (off when absent, only mapped rain changes, N1 / N1b / N3 not touched).
+- **Decision: no build.** `climx-emu-b13` stays unpushed. Reading, supported by the size of the correction: more rain members and the constant centring remove the same thing (the uneven use of pool years by the picks), and v11kp already has the first. `climx-emu-v23a/b` (native, with 200 members) stay queued as the confirming run; A26 is reopened only if they show +0.0003 or more with a losing control.
+
 ## 2026-12-11 11:15 IST: A26 (time-constant rain centring) meets its gate natively; blind review running
 
 - **`climx-emu-v20a/b/c` (stride 3; reference / constant form / longitude-shift control):**
