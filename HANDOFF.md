@@ -6,7 +6,7 @@
 - Board 0.10406 (v9sat). Best checked file, not uploaded: `subs/native_K128_v11kp_f64.parquet` (row 13, predicted 0.1054). **The 12-11 slot is held: the user said "Hold the slot" again on 12-11 08:29 IST (asked about v11kp). It closes 05:30 IST 12-12. No upload without a yes naming the file.**
 - v13 options closed natively (A18 as written, A19, A20); A24 closed on lite. A18's gain is time-constant -> **A26**, Opus agent on `plans/BUILD_v14_rain_const.md` since 08:25 (lite and dry run only).
 - **On Kaggle:** `climx-emu-b12` (build, rain from the whole pool, A22) and `-v18a` (370, centring at K=72, A23) pushed 08:24; a background job pushes `-v18b` (126) and `-v19c` (585: `K_pr` 200 / whole pool, `center_pr` and control) and prints all four. If the session died: push by hand, then `kernels output` and grep `LOSO`.
-- **Open condition on rain member counts:** lite SSP5-8.5 loses with more rain members (-0.0007 at 200, -0.0013 whole pool). `-v19c` decides natively: if `K_pr=200` is below the reference by more than 0.0005 there, v11kp is not better than v10qdm on that hold-out and the user must be told before any upload.
+- **Rain member count on SSP5-8.5 settled 12-11 10:04:** `K_pr=200` is -0.00016 natively (tolerance 0.0005), so v11kp stands on all three hold-outs (+0.00046 / +0.00031 / -0.00016). The whole-pool build `native_K128_v12kpall` failed the range check and is not a candidate. A23 closed. Waiting for `climx-emu-v20a/b/c` (A26) and `-v21a/b/c` (A27).
 
 ## STATUS 12-10 17:43 IST (read first) — where we stand and what we are waiting for
 **Where we stand**
