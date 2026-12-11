@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 22:41 IST: GPU hold-outs still queued after 35 min; CPU copies `climx-emu-v25a/b/c` pushed
+
+User (22:39): only about 7 minutes of GPU quota were left when last seen. `climx-emu-v24a/b` have been QUEUED since 22:05 and `-v24c` is not pushed. The weekly quota resets on Saturday 05:30 IST (12-12). Fallback pushed 22:40: the same three hold-outs on CPU (`gpu=False`, same cfg, stride 3, `hist_from=1850`), which need no GPU quota; estimated 5-7 hours each from the CPU timings of 12-08. Two background jobs print whichever set finishes. The GPU set stays queued; if both finish, the two must agree to about 1e-4.
+
 ## 12-11 22:05 IST: `climx-store-c` complete and verified; `climx-emu-v24a/b` pushed
 
 - Store part C ran 1,377 s. SHA-256 of `hist_train_1850_1931.nc` logged by the notebook: 1bb687b68d99a0028b266ee8e188def6d6965dac3b9b89606d712574f1300bdd, equal to the Hugging Face LFS id of `full/..._hist_train_1850_1931.nc` (API listing, size 31,580,665,406). The 1932-2014 file matches as before. Log and meta in `cache/store_c_log`.
