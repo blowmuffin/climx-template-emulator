@@ -4,7 +4,7 @@
 
 ## STATUS 12-11 14:28 IST (read first)
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11 14:27 with the user's yes; predicted 0.1054).** Previous best 0.10406 (v9sat). The 12-11 slot is used; the next opens 05:30 IST 12-12. No checked file is waiting.
-- **In work: A29 (donor rain members).** Plan `plans/BUILD_v15_donor_rain.md`, Opus agent building (lite + dry run; it edits `src/core.py`, `src/pipeline.py`, `src/lite.py`, `research/lite_cv.py`: no `make.emu` before its commit). Then native hold-outs against the gate in `IDEAS.md` A29 (reference: `K_pr=200`, 0.18127 / 0.04113 / 0.21639), blind review, build on the v11kp cfg, range check, ledger row 14.
+- **A29 (donor rain members) CLOSED 18:15:** build v15 committed (4011ec5, key `donor`, off by default); loses 0.011-0.035 on lite and 0.02 on the native small stores. No GPU run. **The backlog is empty: next is a `divergence-pass` (ban list = all of `IDEAS.md` and both earlier passes).** Nothing is running locally or on Kaggle.
 - Closed 12-11 with numbers: A18-A20, A22-A24, A26, A27, A28 (build K stays 128). Nothing is running on Kaggle.
 
 ## STATUS 12-11 13:38 IST

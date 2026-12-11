@@ -2,6 +2,23 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-11 18:15 IST: A29 donor rain members (build v15, commit 4011ec5): fails on lite and on the native small stores; CLOSED, no Kaggle run
+
+Opus agent on `plans/BUILD_v15_donor_rain.md`. Off run identical (0.24464 / 0.06346 / 0.28166); temperature indices identical in every run. Lite, `Kp=200`, logs `cache/log_lcv_1211_v15_<tag>.txt`:
+
+| donor (m, dmin, dmax, tol) | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 |
+|---|---|---|---|
+| off | 0.24464 | 0.06346 | 0.28166 |
+| 4, 1, 2.5, 0.5 | 0.23024 | 0.04780 | 0.27059 |
+| 4, 1, 2.5, 1.0 | 0.21610 | 0.03511 | 0.25842 |
+| 8, 1, 3.5, 1.0 | 0.21120 | 0.02849 | 0.25283 |
+| 4, 1, 2.5, 0.5, half-globe control | 0.23007 | 0.04897 | 0.27139 |
+
+- Donor minus own, fraction of the own mean, SSP3-7.0 (Rx5day / CDD / CWD / R95p / R10mm / SDII): strict run -0.008 / -0.056 / -0.066 / +0.051 / -0.013 / -0.006; loose 8-donor run -0.022 / -0.122 / -0.124 / +0.078 / -0.018 / -0.011. The gate's 2 % limit is broken by CDD, CWD and R95p. The largest score losses are in the spell indices (CWD 0.007 -> -0.069 .. -0.157).
+- The control equals the near-donor run, so nearness gives nothing on lite (expected there: lite cells are 16 native cells apart).
+- **Native distance, small local stores** (dry run, SSP3-7.0, `K_pr=20`, `donor=dict(m=4, dmin=3.5, dmax=8, tol=0.5)`): stride 3 0.23118 -> 0.20492, stride 1 0.23480 -> 0.21341. A loss of 0.02 at the ring the idea was designed for, with only 20 own members, where extra samples should help most.
+- **Decision: closed without a GPU run.** The quantile move between cells matches the seasonal distribution but not the spell structure or the tail, and the bias costs fifty times what the sampling gain could give. Time factor of the rain path 5 (native, m=4). The code stays behind the `donor` key, off by default.
+
 ## 12-11 14:28 IST: SUBMISSION `native_K128_v11kp_f64.parquet` -> public 0.10490 (new best, +0.00084 over v9sat)
 
 - User's yes in chat 12-11 ("Yes, upload v11kp"). Uploaded 14:27 IST, ref **59695140**, SHA-256 4f410f4dce0f68702353903d11a2ea3eb30bc4fc19f9ba53973fbdf1cc427531 (verified before upload; float32 bb999656...). Message "native K128 v11kp: rain quantile mapping, 200 rain members".
