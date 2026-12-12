@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 18:36 IST: A35, mapping-shift strength on the current base (lite): 0.9 stays, CLOSED
+
+Gate written before the run (`IDEAS.md` A35). Reference 0.24464 / 0.06346 / 0.28166 (SSP3-7.0 / SSP1-2.6 / SSP5-8.5). `amp` 0.85: 0.24322 / 0.06358 / 0.28028 (-0.00142 / +0.00012 / -0.00138); 0.95: 0.24523 / 0.06328 / 0.28106 (+0.00059 / -0.00018 / -0.00060); 1.0: 0.24494 / 0.06310 / 0.27862 (+0.00030 / -0.00036 / -0.00304). The optimum is flat between 0.9 and 0.95 on SSP3-7.0 and falls on both sides on SSP5-8.5; nothing reaches the +0.001 line. No native run. Also done 18:2x: `CLAUDE.md` updated (user: /init), `research/check_build.py` kept in the repo.
+
 ## 12-12 18:08 IST: asymmetric spread re-run on the current base (lite): flat, stays closed
 
 Reason for the re-run: the option was last tested on 12-05 on an early base (native +0.0002 / 0), and pass 5's ceiling table puts the largest per-index gaps on tail-driven indices (TNn, FD, TXx). `research/lite_cv.py ... qdm=0.8 Kp=200 asym=1` (`cache/log_lcv_1212_asym.txt`), SSP3-7.0 / SSP1-2.6 / SSP5-8.5: **0.24460 / 0.06345 / 0.28209** against the reference 0.24464 / 0.06346 / 0.28166: -0.00004 / -0.00001 / +0.00043. TNn 0.268, FD 0.336, TXx 0.426 on SSP3-7.0, unchanged to three decimals. A separate response of the two sides of the daily temperature distribution adds nothing; a full quantile mapping of temperature would refine the same term and is not built.
