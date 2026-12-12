@@ -2,6 +2,18 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 04:55 IST: upload of `native_K160_v14k_f64.parquet` (ref 59776679) under the user's slot-end authorization; A41 CLOSED
+
+- **Upload** 04:54:56 IST (Kaggle time 12-12 23:25 UTC, the 12-12 UTC slot that the user had held): `subs/native_K160_v14k_f64.parquet`, SHA-256 e470df2c98c14ed57a8f7074a40d69b5765e870cdc15d4af1c561b4eff82e1a2 (re-checked before the upload), ledger row 14, message "native K160 v14k: v11kp with 160 temperature members". Status PENDING at 04:55. Reason: the user's goal (12-13 ~01:35) to upload the best we have about 30 min before a slot is lost; no gated file existed (A37-A41 closed tonight).
+- **A41 native hold-outs complete** (`cache/v26a|b|c/*.log`; the reference variant reproduces 0.18127 / 0.04113 / 0.21639):
+
+| variant | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 | 370 + 126 | gate |
+|---|---|---|---|---|---|
+| `same_frac=[0.6, 0.31]` | -0.00018 | -0.00003 | +0.00008 | -0.00021 | fail |
+| `wscale=1.5 wcand=1.74` | +0.00029 | +0.00002 | +0.00092 (late +0.00234) | +0.00031 | fail (line +0.0007) |
+
+`wscale=1.5 wcand=1.74` is positive on all six measurements (lite +0.00037 / +0.00006 / +0.00126, native above), each below its noise; closed as written.
+
 ## 12-13 02:22 IST: A41 native hold-outs, SSP3-7.0 read (`climx-emu-v26a`, GPU, stride 3, log `cache/v26a/climx-emu-v26a.log`)
 
 | variant | nNSE / late | change against the reference variant |
