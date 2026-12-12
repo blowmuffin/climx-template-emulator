@@ -2,6 +2,29 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 08:46 IST: what the A31 runs show beyond the score line (`research/a31_where.py`; full logs and saved arrays read)
+
+User: read the outputs and understand what was achieved, not only download them.
+
+- **Logs:** all five notebooks ran clean (no error or warning of ours; pool line "334 years, hist 164 (1850-2013; hist0 82, hist1 29, hist 53)"). The CPU hold-out took 29,850 s (8.3 h: statistics 18 min, saturated-cell rates 31 min, temperature pass 3.7 h, rain pass 3.7 h), not the 5-7 h estimated.
+- **CPU against GPU, same cfg:** total scores equal to five decimals. The saved arrays are not bit-equal: truth WSDI differs in 26-28 of 799,026 values, CSDI in 2-6, R95p in 0.9 % of values by 0.002-0.013 mm on average (days exactly at a percentile threshold fall on the other side); predictions differ by at most 1.3 index units in single values. No effect on any decision; a CPU and a GPU array must not be compared with `array_equal`.
+- **Temperature indices, hist_from=1850 against the reference** (same truth, GPU pairs `v24a`/`v23a`, `v24b`/`v23b`; SSP5-8.5 `v25c`/`v19c`). Share of the truth's variance, region-weighted:
+
+| | offset, ref -> new | error by period, new - ref: 2015-44 / 2045-70 / 2071-2100 |
+|---|---|---|
+| SSP1-2.6 TXx | 0.0405 -> 0.0340 | -0.0008 / -0.0051 / -0.0042 |
+| SSP1-2.6 TNn | 0.0659 -> 0.0585 | -0.0022 / -0.0058 / -0.0070 |
+| SSP1-2.6 WSDI | 0.0712 -> 0.0604 | +0.0011 / -0.0113 / -0.0094 |
+| SSP1-2.6 ID | 0.0440 -> 0.0372 | -0.0130 / -0.0043 / -0.0052 |
+| SSP1-2.6 CSDI | 0.0286 -> 0.0304 | +0.0658 / +0.0001 / -0.0005 |
+| SSP3-7.0 (all nine) | unchanged within 0.002 | +0.001 to +0.006 / about 0 / -0.002 to +0.014 (CSDI +0.028 early, SU +0.014 late) |
+| SSP5-8.5 SU / FD / ID | 0.119 -> 0.138 / 0.039 -> 0.048 / 0.025 -> 0.029 | late +0.148 / +0.067 / +0.020 |
+| SSP5-8.5 TR / TNn | 0.049 -> 0.044 / 0.036 -> 0.033 | late -0.055 / -0.008 |
+
+- **What was achieved:** on the low-warming hold-out the extra years cut the 86-year offset, the term that holds our gap, by 10-16 % for seven of nine temperature indices, and the gain sits after 2045, in every latitude band (+0.0006 to +0.0025). That is the first direct evidence that the offset responds to more pool data.
+- **What it cost:** (1) the first 30 years get worse on SSP3-7.0 for every index and CSDI gets worse early on all three hold-outs (+0.028 / +0.066 / +0.024); (2) at levels beyond the pool's dense part (SSP5-8.5 after 2070) the day-count indices SU, FD, ID lose heavily, in the tropics and northern mid-latitudes (-0.003 to -0.005 by band). Both are what a straight line through a wider level range does: the cold years carry leverage on the slope.
+- **Reading (a hypothesis until a run shows it):** one linear response per cell is at a balance of bias and variance: more years lower the variance (offset) and raise the bias (early period, extrapolation); a curved response did the opposite and also lost (quadratic, 12-10). It follows that the years **farthest from the target's levels** cost more than they give. The pool start of 1961 was only ever compared with 1850, never with a later year.
+
 ## 12-12 08:43 IST: A31 (historical pool from 1850) natively: gate failed, CLOSED
 
 `climx-emu-v24a/b` (GPU, started after the quota reset) and `-v25a/b/c` (CPU), stride 3, v11kp cfg + `hist_from=1850`; logs `cache/v24a`, `v24b`, `v25a`, `v25b`, `v25c`. GPU and CPU agree to five decimals on both hold-outs that ran twice. Pool 334 years (223 + 111); the picks are unchanged (`|dg|` 0.654 / 0.495 / 0.903 as before).
