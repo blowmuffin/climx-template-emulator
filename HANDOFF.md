@@ -2,7 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-13 01:15 IST (read first)
+## STATUS 12-13 01:41 IST (read first)
+- **User goal 12-13 ~01:35 (/goal): "make sure that before todays slot goes to waste u also upload the best we have at 30 before the slot goes to waste ... keep improving".** Read as a standing authorization: about 30 min before each slot resets (05:00 IST for a 05:30 reset; for 12-15, before the 16:29 deadline), if no gated file exists, upload the best checked file not yet uploaded. It overrides the 01:15 "option A" for the end of each slot only. Competition rules unchanged.
+- Today's candidate at 05:00 IST: `subs/native_K160_v14k_f64.parquet` (ledger row 14, SHA-256 e470df2c...82e1a2 re-checked 01:40, blind review clean with notes). Background wake at 04:55 IST.
+- **Running:** workflow `wf_009b0425-56b` (A39 `tilt`, A40 `sclip`, plan `plans/BUILD_v17_tilt_clip.md`, gates in `IDEAS.md`; edits `src/core.py`, `src/pipeline.py`, `research/lite_cv.py`: no `make.emu` until it is reviewed and committed).
+
+## STATUS 12-13 01:15 IST
 - **User decision 12-13 01:15 ("option A"): the slot rule stays strict for the last three slots. A slot goes only to a file whose mechanism passed its gate; the K=160 draw (`native_K160_v14k_f64.parquet`) and the 1850 file are not offered again unless the user asks. Unused slots are accepted.** The working-target question (plateau top 0.108-0.111 vs first place) is unanswered.
 - **01:25: workflow done (A37/A38, `EXPERIMENTS.md` 12-13 01:25).** A38 closed (worse on every hold-out); A37b dropped; A37d no lever by size. Two reasons for new code remain: A37a (SSP2-4.5 build picks run 0.26 K cooler than the target late; a pick tilt in `core.nearest_picks`) and A37c (3 % of cell-months with spread slope above 0.2 per K; a slope clip). Neither has a row or gate yet; nothing runs.
 - (done) workflow `wf_f9e3e518-df0` (A37 four free counts, A38 aerosol species in the driver; gates in `IDEAS.md`, commit cb737ff), serial light local jobs, logs `cache/log_a37_*.txt`, `cache/log_a38.txt`. If the laptop restarted: resume it with the script under the session's workflows folder, or run the items by hand.
