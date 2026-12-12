@@ -2,6 +2,12 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 11:33 IST: pass 4, the remaining buildable ideas read one by one; none opened
+
+- Level-band-out and late-historical fold (validation designs for the pool-start axis): not built. The interior evidence they would give exists already: on SSP3-7.0 the 1850 pool is worse in 2015-2044 for every temperature index and about 0 in 2045-2070 (12-12 08:46), levels where the pool is dense on both sides, as for SSP2-4.5.
+- Mixture with the slow-predictor generator: parts within +-0.0007, expected +0.0000 to +0.0002; calendar era as a pick coordinate: A5 did this with log sulphur (0 / -0.0005 / -0.0001); curvature-aware centring: centring 0.5 / 0.75 / 1.0 is natively flat; ratio-metric shading, robust fit, bagging, elevation, learned corrector: rejected by the proposer on size. Opposed pair of finals: against the user's slot rule.
+- Nothing enters `IDEAS.md` beyond A34 (closed).
+
 ## 12-12 11:32 IST: `native_K128_v15h1850` built and checked; kept as an unoffered file (A31 failed its gate)
 
 Build `climx-emu-b15`: pool 419 years (hist 1850-2013: 82 + 29 + 53), land T K=128 `|dg|` mean 0.343 max 0.854, 272 templates; rain K=200, `|dg|` 0.495, 319 templates. Checks against v11kp: 4,755,456 rows, order right, finite, `common.check_submission` passed, every land mean inside the range of the three truths. All 15 indices change (ocean cells too, as expected: they are built from the same pool and are not scored). Largest land-mean moves sit in 2015-2040: WSDI -0.13 d, GSL +0.09 d, SU +0.06 d, CSDI +0.025 d; after 2070 the temperature indices move by less than 0.025 units and R95p by +0.23 mm. float32 SHA-256 10d0ca114164871190ee18aae69e55520eed1a5834e9d53fe85972d8db5f5063; f64 copy `subs/native_K128_v15h1850_f64.parquet` cc4ae941fcf60596124e3663283d48aff920c4e7e1ad38e0e9544323aebbf662. No ledger row, no blind review, not offered: the hold-outs said -0.00073 / +0.00112 / -0.00083 and the user holds slots for gate-passed files.
