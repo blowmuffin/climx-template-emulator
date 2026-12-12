@@ -2,6 +2,27 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 23:59 IST: A36 sweep, first ten rows (lite, current base): none meets the gate
+
+Gate (written before the runs): SSP3-7.0 + SSP1-2.6 at least +0.001, neither below -0.0003, SSP5-8.5 not below -0.0005. Logs `cache/log_lcv_1212_sw_*.txt`.
+
+| option | SSP3-7.0 / SSP1-2.6 / SSP5-8.5 | change against 0.24464 / 0.06346 / 0.28166 |
+|---|---|---|
+| `slow=1` | 0.24486 / 0.06346 / 0.28051 | +0.00022 / 0 / -0.00115 |
+| `tlevel=3` | 0.24446 / 0.06365 / 0.28189 | -0.00018 / +0.00019 / +0.00023 |
+| `tlevel=7` | 0.24479 / 0.06352 / 0.28145 | +0.00015 / +0.00006 / -0.00021 |
+| `gearly=1` | 0.24439 / 0.06303 / 0.28119 | -0.00025 / -0.00043 / -0.00047 |
+| `gearly=3` | 0.24440 / 0.06354 / 0.28194 | -0.00024 / +0.00008 / +0.00028 |
+| `center=0.4` | 0.24442 / 0.06341 / 0.28173 | -0.00022 / -0.00005 / +0.00007 |
+| `center=0.6` | 0.24481 / 0.06345 / 0.28161 | +0.00017 / -0.00001 / -0.00005 |
+| `K=96` | 0.24453 / 0.06410 / 0.28172 | -0.00011 / +0.00064 / +0.00006 |
+| `sdw=0 sdc=1` | 0.24373 / 0.06341 / 0.28072 | -0.00091 / -0.00005 / -0.00094 |
+| `so2=0.5` | 0.24553 / 0.04125 / 0.28163 | +0.00089 / -0.02221 / -0.00003 |
+
+- Best sum is `K=96` with +0.00053 (as A28 found natively: SSP1-2.6 likes fewer members, the others are flat). Every other row is inside +-0.0003 or negative. The settings of the best file sit at a flat optimum on today's base as well.
+- `so2=0.5`: +0.0009 on SSP3-7.0 and -0.022 on SSP1-2.6, the 12-09 pattern (-0.011 then) and twice as large: with rain mapping on, the sulphur column also enters the rain quantile fit at full weight (`docs/COMPONENTS_1213.md`). Not a candidate.
+- The six added rows (`tlevel=1`, `spread=0`, `wscale` 0.5 and 1.5 with `wcand=1.74`, `hist=0`, `same=0.6,0.31`) are running; A36 stays open until they are read.
+
 ## 12-12 22:46 IST: last workflow of the session: public recipes against ours (`docs/COMPONENTS_1213.md`); A36 sweep running
 
 - User: "create a plan ... i will start a new session", then "run a last workflow". Plan: `plans/NEXT_SESSION.md`.
