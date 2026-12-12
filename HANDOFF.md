@@ -2,7 +2,8 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-12 19:18 IST (read first)
+## STATUS 12-13 00:49 IST (read first)
+- **A36 sweep finished and CLOSED: 16 options re-run on the current base, none meets the gate (tables in `EXPERIMENTS.md`). Nothing is running. The 12-13 slot is open from 05:30 IST; no gated file exists. Start from `plans/NEXT_SESSION.md` (steps 2 and 3 are done; the queue is step 2's list).**
 - **22:46: `docs/COMPONENTS_1213.md` written (public recipes against ours: 13 differences never tested, 8 on an old base only; queue in `plans/NEXT_SESSION.md` step 2). The A36 lite sweep (16 rows) runs in the background: read `cache/log_lcv_1212_sw_*.txt`, compare with 0.24464 / 0.06346 / 0.28166, log every row, finish missing rows.**
 - **Next session: start from `plans/NEXT_SESSION.md` (written 12-12 19:18): state, measured limits, working target 0.108-0.111 (top of the rule-compliant plateau), work plan in five steps, traps.** Since the last line below: A35 (`amp` 0.85 / 0.95 / 1.0) and `asym` re-run on the current base, both flat and closed; `CLAUDE.md` updated; nothing is running; no idea is open; the 12-12 slot stays held.
 - **17:58: community refresh: a new team at 0.11726 after three uploads (rank 2), ours rank 53 of 435. Divergence pass 5 and its five checks (workflow, each re-run by a skeptic): all killed or no lever; ceiling re-measured at 0.114-0.116 on the board. User said "Keep searching anyway" (12-12). Known non-score issue: thresholds come from the packed hist store (WSDI / CSDI / R95p differ from the official path in up to 2.6 % of member-year values, score effect about 1e-6; relevant only for a recompute).**

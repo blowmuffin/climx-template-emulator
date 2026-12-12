@@ -2,6 +2,21 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 00:49 IST: A36 sweep, the six added rows: none meets the gate; A36 CLOSED (16 rows)
+
+| option | SSP3-7.0 / SSP1-2.6 / SSP5-8.5 | change against 0.24464 / 0.06346 / 0.28166 | first two together |
+|---|---|---|---|
+| `tlevel=1` | 0.24508 / 0.06316 / 0.28106 | +0.00044 / -0.00030 / -0.00060 | +0.00014 |
+| `spread=0` | 0.24331 / 0.06343 / 0.27915 | -0.00133 / -0.00003 / -0.00251 | -0.00136 |
+| `wscale=0.5 wcand=1.74` | 0.24461 / 0.06323 / 0.28440 | -0.00003 / -0.00023 / +0.00274 | -0.00026 |
+| `wscale=1.5 wcand=1.74` | 0.24501 / 0.06352 / 0.28292 | +0.00037 / +0.00006 / +0.00126 | +0.00043 |
+| `hist=0` | 0.24348 / 0.05945 / 0.28163 | -0.00116 / -0.00401 / -0.00003 | -0.00517 |
+| `same=0.6,0.31` | 0.24503 / 0.06392 / 0.28231 | +0.00039 / +0.00046 / +0.00065 | +0.00085 |
+
+- No row reaches +0.001 on SSP3-7.0 + SSP1-2.6. **A36 is closed by its written gate.**
+- Two rows are positive on all three hold-outs and stay below the line: `same=0.6,0.31` (a share of members from the same calendar year in 2015 and 2016; +0.00085 on the two, +0.00065 on SSP5-8.5; natively it lost -0.0003 / -0.0001 on 12-08, on a base without rain mapping) and `wscale=1.5 wcand=1.74` (weighted draws with repeats over the whole hold-out pool; +0.00043 and +0.00126 on SSP5-8.5). Sixteen rows were tried, so two small all-positive rows are what chance gives; they are recorded, not candidates. A combination or a native run of either is a new idea and needs its own row and gate.
+- `spread=0` (-0.0013 / 0 / -0.0025) and `hist=0` (-0.0012 / -0.0040 / 0) confirm that the spread response and the historical years in the pool earn their place on today's base.
+
 ## 12-12 23:59 IST: A36 sweep, first ten rows (lite, current base): none meets the gate
 
 Gate (written before the runs): SSP3-7.0 + SSP1-2.6 at least +0.001, neither below -0.0003, SSP5-8.5 not below -0.0005. Logs `cache/log_lcv_1212_sw_*.txt`.
