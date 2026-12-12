@@ -12,6 +12,7 @@ Workflow wf_009b0425-56b (Opus build from `plans/BUILD_v17_tilt_clip.md`, then s
 | `sclip=0.2` | 0.24451 / 0.06346 / 0.28151 | -0.00013 / 0.00000 / -0.00015 | -0.00013 | fail |
 
 - tilt does what it should on the SSP2-4.5 build (`cache/log_a39_tilt_gap.txt`): signed T gap -0.127 -> +0.0002 K overall, late -0.261 -> +0.0005; rain late -0.367 -> -0.080; 13 % of T members change. On the hold-outs it barely acts (126 has no gap; 370 / 585 have no warmer templates: late gap unchanged at -0.889 / -1.738), as the A39 row said before the run. The SSP2-4.5 effect is untestable on these hold-outs, so it stays closed for this deadline.
+- Interior windows (`research/v9_scores.py window`, 02:14): tilt on SSP5-8.5 in-range years 2015-2083 +0.00011, but 2015-2040 -0.00083 (126) / -0.00062 (585); sclip in-range -0.00030. The interior check does not rescue either.
 - sclip clips 2.8-3.2 % of cell-months; `sclip=0.3` was not run (it lies between 0.2 and off, both below the line).
 - Code: keys `tilt`, `sclip` in `src/core.py`, `src/pipeline.py`, `research/lite_cv.py`, off by default (the pipeline path with them on was never executed).
 
