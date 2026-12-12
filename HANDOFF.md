@@ -2,7 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-13 01:41 IST (read first)
+## STATUS 12-13 04:58 IST (read first)
+- **Board 0.10524: `native_K160_v14k_f64.parquet` (ref 59776679) uploaded 04:54 under the user's slot-end authorization; new best (v11kp 0.10490).** Finals to select by score: v14k and v11kp. The 12-13 UTC slot opens 05:30 IST and ends 05:30 IST 12-14.
+- Closed tonight with numbers: A37 (a, c gave reasons; b, d nothing), A38, A39 `tilt`, A40 `sclip`, A41 (native: `same_frac` fails; `wscale=1.5 wcand=1.74` +0.00029 / +0.00002 / +0.00092, below its line but positive on all six measurements).
+- **On Kaggle:** `climx-emu-b16` (pushed 04:57): build of v11kp + `wscale=1.5 wcand=1.74` -> `native_K128_v16ws`. It is the fallback for the 12-14 05:00 slot-end upload (not a gated file). To do: download to `cache/b16`, `research/check_build.py` (reference file inside the script: switch to v14k or keep v11kp, the one-change base), f64 copy + SHA-256, ledger row 15, blind review.
+
+## STATUS 12-13 01:41 IST
 - **User goal 12-13 ~01:35 (/goal): "make sure that before todays slot goes to waste u also upload the best we have at 30 before the slot goes to waste ... keep improving".** Read as a standing authorization: about 30 min before each slot resets (05:00 IST for a 05:30 reset; for 12-15, before the 16:29 deadline), if no gated file exists, upload the best checked file not yet uploaded. It overrides the 01:15 "option A" for the end of each slot only. Competition rules unchanged.
 - Today's candidate at 05:00 IST: `subs/native_K160_v14k_f64.parquet` (ledger row 14, SHA-256 e470df2c...82e1a2 re-checked 01:40, blind review clean with notes). Background wake at 04:55 IST.
 - **On Kaggle (pushed 01:43):** `climx-emu-v26a` (370), `-v26b` (126); `-v26c` (585) is pushed by a background loop when a GPU frees. Each has 3 variants: v11kp reference, `same_frac=[0.6,0.31]`, `wscale=1.5 wcand=1.74` (gate `IDEAS.md` A41). If the session died: push v26c by hand, `kernels output ayushkasare/climx-emu-v26X -p cache/v26X`, grep `LOSO`.

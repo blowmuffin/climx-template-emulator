@@ -4,7 +4,7 @@ Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.
 
 ## 12-13 04:55 IST: upload of `native_K160_v14k_f64.parquet` (ref 59776679) under the user's slot-end authorization; A41 CLOSED
 
-- **Upload** 04:54:56 IST (Kaggle time 12-12 23:25 UTC, the 12-12 UTC slot that the user had held): `subs/native_K160_v14k_f64.parquet`, SHA-256 e470df2c98c14ed57a8f7074a40d69b5765e870cdc15d4af1c561b4eff82e1a2 (re-checked before the upload), ledger row 14, message "native K160 v14k: v11kp with 160 temperature members". Status PENDING at 04:55. Reason: the user's goal (12-13 ~01:35) to upload the best we have about 30 min before a slot is lost; no gated file existed (A37-A41 closed tonight).
+- **Upload** 04:54:56 IST (Kaggle time 12-12 23:25 UTC, the 12-12 UTC slot that the user had held): `subs/native_K160_v14k_f64.parquet`, SHA-256 e470df2c98c14ed57a8f7074a40d69b5765e870cdc15d4af1c561b4eff82e1a2 (re-checked before the upload), ledger row 14, message "native K160 v14k: v11kp with 160 temperature members". **Public score 0.10524** (read 04:58; v11kp 0.10490, +0.00034; ledger predicted about 0.1050, an even chance of +0.0001). Reason: the user's goal (12-13 ~01:35) to upload the best we have about 30 min before a slot is lost; no gated file existed (A37-A41 closed tonight).
 - **A41 native hold-outs complete** (`cache/v26a|b|c/*.log`; the reference variant reproduces 0.18127 / 0.04113 / 0.21639):
 
 | variant | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 | 370 + 126 | gate |
