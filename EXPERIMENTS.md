@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 18:37 IST: reading of the two scores above our measured ceiling (inference, not a finding)
+
+Measured: a perfect expected-value emulator scores about 0.114-0.116 on the board (12-11, re-measured 12-12 with a skeptic's re-run). The truth is one realization with white year-to-year noise, and the legitimate inputs (prescribed emissions and greenhouse-gas series) hold nothing about that realization (`docs/DATA_AUDIT.md` G). A score above the ceiling therefore needs either (a) information about the SSP2-4.5 realization itself, which the rules do not provide (the NorESM2-MM SSP2-4.5 run is public CMIP6 output, banned as external data), (b) index-level methods from before the 10-15 clarification (the 0.1246 dates from 10-02), or (c) an error in our ceiling (the board conversion factor 0.58 is the weakest part). We cannot tell which, and nothing follows for our files: (a) and (b) are closed to us by `RULES.md`. Practical consequence: the rule-compliant field is the plateau up to about 0.111, 0.006 above us, and finalists are recomputed from code by the organizers.
+
 ## 12-12 18:36 IST: A35, mapping-shift strength on the current base (lite): 0.9 stays, CLOSED
 
 Gate written before the run (`IDEAS.md` A35). Reference 0.24464 / 0.06346 / 0.28166 (SSP3-7.0 / SSP1-2.6 / SSP5-8.5). `amp` 0.85: 0.24322 / 0.06358 / 0.28028 (-0.00142 / +0.00012 / -0.00138); 0.95: 0.24523 / 0.06328 / 0.28106 (+0.00059 / -0.00018 / -0.00060); 1.0: 0.24494 / 0.06310 / 0.27862 (+0.00030 / -0.00036 / -0.00304). The optimum is flat between 0.9 and 0.95 on SSP3-7.0 and falls on both sides on SSP5-8.5; nothing reaches the +0.001 line. No native run. Also done 18:2x: `CLAUDE.md` updated (user: /init), `research/check_build.py` kept in the repo.
