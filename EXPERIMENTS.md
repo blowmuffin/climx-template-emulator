@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 11:32 IST: `native_K128_v15h1850` built and checked; kept as an unoffered file (A31 failed its gate)
+
+Build `climx-emu-b15`: pool 419 years (hist 1850-2013: 82 + 29 + 53), land T K=128 `|dg|` mean 0.343 max 0.854, 272 templates; rain K=200, `|dg|` 0.495, 319 templates. Checks against v11kp: 4,755,456 rows, order right, finite, `common.check_submission` passed, every land mean inside the range of the three truths. All 15 indices change (ocean cells too, as expected: they are built from the same pool and are not scored). Largest land-mean moves sit in 2015-2040: WSDI -0.13 d, GSL +0.09 d, SU +0.06 d, CSDI +0.025 d; after 2070 the temperature indices move by less than 0.025 units and R95p by +0.23 mm. float32 SHA-256 10d0ca114164871190ee18aae69e55520eed1a5834e9d53fe85972d8db5f5063; f64 copy `subs/native_K128_v15h1850_f64.parquet` cc4ae941fcf60596124e3663283d48aff920c4e7e1ad38e0e9544323aebbf662. No ledger row, no blind review, not offered: the hold-outs said -0.00073 / +0.00112 / -0.00083 and the user holds slots for gate-passed files.
+
 ## 12-12 11:10 IST: divergence pass 4 (20 ideas, `research_notes/divergence_pass_4/ideas.md`); A34 (half mixture of the 1961 and 1850 pools) killed by its first test
 
 - Proposer: fresh agent on the session's model (passes 2 and 3 were Opus), blind to HANDOFF / EXPERIMENTS / plans, given measured facts only. Its own verdict: no idea worth +0.002.
