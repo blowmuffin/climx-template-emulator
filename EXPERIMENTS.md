@@ -2,6 +2,18 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 01:25 IST: A37 (four free counts) and A38 (aerosol species in the driver), workflow wf_f9e3e518-df0, each re-checked by a skeptic
+
+Gates written in `IDEAS.md` at 01:11 before any run. Scripts `research/a37a_pick_gap.py`, `a37b_order.py`, `a37c_spread_slope.py`, `a37d_wet_trend.py`, `a38_aerosol_species.py`; logs `cache/log_a37_{a,b,b245,c,d}.txt`, `cache/log_a38.txt`. Skeptics re-ran a, c, d and A38 (identical output) and confirmed all five verdicts.
+
+| item | measured | gate | verdict |
+|---|---|---|---|
+| A37a pick gap (template minus target level) | SSP2-4.5 build, T (K=128): +0.074 / -0.168 / -0.261 K (2015-40 / 41-70 / 71-00), low -0.286 in 2085; rain (K_pr=200): +0.075 / -0.224 / -0.367. Hold-outs T: 126 about 0; 370 -0.889 and 585 -1.738 late (extrapolation, no warmer templates exist). Reconstruction matches the b11 build log exactly (pool 308, mean abs gap 0.343, max 0.854, 261 templates used) | abs < 0.1 K in every period: drop | **kept: reason for a pick-tilt row.** Size: a level gap, not a field bias; with amp=0.9 about 0.1 x 0.26 = 0.026 K remains late. The hold-outs cannot test a tilt well (126 has no gap, 370 and 585 have no warmer templates); SSP2-4.5 is interior |
+| A37b temperature order | lite, every member: SSP3-7.0 hold-out 1,913 of 626.8 M land cell-days (0.00031 %; depth mean 0.085, max 0.55 K), all created by the mapping; lite SSP2-4.5 0.00001 %. Run reproduces 0.24464 | < 0.1 %: drop | **dropped** (300x below; native rate not measured) |
+| A37c spread slope above 0.2 per K | lite, all four fits: 2.9-3.0 % of temperature cell-months, area-weighted 0.91-1.04 %; all at 68N / 83N, mostly negative | < 1 %: drop | **kept by the letter** (unweighted 3 %; area-weighted on the line). A clip option is the test |
+| A37d trend of the CDD / CWD / R10mm gap | native saved arrays (v22a/b/c last variant = reference rain path, checked): t values below 2 except R10mm on 126 (-2.6 to -2.8) and CWD on 585 (+4.1 to +5.6, AR1); signs disagree across hold-outs. Oracle that removes the region gap trends exactly: total-score -0.00007 to +0.00009 per index and hold-out, sum about -0.0003 | below noise on all three: drop | **kept by the letter, no lever by size**: even a perfect removal of the trends does not gain (oracle at or below +0.0001); no wet-day row |
+| A38 aerosol species | reference reproduced (0.1076 / 0.0325 / 0.0536 K, diff 0). LOSO rmse 126 / 370 / 585: bc 0.110 / 0.200 / 0.096; oc 0.133 / 0.181 / 0.137; split SO2 0.127 / 0.035 / 0.062. SSP2-4.5 path moves at most 0.011 / 0.004 / 0.017 K | all three below reference and path moves 0.03 K | **closed** (worse on every hold-out, path does not move) |
+
 ## 12-13 00:49 IST: A36 sweep, the six added rows: none meets the gate; A36 CLOSED (16 rows)
 
 | option | SSP3-7.0 / SSP1-2.6 / SSP5-8.5 | change against 0.24464 / 0.06346 / 0.28166 | first two together |

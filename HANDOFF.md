@@ -4,7 +4,8 @@
 
 ## STATUS 12-13 01:15 IST (read first)
 - **User decision 12-13 01:15 ("option A"): the slot rule stays strict for the last three slots. A slot goes only to a file whose mechanism passed its gate; the K=160 draw (`native_K160_v14k_f64.parquet`) and the 1850 file are not offered again unless the user asks. Unused slots are accepted.** The working-target question (plateau top 0.108-0.111 vs first place) is unanswered.
-- **Running:** workflow `wf_f9e3e518-df0` (A37 four free counts, A38 aerosol species in the driver; gates in `IDEAS.md`, commit cb737ff), serial light local jobs, logs `cache/log_a37_*.txt`, `cache/log_a38.txt`. If the laptop restarted: resume it with the script under the session's workflows folder, or run the items by hand.
+- **01:25: workflow done (A37/A38, `EXPERIMENTS.md` 12-13 01:25).** A38 closed (worse on every hold-out); A37b dropped; A37d no lever by size. Two reasons for new code remain: A37a (SSP2-4.5 build picks run 0.26 K cooler than the target late; a pick tilt in `core.nearest_picks`) and A37c (3 % of cell-months with spread slope above 0.2 per K; a slope clip). Neither has a row or gate yet; nothing runs.
+- (done) workflow `wf_f9e3e518-df0` (A37 four free counts, A38 aerosol species in the driver; gates in `IDEAS.md`, commit cb737ff), serial light local jobs, logs `cache/log_a37_*.txt`, `cache/log_a38.txt`. If the laptop restarted: resume it with the script under the session's workflows folder, or run the items by hand.
 
 ## STATUS 12-13 00:49 IST
 - **A36 sweep finished and CLOSED: 16 options re-run on the current base, none meets the gate (tables in `EXPERIMENTS.md`). Nothing is running. The 12-13 slot is open from 05:30 IST; no gated file exists. Start from `plans/NEXT_SESSION.md` (steps 2 and 3 are done; the queue is step 2's list).**
