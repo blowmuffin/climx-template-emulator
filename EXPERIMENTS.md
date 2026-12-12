@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 10:55 IST: the truth's noise re-measured natively (white); divergence pass 4 started
+
+- `research/red_noise_ar1.py` (diagnostic, native truth arrays of `cache/v22a/b/c`, log `cache/log_red_noise.txt`): lag-1 autocorrelation of the truth's residual from a cubic, mapped to an AR(1) coefficient by simulation through the same cubic removal. Region mean per index: phi 0.00 to +0.13 (largest WSDI +0.13, temperature indices +0.04 to +0.09, rain 0.00 to +0.05). The noise variance of the truth's 86-year mean is 0.0115-0.0154 of the residual variance against 0.0116 for white noise. Same finding as 12-08 point 2 (`research/red_noise.py`, block means), now with the cubic's own effect removed: the offset above 0.012 of the variance (rain 0.021-0.036, temperature up to 0.07 on SSP1-2.6) is not decadal variability of the truth. No new lever follows from it.
+- Divergence pass 4 (skill `divergence-pass`): fresh proposer on a different model than passes 2 and 3, ban list = `IDEAS.md` + both earlier pass files, aimed at the 86-year offset and at interior validation designs. Output `research_notes/divergence_pass_4/ideas.md`; top ideas are checked against code and logs before any enters `IDEAS.md`.
+
 ## 12-12 10:48 IST: the user holds the 12-12 slot; `native_K160_v14k` not uploaded
 
 Asked with the file checks, the blind review and the conflict between the plan's fallback rule and the playbook's gate rule stated. Answer: "No, hold the slot". Taken as: slots go only to files whose mechanism passed its gate; plain draws are not proposed again without a new reason. `climx-emu-b15` (hist from 1850) stays an unoffered option.
