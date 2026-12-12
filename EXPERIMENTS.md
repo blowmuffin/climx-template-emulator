@@ -2,6 +2,18 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 17:58 IST: divergence pass 5 (`research_notes/divergence_pass_5/ideas.md`): five first checks run by a workflow, each re-run and attacked by a skeptic; nothing survives as a lever
+
+User: "use workflow". Ten agents (five checks, five skeptics), local diagnostics on the saved native arrays (truth `v22a/b/c`, reference predictions `v23a` / `v23b` / `v19c`), scripts `research/p5_*.py`, logs `cache/log_*_p5*.txt`. Every reported number was reproduced by the skeptic's re-run. The proposer's code audit found no bug above 1e-4.
+
+1. **Ceiling per region and index** (`p5_ceiling.py`, `p5_ceiling_v.py`): our totals reproduce the kernel logs (0.18121 / 0.04112 / 0.21650). The differencing estimate (0.221 / 0.080) is inflated: the noise has lag-2 autocorrelation of -0.07 to -0.12 against -0.04 for shuffled years (an oscillation, not forced signal), which understates the noise variance by 10-15 % on SU, TR, FD, ID, WSDI. Defensible ceiling from trend residuals (degree 3 to 8): **0.197-0.200 on SSP3-7.0 and 0.060-0.062 on SSP1-2.6, a gap of 0.016-0.019 and 0.019-0.021, about 0.009-0.012 on the board**, i.e. a board ceiling of 0.114-0.116, as estimated on 12-11. The gap is diffuse: the ten largest (region, index) pairs hold 8 %, the top 30 hold 18-20 %; FD / ID / TR in regions 26, 16, 1, 34 recur on both hold-outs with 0.0002-0.0005 each. No pocket to work on.
+2. **Interior response by calendar-time mixing of the two other scenarios** (`p5_interior.py`): killed. Offset z2 lower by 0.5 in 1 of 46 regions (10 needed), 0 to 8 with other weights; a level-matched mix of the same two runs has the lower offset in every temperature index, so calendar matching adds nothing.
+3. **Warming rate as a second pick coordinate** (`p5_rate.py`, `p5_rate_v.py`): killed. The 5 % test passes for random orderings as well (7-41 of 46 regions), slopes have chance-level sign agreement between hold-outs (0.48-0.54), every transferred slope loses score.
+4. **Zero-side mirror of the saturated-cell rule** (`p5_zeroside.py`, `p5_zeroside_v.py`): the cells with 1-5 event years cost us -0.00166 / -0.00081 / -0.00101, but predicting exact zero there gains only +0.00076 / +0.00006 / +0.00008 with oracle cell choice (0.00045 of the first from one region), and a rule that chooses cells by the emulator's own rate gains +0.00001 or less at every threshold. Killed.
+5. **Official index code against the fast engine on mapped fields** (`p5_official.py`, lite stand-in with the native packing code): identical (worst 7.3e-5 sd, year 2100 and edited cells included) when both use the same hist. With thresholds from the unpacked hist file WSDI, CSDI and R95p differ in 2.6 % / 0.04 % / 1.1 % of member-year values, because `Store.thresholds` is computed from the packed hist (0.005 K steps, float16 rain). Estimated effect on the score about 1e-6; it matters only for a bit-for-bit recompute by the organizers (B4 / B5), not for the board. Native size not measured.
+
+State: no open idea. The board ceiling of this family stays at about 0.115, below the two top teams; how they get there is not visible in anything we can read.
+
 ## 12-12 11:46 IST: community refresh (a new team at 0.11726 in three uploads); regional offset map; divergence pass 5 started
 
 - **User, asked what to do with an exhausted search: "Keep searching anyway".**
