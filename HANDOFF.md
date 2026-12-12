@@ -2,7 +2,8 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-12 08:43 IST (read first)
+## STATUS 12-12 10:32 IST (read first)
+- **Waiting for the user's yes or no: `subs/native_K160_v14k_f64.parquet`** (SHA-256 e470df2c...e1a2, ledger row 14, predicted 0.1049, a plain draw by plan step 5; checks passed, blind review CLEAN WITH NOTES, answers in `EXPERIMENTS.md`). The 12-12 slot closes 05:30 IST 12-13. Command: `python -m kaggle competitions submit -c climx-main-track -f "subs/native_K160_v14k_f64.parquet" -m "native K160 v14k: 160 temperature members (plain draw)"`. K is not revisited after the result (N3).
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11).** The 12-12 slot is open (since 05:30 IST) and **no checked file is waiting for it**. Slots left: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST).
 - **09:44: `climx-emu-b14` pushed (v11kp with K=160, `native_K160_v14k`), the plan's fallback draw for the open 12-12 slot (ledger row 14, predicted 0.1050). To do: download to `cache/b14`, checks against v11kp, f64 copy + SHA-256, blind review, ask the user. No upload without the user's yes.**
 - **A33 (level-weighted fit) closed 09:42 on lite** (research key `fith=` in `lite_cv.py`): SSP1-2.6 wants pool size, SSP5-8.5 wants nearness; the present pool and fit sit at the balance (A28, A31, A32, A33).
