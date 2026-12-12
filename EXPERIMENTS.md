@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 10:33 IST: build `climx-emu-b15` (v11kp + `hist_from=1850`) pushed, as an option for a later slot, not a candidate
+
+Three slots remain after today (12-13, 12-14, 12-15) and no idea is open. A31 failed its gate (-0.00073 / +0.00112 / -0.00083), so by our rules this file is **not** a candidate. It is built so that the user can choose with a real file on the table: weighted like the SSP2-4.5 path between SSP1-2.6 and SSP3-7.0 (0.57 / 0.43) the hold-out change is +0.0003, and the SSP2-4.5 levels (maximum 289.24 K) stay below the range where the loss sat (SSP5-8.5 after 2070, SSP3-7.0 late SU). Against it: SSP3-7.0, the hold-out the board has followed so far, is down 0.0007, and the first 30 years got worse there. Name `native_K128_v15h1850`. After the build: checks against v11kp and the range check; a ledger row only if the user wants it considered.
+
 ## 12-12 10:32 IST: `native_K160_v14k` built and checked; blind review CLEAN WITH NOTES; ledger row 14 revised
 
 - **Build** `climx-emu-b14` (GPU): land T pool 308 years, K=160, `|dg|` mean 0.406 max 0.958, 269 templates; rain K=200 as v11kp (`|dg|` 0.497). float32 `subs/native_K160_v14k.parquet` SHA-256 e426b69a2cfcb79248a2ad79bde42b609338f66149842928e4fce5523ddae35f; upload copy `subs/native_K160_v14k_f64.parquet` SHA-256 **e470df2c98c14ed57a8f7074a40d69b5765e870cdc15d4af1c561b4eff82e1a2** (230,632,211 bytes).
