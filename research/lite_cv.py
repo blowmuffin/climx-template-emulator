@@ -21,6 +21,11 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
  donor=m,dmin,dmax,tol [donorctl=1] : build v15 (A29), rain realizations borrowed from up to m cells at grid distance
               [dmin, dmax] with rain-climate distance below tol (needs qdm); donorctl: donors around the column shifted
               by half the globe (control). Rain path only; logs the donor table, the pass time and donor - own
+ tilt=1     : build v17 (A39), balanced pick window: the K templates consecutive in level order whose mean level is
+              closest to the target, instead of the K nearest (temperature, rain and band picks); prints the mean signed
+              gap (template - target) by period with and without it. Not combined with wscale / so2sel
+ sclip=0.2  : build v17 (A40), slope per K of level of the fitted monthly log spread of the temperatures clipped to
+              [-sclip, sclip] (value at the pool's mean level unchanged); prints the share of cell-months clipped
  placebo=<seed> : build v9 (B1), the sulphur series of the active route (so2 and/or so2sel) replaced by a smooth random
               series (shared 1850-2014, own continuation per scenario), scaled to the real series' sd over the pool
 """
@@ -41,6 +46,8 @@ spread, use_hist, amp = bool(int(o.get("spread", 1))), bool(int(o.get("hist", 1)
 holds = o.get("holds", "ssp370,ssp126").split(",")
 same = [float(x) for x in o["same"].split(",")] if "same" in o else []
 quad, histfrom, drvmode = int(o.get("quad", 0)), int(o.get("histfrom", 1850)), o.get("drv", "fit")
+TK = dict(tilt=int(o["tilt"])) if int(o.get("tilt", 0)) else {}      # build v17 (A39); absent / 0 = off
+SCLIP = float(o.get("sclip", 0))                                     # build v17 (A40); absent / 0 = off
 torch.set_num_threads(4)
 
 # build v10 (IDEAS A7): template choice per latitude band. bands=N [bandw=5] [bandmap=0|1] [bandperm=1]
@@ -242,16 +249,28 @@ for hold in holds:
             _nla, _nlo = len(lite.META["lat"]), len(lite.META["lon"])
             rsp.fit_quantiles(qarr, box=qb, grid=(np.arange(_nla * _nlo), _nla, _nlo) if qb else None)
             opts = dict(opts, qdm=qd)
+        if SCLIP:                                      # build v17 (A40): clip of the log-spread slope (not with bands)
+            assert not NB, "sclip is not combined with bands"
+            if rsp is resp:
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+            _sh = rsp.clip_spread_slope(SCLIP)
+            print(f"   spread slope clip {SCLIP}: share of cell-months clipped "
+                  + " ".join(f"{v}={_sh[v]:.4f}" for v in ("tas", "tasmax", "tasmin")), flush=True)
         cpr_f, csd_f = float(o.get("cpr", 0)), float(o.get("csd", 0))      # build v13: rain / spread centring fractions
         cprctl = int(o.get("cprctl", 0))               # 1: years reversed (v13); 2: half-globe longitude shift (v14)
         cprconst = bool(int(o.get("cprconst", 0)))     # build v14 (A26): time-constant rain correction
         _lgrid = (np.arange(len(lite.META["lat"]) * len(lite.META["lon"])), len(lite.META["lat"]), len(lite.META["lon"]))
         for kind, kk in ([("both", k)] if kp == k else [("T", k), ("P", kp)]):
             if mb is None:
-                picks = nearest_picks(g, g_t, kk, sy, same)
+                picks = nearest_picks(g, g_t, kk, sy, same, **TK)
             else:
                 picks = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"],
-                                      **(mb["sel"] or {}))
+                                      **(mb["sel"] or {}), **TK)
+                if TK:                                   # build v17: signed gap by period, plain / tilt
+                    p0 = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"],
+                                       **(mb["sel"] or {}))
+                    print(f"   {kind} tilt: mean signed gap (template - target) by period, plain / tilt: "
+                          + pipeline.gap_by_period(Pp[:, 0], Pt[:, 0], p0, picks), flush=True)
                 if mb["sel"] is not None:
                     p0 = nearest_picks(Pp[:, 0], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"])
                     plist = [(kk_, jj, lite.META[kk_]["years"][jj]) for kk_, jj in pool]
@@ -264,7 +283,7 @@ for hold in holds:
                 assert mb is not None and rsp is resp and len(mb["src"]) == len(pool) and Pp.shape[1] == 1 and not cheat
                 r = np.zeros((86, 15, thr["tx90"].shape[1]), np.float64)
                 for b, bc in enumerate(BCELLS):
-                    pk = nearest_picks(bandL[b], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"])
+                    pk = nearest_picks(bandL[b], Pt[:, 0], kk, mb["same"], same, cfgm["wscale"], cfgm["wcand"], mb["exclude"], **TK)
                     Ppb = bandL[b][:, None] if BANDMAP else Pp
                     rb_ = Response().fit(mean, logsd, P_pool, smooth=sm, cells=bc)
                     cb = rb_.centring(mean, Ppb, pk, cfgm["center"], mb["src"], cells=bc)                         if (cfgm["center"] and kind != "P") else None

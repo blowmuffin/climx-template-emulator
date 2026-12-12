@@ -187,6 +187,17 @@ def pick_table(pool, src, picks, x2_pool, x2_tgt, g_pool, g_tgt, picks0=None, ye
     return rows
 
 
+def gap_by_period(g_pool, g_tgt, picks0, picks1) -> str:
+    """Build v17 (A39) diagnostic: mean signed level gap (template - target) per period (2015-44, 2045-72, 2073-2100)
+    of two pick tables, 'plain / tilt' in K."""
+    g_pool, g_tgt = np.asarray(g_pool, np.float64), np.asarray(g_tgt, np.float64)
+    out = []
+    for name, a, b in (("2015-44", 0, 30), ("2045-72", 30, 58), ("2073-2100", 58, 86)):
+        d = [float((g_pool[p[a:b]] - g_tgt[a:b, None]).mean()) for p in (picks0, picks1)]
+        out.append(f"{name} {d[0]:+.3f} / {d[1]:+.3f}")
+    return ", ".join(out)
+
+
 def print_pick_table(rows, head=""):
     for r in rows:
         s = r["share"]
@@ -236,7 +247,10 @@ def run(ctx, store, drv, target_key, thr, cfg):
     from nearby cells of the part's cell set (land only, needs qdm; core.donor_table / Response.donor_move), with
     donor_ctl (control: donors searched around the column shifted by half the globe).
     Build v16 (plans/BUILD_v16_hist1850.md; absent = 1961 = off): hist_from, first historical year of the template pool
-    (read by prepare(); store keys hist0 / hist1 of store part C count as hist everywhere)."""
+    (read by prepare(); store keys hist0 / hist1 of store part C count as hist everywhere).
+    Build v17 (plans/BUILD_v17_tilt_clip.md; absent = off): tilt=1 (A39, balanced pick window of nearest_picks, both the
+    temperature and the rain picks; logs the signed gap by period with and without it), sclip (A40, clip of the
+    log-spread slope per K of level of the temperatures, Response.clip_spread_slope; logs the share clipped)."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -263,6 +277,10 @@ def run(ctx, store, drv, target_key, thr, cfg):
         resp.set_halfyear(cfg.get("sd_warm", 1.0), cfg.get("sd_cold", 1.0))
         log(f"   {part} half-year spread strength: warm {cfg.get('sd_warm', 1.0)}, cold {cfg.get('sd_cold', 1.0)}; "
             f"warm months per cell, share of cells with Jul in warm half {resp.warm_m[6].mean():.3f}")
+    if cfg.get("sclip"):                                 # build v17 (A40): clip of the log-spread slope per K (temperatures)
+        sh = resp.clip_spread_slope(cfg["sclip"])
+        log(f"   {part} spread slope clip {cfg['sclip']}: share of cell-months clipped "
+            + " ".join(f"{v}={sh[v]:.4f}" for v in ("tas", "tasmax", "tasmin") if v in sh))
     resp = resp.to(store.device)
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
               asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), qdm=cfg.get("qdm", 0.0), **mb["opts"])
@@ -285,8 +303,14 @@ def run(ctx, store, drv, target_key, thr, cfg):
     Kp = min(cfg.get("K_pr", cfg["K"]) if part == "land" else cfg.get("K_ocean", 8), n)
     out = None
     for kind, K in ([("both", Kt)] if Kt == Kp else [("T", Kt), ("P", Kp)]):
+        tk = dict(tilt=cfg["tilt"]) if cfg.get("tilt") else {}       # build v17 (A39): balanced pick window
         picks = nearest_picks(P[:, 0], P_t[:, 0], K, mb["same"], cfg.get("same_frac", ()), cfg.get("wscale", 0.0),
-                              cfg.get("wcand", 1.0), mb["exclude"], **(mb["sel"] or {}))
+                              cfg.get("wcand", 1.0), mb["exclude"], **(mb["sel"] or {}), **tk)
+        if tk:
+            p0 = nearest_picks(P[:, 0], P_t[:, 0], K, mb["same"], cfg.get("same_frac", ()), cfg.get("wscale", 0.0),
+                               cfg.get("wcand", 1.0), mb["exclude"], **(mb["sel"] or {}))
+            log(f"   {part} {kind} tilt: mean signed gap (template - target) by period, plain / tilt: "
+                + gap_by_period(P[:, 0], P_t[:, 0], p0, picks))
         if mb["sel"] is not None:
             p0 = nearest_picks(P[:, 0], P_t[:, 0], K, mb["same"], cfg.get("same_frac", ()), cfg.get("wscale", 0.0),
                                cfg.get("wcand", 1.0), mb["exclude"])

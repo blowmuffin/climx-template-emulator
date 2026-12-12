@@ -209,6 +209,26 @@ class Response:
             self.extra[v] = torch.from_numpy(np.einsum("dm,mn->dn", self.M, c).astype(np.float32))
         return self
 
+    def clip_spread_slope(self, sclip: float) -> dict:
+        """Build v17 (A40, plans/BUILD_v17_tilt_clip.md): the slope per K of warming level (predictor column 0, the
+        level; further predictors untouched) of the fitted monthly log spread of every temperature entry of logsd
+        (tas, tasmax, tasmin and their _lo / _hi halves) is clipped to [-sclip, +sclip]. The fit is in P - P0 with P0
+        the pool's mean predictor row, so the intercept is the fitted log spread at the pool's mean level and is left
+        as it is (that value is unchanged, as the plan asks). The daily coefficients are rebuilt from the clipped
+        monthly ones with the same month-to-day matrix (mapping); logsd_m (spread centring) holds the clipped values.
+        Rain has no spread response and is not touched. Idempotent. Returns the share of cell-months clipped per entry."""
+        s = float(sclip)
+        share = {}
+        for v in list(self.logsd_m):
+            c = self.logsd_m[v].astype(np.float64)                             # (p+1, 12, N)
+            sl = c[1]
+            share[v] = float((np.abs(sl) > s).mean())
+            c[1] = np.clip(sl, -s, s)
+            self.logsd_m[v] = c.astype(np.float32)
+            dev = self.logsd[v].device
+            self.logsd[v] = torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32)).to(dev)
+        return share
+
     def set_halfyear(self, warm: float = 1.0, cold: float = 1.0):
         """Build v9: strength of the fitted log-spread change, one value for each cell's warm half-year and
         one for its cold half-year. Warm half-year = the six consecutive calendar months (circular) with the
@@ -619,9 +639,38 @@ def largest_remainder(w, n: int) -> np.ndarray:
     return c
 
 
+def tilt_window(g_pool, cand, n_take, g0, near):
+    """Build v17 (A39, plans/BUILD_v17_tilt_clip.md): of the candidate pool entries cand (list of indices, eligible,
+    exclusions and same-year members already removed), sorted by level (stable on ties), the n_take consecutive ones
+    whose mean level is closest to the target level g0. Ties (within 1e-12 K): the window that shares most entries with
+    near (the plain nearest choice), then the lowest start. Returned in order of |level - g0| (stable), the order of
+    the plain choice, so member r keeps the meaning 'r-th nearest' for the rain tails."""
+    cand = np.asarray(cand, np.int64)
+    if n_take <= 0:
+        return []
+    if len(cand) <= n_take:
+        win = cand
+    else:
+        srt = cand[np.argsort(g_pool[cand], kind="stable")]
+        cs = np.concatenate([[0.0], np.cumsum(g_pool[srt])])
+        gap = np.abs((cs[n_take:] - cs[:-n_take]) / n_take - g0)                 # (len - n_take + 1,) windows
+        best = np.flatnonzero(gap <= gap.min() + 1e-12)
+        if len(best) > 1:
+            ns = set(int(i) for i in near)
+            ov = [sum(int(i) in ns for i in srt[s:s + n_take]) for s in best]
+            best = best[np.argmax(ov)]                                           # first maximum = lowest start
+        else:
+            best = best[0]
+        win = srt[best:best + n_take]
+    return list(win[np.argsort(np.abs(g_pool[win] - g0), kind="stable")])
+
+
 def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1.0, exclude=None,
-                  x2_pool=None, x2_tgt=None, x2_scale=0.0):
+                  x2_pool=None, x2_tgt=None, x2_scale=0.0, tilt=0):
     """(n_years, K) pool indices: the K nearest templates in warming level for each target year.
+    tilt=1 (build v17, A39): instead of the K nearest, the K entries consecutive in level order whose mean level is
+    closest to the target (tilt_window); same-year members are kept and the window is chosen for the other K - n;
+    not combined with wscale or x2_scale (raises). 0 = off (present behaviour, bit-identical).
     x2_scale > 0 (build v9, template choice in two dimensions): distance = sqrt(dg^2 + (x2_scale * dx2)^2)
     with a second coordinate x2 (log sulphur) of the pool entries and target years; everything else
     (same-year share, exclusions, distance-weighted repeats on this distance) is unchanged. 0 = level only.
@@ -631,6 +680,10 @@ def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1
     wscale > 0: distance-weighted repeats; the remaining members are spread over the round(wcand*n)
     nearest templates with counts proportional to exp(-|dg| / wscale) (largest remainder).
     exclude: pool indices that are never picked as nearest templates (duplicated same-year entries)."""
+    if tilt not in (0, 1, 0.0, 1.0, False, True):
+        raise ValueError(f"tilt={tilt}: only 0 and 1 are implemented")
+    if tilt and (wscale or x2_scale):
+        raise ValueError("tilt is not combined with wscale or x2_scale")
     g_pool, g_tgt = np.asarray(g_pool, np.float64), np.asarray(g_tgt, np.float64)
     dist = np.abs(g_pool[None, :] - g_tgt[:, None])
     if x2_scale:
@@ -645,10 +698,13 @@ def nearest_picks(g_pool, g_tgt, K, same=None, same_frac=(), wscale=0.0, wcand=1
         n = int(round(f * K))
         sm = list(same[j]) if (n and same and j < len(same) and same[j]) else []
         n = n if sm else 0
-        if not n and not wscale:
+        if not n and not wscale and not tilt:
             continue
         cand = [i for i in order[j] if i not in set(sm)] if sm else list(order[j])
-        if wscale:
+        if tilt:                                                                 # build v17: balanced window, eligible entries only
+            elig = [i for i in cand if np.isfinite(dist[j, i])]
+            rest = tilt_window(g_pool, elig, K - n, g_tgt[j], elig[: K - n])
+        elif wscale:
             nc = max(1, int(round(wcand * (K - n))))
             cand = np.array(cand[:nc])
             cnt = largest_remainder(np.exp(-dist[j, cand] / wscale), K - n)

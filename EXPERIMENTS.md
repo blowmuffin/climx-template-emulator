@@ -2,6 +2,19 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 02:11 IST: A39 (`tilt=1`) and A40 (`sclip=0.2`) on lite: both fail the gate, CLOSED
+
+Workflow wf_009b0425-56b (Opus build from `plans/BUILD_v17_tilt_clip.md`, then serial lite runs, then a skeptic that read the diff and logs: code CONFIRMED). Off-path reproduction exact (`cache/log_lcv_1213_v17off.txt`: 0.24464 / 0.06346 / 0.28166; prediction arrays have the same SHA-256 as the qdm08kp200 runs).
+
+| option | SSP3-7.0 / SSP1-2.6 / SSP5-8.5 | change | first two together | gate |
+|---|---|---|---|---|
+| `tilt=1` | 0.24467 / 0.06326 / 0.28177 | +0.00003 / -0.00020 / +0.00011 | -0.00017 | fail |
+| `sclip=0.2` | 0.24451 / 0.06346 / 0.28151 | -0.00013 / 0.00000 / -0.00015 | -0.00013 | fail |
+
+- tilt does what it should on the SSP2-4.5 build (`cache/log_a39_tilt_gap.txt`): signed T gap -0.127 -> +0.0002 K overall, late -0.261 -> +0.0005; rain late -0.367 -> -0.080; 13 % of T members change. On the hold-outs it barely acts (126 has no gap; 370 / 585 have no warmer templates: late gap unchanged at -0.889 / -1.738), as the A39 row said before the run. The SSP2-4.5 effect is untestable on these hold-outs, so it stays closed for this deadline.
+- sclip clips 2.8-3.2 % of cell-months; `sclip=0.3` was not run (it lies between 0.2 and off, both below the line).
+- Code: keys `tilt`, `sclip` in `src/core.py`, `src/pipeline.py`, `research/lite_cv.py`, off by default (the pipeline path with them on was never executed).
+
 ## 12-13 01:25 IST: A37 (four free counts) and A38 (aerosol species in the driver), workflow wf_f9e3e518-df0, each re-checked by a skeptic
 
 Gates written in `IDEAS.md` at 01:11 before any run. Scripts `research/a37a_pick_gap.py`, `a37b_order.py`, `a37c_spread_slope.py`, `a37d_wet_trend.py`, `a38_aerosol_species.py`; logs `cache/log_a37_{a,b,b245,c,d}.txt`, `cache/log_a38.txt`. Skeptics re-ran a, c, d and A38 (identical output) and confirmed all five verdicts.
