@@ -2,7 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-13 00:49 IST (read first)
+## STATUS 12-13 01:15 IST (read first)
+- **User decision 12-13 01:15 ("option A"): the slot rule stays strict for the last three slots. A slot goes only to a file whose mechanism passed its gate; the K=160 draw (`native_K160_v14k_f64.parquet`) and the 1850 file are not offered again unless the user asks. Unused slots are accepted.** The working-target question (plateau top 0.108-0.111 vs first place) is unanswered.
+- **Running:** workflow `wf_f9e3e518-df0` (A37 four free counts, A38 aerosol species in the driver; gates in `IDEAS.md`, commit cb737ff), serial light local jobs, logs `cache/log_a37_*.txt`, `cache/log_a38.txt`. If the laptop restarted: resume it with the script under the session's workflows folder, or run the items by hand.
+
+## STATUS 12-13 00:49 IST
 - **A36 sweep finished and CLOSED: 16 options re-run on the current base, none meets the gate (tables in `EXPERIMENTS.md`). Nothing is running. The 12-13 slot is open from 05:30 IST; no gated file exists. Start from `plans/NEXT_SESSION.md` (steps 2 and 3 are done; the queue is step 2's list).**
 - **22:46: `docs/COMPONENTS_1213.md` written (public recipes against ours: 13 differences never tested, 8 on an old base only; queue in `plans/NEXT_SESSION.md` step 2). The A36 lite sweep (16 rows) runs in the background: read `cache/log_lcv_1212_sw_*.txt`, compare with 0.24464 / 0.06346 / 0.28166, log every row, finish missing rows.**
 - **Next session: start from `plans/NEXT_SESSION.md` (written 12-12 19:18): state, measured limits, working target 0.108-0.111 (top of the rule-compliant plateau), work plan in five steps, traps.** Since the last line below: A35 (`amp` 0.85 / 0.95 / 1.0) and `asym` re-run on the current base, both flat and closed; `CLAUDE.md` updated; nothing is running; no idea is open; the 12-12 slot stays held.
