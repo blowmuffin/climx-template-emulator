@@ -5,6 +5,7 @@
 ## STATUS 12-13 01:41 IST (read first)
 - **User goal 12-13 ~01:35 (/goal): "make sure that before todays slot goes to waste u also upload the best we have at 30 before the slot goes to waste ... keep improving".** Read as a standing authorization: about 30 min before each slot resets (05:00 IST for a 05:30 reset; for 12-15, before the 16:29 deadline), if no gated file exists, upload the best checked file not yet uploaded. It overrides the 01:15 "option A" for the end of each slot only. Competition rules unchanged.
 - Today's candidate at 05:00 IST: `subs/native_K160_v14k_f64.parquet` (ledger row 14, SHA-256 e470df2c...82e1a2 re-checked 01:40, blind review clean with notes). Background wake at 04:55 IST.
+- **On Kaggle (pushed 01:43):** `climx-emu-v26a` (370), `-v26b` (126); `-v26c` (585) is pushed by a background loop when a GPU frees. Each has 3 variants: v11kp reference, `same_frac=[0.6,0.31]`, `wscale=1.5 wcand=1.74` (gate `IDEAS.md` A41). If the session died: push v26c by hand, `kernels output ayushkasare/climx-emu-v26X -p cache/v26X`, grep `LOSO`.
 - **Running:** workflow `wf_009b0425-56b` (A39 `tilt`, A40 `sclip`, plan `plans/BUILD_v17_tilt_clip.md`, gates in `IDEAS.md`; edits `src/core.py`, `src/pipeline.py`, `research/lite_cv.py`: no `make.emu` until it is reviewed and committed).
 
 ## STATUS 12-13 01:15 IST
