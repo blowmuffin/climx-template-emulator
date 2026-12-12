@@ -231,6 +231,13 @@ for hold in holds:
             qarr = np.stack([pr_quantiles(get(i)["pr"], month=qmo).numpy() for i in range(len(pool))])
             if rsp is resp:
                 rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+            if "fith" in o:                            # A33 (research key): level-weighted fit, weight by distance to the target's level range
+                _g, _lo, _hi = np.asarray(Pp[:len(pool), 0], np.float64), float(np.min(Pt[:, 0])), float(np.max(Pt[:, 0]))
+                _d = np.clip(_lo - _g, 0, None) + np.clip(_g - _hi, 0, None)
+                _w = np.exp(-0.5 * (_d / float(o["fith"])) ** 2)
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)], weights=_w)
+                print(f"   level-weighted fit h={o['fith']}: target range {_lo:.2f}..{_hi:.2f}, pool {_g.min():.2f}..{_g.max():.2f}, "
+                      f"effective years {(_w.sum() ** 2 / (_w ** 2).sum()):.0f} of {len(_w)}, weight below 0.5: {(_w < 0.5).sum()}")
             qb = int(o.get("qbox", 0))                 # build v13: relative smoothing of the quantile slopes (code check only)
             _nla, _nlo = len(lite.META["lat"]), len(lite.META["lon"])
             rsp.fit_quantiles(qarr, box=qb, grid=(np.arange(_nla * _nlo), _nla, _nlo) if qb else None)

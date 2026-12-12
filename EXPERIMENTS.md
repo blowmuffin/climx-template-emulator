@@ -2,6 +2,21 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 09:42 IST: A33 (level-weighted response fit) fails on lite; half of the reading behind it is wrong
+
+Research key `fith=<h>` in `research/lite_cv.py` (weight exp(-0.5 (d/h)^2), d = distance of a pool year's level from the target's level range; off = identical, the key is only read when given). Logs `cache/log_lcv_1212_a33_<tag>.txt`. Against 0.24464 / 0.06346 / 0.28166:
+
+| setting | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 | effective years (126 hold-out) |
+|---|---|---|---|---|
+| pool 1961, h = 1.0 | -0.00002 | -0.00025 | +0.00044 | 193 of 223 |
+| pool 1961, h = 0.5 | -0.00024 | -0.00055 | +0.00100 | 148 of 223 |
+| pool 1850, h = 1.0 | -0.00042 | +0.00111 | +0.00020 | 302 of 334 |
+| pool 1850, no weights (12-11) | -0.00042 | +0.00151 | 0.00000 | 334 |
+
+- Gate: SSP3-7.0 + SSP1-2.6 is -0.0003, -0.0008 and +0.0007 (needed +0.001). Failed at every setting.
+- The prediction was a gain on SSP1-2.6 and SSP5-8.5 at once. SSP5-8.5 gains when cold years are down-weighted, as predicted. **SSP1-2.6 loses when the hot years are down-weighted**, in step with the number of effective years. So on the low-warming hold-out the pool's size is what counts, whatever the level of the years; on the high-warming one nearness counts. The two hold-outs do not ask for the same thing in different places, they ask for opposite things: one is limited by noise, the other by the straight-line response.
+- SSP2-4.5 lies between and nothing in the training data says which side wins there. A33 closed; with A28, A31 and A32 this is four independent runs showing the present pool and fit sit at the balance point of the two hold-outs.
+
 ## 12-12 09:08 IST: A32 (later start of the historical pool) fails on lite; the start year trades the hold-outs against each other
 
 Lite, `Kp=200`, v11kp cfg, logs `cache/log_lcv_1212_a32_h1976.txt`, `..._h1991.txt`; with the 1850 run of 12-11:
