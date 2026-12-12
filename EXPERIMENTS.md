@@ -2,6 +2,18 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 08:43 IST: A31 (historical pool from 1850) natively: gate failed, CLOSED
+
+`climx-emu-v24a/b` (GPU, started after the quota reset) and `-v25a/b/c` (CPU), stride 3, v11kp cfg + `hist_from=1850`; logs `cache/v24a`, `v24b`, `v25a`, `v25b`, `v25c`. GPU and CPU agree to five decimals on both hold-outs that ran twice. Pool 334 years (223 + 111); the picks are unchanged (`|dg|` 0.654 / 0.495 / 0.903 as before).
+
+| hold-out | reference (`K_pr=200`) | `hist_from=1850` | change | late |
+|---|---|---|---|---|
+| SSP3-7.0 | 0.18127 | 0.18054 | -0.00073 | 0.05503 -> 0.05580 |
+| SSP1-2.6 | 0.04113 | 0.04225 | +0.00112 | 0.01184 -> 0.01301 |
+| SSP5-8.5 | 0.21639 | 0.21556 | -0.00083 | 0.06349 -> 0.06053 |
+
+Gate (IDEAS A31): SSP3-7.0 is below by more than 0.0002, SSP5-8.5 by more than 0.0005, and the sum of the first two is +0.00039 (needed +0.0005). Three conditions fail. The lite pattern is confirmed in sign (gain only on the low-warming hold-out) and the losses on the two warm hold-outs are larger natively than on lite. Weighted like the SSP2-4.5 path (0.57 / 0.43 of SSP1-2.6 / SSP3-7.0) the change is +0.0003, below the noise. `climx-emu-v24c` was never pushed and is not needed. The code stays behind `hist_from`, off by default; `climx-store-c` stays on Kaggle.
+
 ## 12-11 22:41 IST: GPU hold-outs still queued after 35 min; CPU copies `climx-emu-v25a/b/c` pushed
 
 User (22:39): only about 7 minutes of GPU quota were left when last seen. `climx-emu-v24a/b` have been QUEUED since 22:05 and `-v24c` is not pushed. The weekly quota resets on Saturday 05:30 IST (12-12). Fallback pushed 22:40: the same three hold-outs on CPU (`gpu=False`, same cfg, stride 3, `hist_from=1850`), which need no GPU quota; estimated 5-7 hours each from the CPU timings of 12-08. Two background jobs print whichever set finishes. The GPU set stays queued; if both finish, the two must agree to about 1e-4.

@@ -2,7 +2,14 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-11 21:14 IST (read first)
+## STATUS 12-12 08:43 IST (read first)
+- **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11).** The 12-12 slot is open (since 05:30 IST) and **no checked file is waiting for it**. Slots left: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST).
+- **A31 (historical pool from 1850) closed 12-12:** native -0.00073 / +0.00112 / -0.00083, gate failed. Everything opened on 12-11 is closed (A18-A20, A22-A24, A26-A31; divergence pass 3). Nothing runs locally or on Kaggle.
+- **GPU quota:** spent on 12-11 (user saw 7 min left); it reset Saturday 05:30 IST (the queued GPU runs started after it). Hold-outs also run on CPU with identical scores (`gpu=False`, 5-7 h at stride 3); use CPU unless the quota is known.
+- Measured ceiling: a perfect expected-value emulator is about 0.115 on the board (`research/ev_ceiling_native.py`); our gap is per-cell 86-year offsets (`research/ev_gap_parts.py`).
+- **Open for the user:** the two finals (v11kp 0.10490 and v9sat 0.10406 by score). No idea is open; a new one goes to `IDEAS.md` with its gate first.
+
+## STATUS 12-11 21:14 IST
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11 14:27).** The 12-11 slot is used; the next opens 05:30 IST 12-12. No checked file is waiting.
 - **In work: A31, historical years 1850-1960 in the native pool.** Lite gate met on the current base (-0.00042 / +0.00151 / 0.00000). Plan `plans/BUILD_v16_hist1850.md` (b6349f9); Opus agent building (store part C, cfg `hist_from`; edits `kernels/store_body.py`, `kernels/make.py`, `src/native.py`, `src/pipeline.py`: no `make.emu` before its commit). **Next, by the main session:** push `kernels/store_c` (private CPU notebook, reads the mirror `dtdoww/climx-full-resolution-data`), compare the logged SHA-256 of the 1850-1931 file with the Hugging Face id, then hold-outs `hist_from=1850` against the `K_pr=200` reference (0.18127 / 0.04113 / 0.21639), gate in `IDEAS.md` A31, blind review, build on the v11kp cfg, range check, ledger row 14.
 - Closed 12-11: A18-A20, A22-A24, A26-A30. Divergence pass 3 done; a perfect expected-value emulator is about 0.115 on the board (`research/ev_ceiling_native.py`); our gap is per-cell offsets (`research/ev_gap_parts.py`).
