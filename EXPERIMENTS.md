@@ -2,6 +2,13 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 11:10 IST: divergence pass 4 (20 ideas, `research_notes/divergence_pass_4/ideas.md`); A34 (half mixture of the 1961 and 1850 pools) killed by its first test
+
+- Proposer: fresh agent on the session's model (passes 2 and 3 were Opus), blind to HANDOFF / EXPERIMENTS / plans, given measured facts only. Its own verdict: no idea worth +0.002.
+- **Idea 2 -> A34**, gate written in `IDEAS.md` before the run. `research/a34_mix.py`: mean of the saved hold-out predictions of `hist_from=1850` and the reference, nine temperature indices, in total-score units, SSP3-7.0 / SSP1-2.6 / SSP5-8.5: 1850 alone -0.00060 / +0.00049 / -0.00056; **half mix -0.00013 / +0.00049 / +0.00019**; quarter mix (reported only) -0.00002 / +0.00032 / +0.00022. Kill line: SSP3-7.0 + SSP1-2.6 at least +0.0005; measured +0.00036. **Closed.** The convexity gain is there (+0.0005 on SSP3-7.0 and +0.0005 on SSP5-8.5 over the average of the parts), but every number is at or below the 0.0005 noise.
+- **Ideas 1, 3, 4, 5** are diagnostics (slow component of the truth's noise, early/late split of the offset, odd/even-year response oracle, pool bootstrap). Not run: 1 and 3 repeat 12-08 points 1 and 2 (block means of 5/10/20 years white; offsets grow with time: z2 1.4-3.0 early, 2.2-6.1 late for temperature), 4 and 5 would size a family in which nothing validated is left to build. None yields a file.
+- State: no open idea; the 12-12 slot stays held by the user's word.
+
 ## 12-12 10:55 IST: the truth's noise re-measured natively (white); divergence pass 4 started
 
 - `research/red_noise_ar1.py` (diagnostic, native truth arrays of `cache/v22a/b/c`, log `cache/log_red_noise.txt`): lag-1 autocorrelation of the truth's residual from a cubic, mapped to an AR(1) coefficient by simulation through the same cubic removal. Region mean per index: phi 0.00 to +0.13 (largest WSDI +0.13, temperature indices +0.04 to +0.09, rain 0.00 to +0.05). The noise variance of the truth's 86-year mean is 0.0115-0.0154 of the residual variance against 0.0116 for white noise. Same finding as 12-08 point 2 (`research/red_noise.py`, block means), now with the cubic's own effect removed: the offset above 0.012 of the variance (rain 0.021-0.036, temperature up to 0.07 on SSP1-2.6) is not decadal variability of the truth. No new lever follows from it.
