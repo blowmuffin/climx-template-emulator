@@ -4,6 +4,7 @@
 
 ## STATUS 12-12 08:43 IST (read first)
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11).** The 12-12 slot is open (since 05:30 IST) and **no checked file is waiting for it**. Slots left: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST).
+- **09:44: `climx-emu-b14` pushed (v11kp with K=160, `native_K160_v14k`), the plan's fallback draw for the open 12-12 slot (ledger row 14, predicted 0.1050). To do: download to `cache/b14`, checks against v11kp, f64 copy + SHA-256, blind review, ask the user. No upload without the user's yes.**
 - **A33 (level-weighted fit) closed 09:42 on lite** (research key `fith=` in `lite_cv.py`): SSP1-2.6 wants pool size, SSP5-8.5 wants nearness; the present pool and fit sit at the balance (A28, A31, A32, A33).
 - **A32 (pool start 1976 / 1991) closed 09:08 on lite**: the start year only trades SSP1-2.6 against SSP5-8.5. What the A31 arrays showed is in `EXPERIMENTS.md` 12-12 (offset on SSP1-2.6 down 10-16 %; early period and extrapolation pay).
 - **A31 (historical pool from 1850) closed 12-12:** native -0.00073 / +0.00112 / -0.00083, gate failed. Everything opened on 12-11 is closed (A18-A20, A22-A24, A26-A31; divergence pass 3). Nothing runs locally or on Kaggle.

@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 09:44 IST: fallback file for the open slot: build `climx-emu-b14` (K=160) pushed as a plain draw
+
+Nothing passed a gate on 12-11 / 12-12 and the 12-12 slot is open. `plans/PLAN_final_week.md` step 5 names the fallback: the base with a different, equally justified member count (K=160 or K=96) as a plain draw, reason in the ledger first. A2, A5 and A4h, which come before it in that list, are closed. Chosen K=160 by A28's mapping rule (ledger row 14). `PLAYBOOK.md` section 14 says a slot goes only to a file whose mechanism passed its gate; A28's K=96 met its gate provisionally and its build rule gives K=160, but the build K is not testable, so this file is declared a draw, not a gain, and the user decides with that stated. Build cfg = v11kp with `K=160`, name `native_K160_v14k`, GPU (b11 took 38 min). After the build: file checks (rain indices identical to v11kp, temperature indices changed, range check), f64 copy, SHA-256 into row 14, blind review, then the upload question.
+
 ## 12-12 09:42 IST: A33 (level-weighted response fit) fails on lite; half of the reading behind it is wrong
 
 Research key `fith=<h>` in `research/lite_cv.py` (weight exp(-0.5 (d/h)^2), d = distance of a pool year's level from the target's level range; off = identical, the key is only read when given). Logs `cache/log_lcv_1212_a33_<tag>.txt`. Against 0.24464 / 0.06346 / 0.28166:
