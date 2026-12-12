@@ -3,6 +3,7 @@
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
 ## STATUS 12-12 10:48 IST (read first)
+- **11:10: divergence pass 4 done (different proposer model): A34 (half mixture of the 1961 and 1850 pools) closed by its kill test (-0.00013 / +0.00049 / +0.00019). No open idea.** `climx-emu-b15` may still be running; its file is not offered.
 - **The user holds the 12-12 slot ("No, hold the slot", 12-12 10:48, asked about `native_K160_v14k_f64.parquet`, ledger row 14).** That file is not uploaded and is not offered again unless the user asks; the user's choice follows the stricter rule (a slot only for a file whose mechanism passed its gate), so plain draws are not proposed again without a new reason. `climx-emu-b15` (`hist_from=1850` build) was pushed as an option before this answer; it failed its gate and is not a candidate.
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11).** The 12-12 slot is open (since 05:30 IST) and **no checked file is waiting for it**. Slots left: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST).
 - **09:44: `climx-emu-b14` pushed (v11kp with K=160, `native_K160_v14k`), the plan's fallback draw for the open 12-12 slot (ledger row 14, predicted 0.1050). To do: download to `cache/b14`, checks against v11kp, f64 copy + SHA-256, blind review, ask the user. No upload without the user's yes.**
