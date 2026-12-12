@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 18:08 IST: asymmetric spread re-run on the current base (lite): flat, stays closed
+
+Reason for the re-run: the option was last tested on 12-05 on an early base (native +0.0002 / 0), and pass 5's ceiling table puts the largest per-index gaps on tail-driven indices (TNn, FD, TXx). `research/lite_cv.py ... qdm=0.8 Kp=200 asym=1` (`cache/log_lcv_1212_asym.txt`), SSP3-7.0 / SSP1-2.6 / SSP5-8.5: **0.24460 / 0.06345 / 0.28209** against the reference 0.24464 / 0.06346 / 0.28166: -0.00004 / -0.00001 / +0.00043. TNn 0.268, FD 0.336, TXx 0.426 on SSP3-7.0, unchanged to three decimals. A separate response of the two sides of the daily temperature distribution adds nothing; a full quantile mapping of temperature would refine the same term and is not built.
+
 ## 12-12 17:58 IST: divergence pass 5 (`research_notes/divergence_pass_5/ideas.md`): five first checks run by a workflow, each re-run and attacked by a skeptic; nothing survives as a lever
 
 User: "use workflow". Ten agents (five checks, five skeptics), local diagnostics on the saved native arrays (truth `v22a/b/c`, reference predictions `v23a` / `v23b` / `v19c`), scripts `research/p5_*.py`, logs `cache/log_*_p5*.txt`. Every reported number was reproduced by the skeptic's re-run. The proposer's code audit found no bug above 1e-4.
