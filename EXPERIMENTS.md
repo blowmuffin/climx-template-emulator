@@ -2,6 +2,10 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 10:48 IST: the user holds the 12-12 slot; `native_K160_v14k` not uploaded
+
+Asked with the file checks, the blind review and the conflict between the plan's fallback rule and the playbook's gate rule stated. Answer: "No, hold the slot". Taken as: slots go only to files whose mechanism passed its gate; plain draws are not proposed again without a new reason. `climx-emu-b15` (hist from 1850) stays an unoffered option.
+
 ## 12-12 10:33 IST: build `climx-emu-b15` (v11kp + `hist_from=1850`) pushed, as an option for a later slot, not a candidate
 
 Three slots remain after today (12-13, 12-14, 12-15) and no idea is open. A31 failed its gate (-0.00073 / +0.00112 / -0.00083), so by our rules this file is **not** a candidate. It is built so that the user can choose with a real file on the table: weighted like the SSP2-4.5 path between SSP1-2.6 and SSP3-7.0 (0.57 / 0.43) the hold-out change is +0.0003, and the SSP2-4.5 levels (maximum 289.24 K) stay below the range where the loss sat (SSP5-8.5 after 2070, SSP3-7.0 late SU). Against it: SSP3-7.0, the hold-out the board has followed so far, is down 0.0007, and the first 30 years got worse there. Name `native_K128_v15h1850`. After the build: checks against v11kp and the range check; a ledger row only if the user wants it considered.
