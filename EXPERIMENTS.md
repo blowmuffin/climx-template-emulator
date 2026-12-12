@@ -2,6 +2,16 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 02:22 IST: A41 native hold-outs, SSP3-7.0 read (`climx-emu-v26a`, GPU, stride 3, log `cache/v26a/climx-emu-v26a.log`)
+
+| variant | nNSE / late | change against the reference variant |
+|---|---|---|
+| v11kp reference | 0.18127 / 0.05503 | reproduces 0.18127 |
+| `same_frac=[0.6, 0.31]` | 0.18109 / 0.05502 | -0.00018 |
+| `wscale=1.5 wcand=1.74` | 0.18156 / 0.05564 | +0.00029 (late +0.00061) |
+
+Waiting for v26b (SSP1-2.6, queued) and v26c (SSP5-8.5, pushed 02:22). Gate (A41): 370 + 126 at least +0.0007, neither below -0.0003, 585 not below -0.0005.
+
 ## 12-13 02:11 IST: A39 (`tilt=1`) and A40 (`sclip=0.2`) on lite: both fail the gate, CLOSED
 
 Workflow wf_009b0425-56b (Opus build from `plans/BUILD_v17_tilt_clip.md`, then serial lite runs, then a skeptic that read the diff and logs: code CONFIRMED). Off-path reproduction exact (`cache/log_lcv_1213_v17off.txt`: 0.24464 / 0.06346 / 0.28166; prediction arrays have the same SHA-256 as the qdm08kp200 runs).
