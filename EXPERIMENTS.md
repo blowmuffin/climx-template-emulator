@@ -2,6 +2,19 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 09:08 IST: A32 (later start of the historical pool) fails on lite; the start year trades the hold-outs against each other
+
+Lite, `Kp=200`, v11kp cfg, logs `cache/log_lcv_1212_a32_h1976.txt`, `..._h1991.txt`; with the 1850 run of 12-11:
+
+| pool starts | SSP3-7.0 | SSP1-2.6 | SSP5-8.5 |
+|---|---|---|---|
+| 1850 | 0.24422 (-0.00042) | 0.06497 (+0.00151) | 0.28166 (0.00000) |
+| 1961 (in use) | 0.24464 | 0.06346 | 0.28166 |
+| 1976 | 0.24459 (-0.00005) | 0.06326 (-0.00020) | 0.28287 (+0.00121) |
+| 1991 | 0.24431 (-0.00033) | 0.06249 (-0.00097) | 0.28371 (+0.00205) |
+
+Gate: SSP3-7.0 + SSP1-2.6 is -0.0003 and -0.0013; failed at both years. The series is monotone on the two edge hold-outs in opposite directions: every colder year added helps the low-warming hold-out and hurts the high-warming one, and SSP3-7.0 is flat within 0.0004 across 140 years of start date. For a target between the two (SSP2-4.5) the start year has no measurable optimum other than where it is. A32 closed; with A31 it closes the pool's level range as a lever.
+
 ## 12-12 08:46 IST: what the A31 runs show beyond the score line (`research/a31_where.py`; full logs and saved arrays read)
 
 User: read the outputs and understand what was achieved, not only download them.

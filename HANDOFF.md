@@ -4,6 +4,7 @@
 
 ## STATUS 12-12 08:43 IST (read first)
 - **Board 0.10490 (v11kp, ref 59695140, uploaded 12-11).** The 12-12 slot is open (since 05:30 IST) and **no checked file is waiting for it**. Slots left: 12-12, 12-13, 12-14, 12-15 (deadline 16:29 IST).
+- **A32 (pool start 1976 / 1991) closed 09:08 on lite**: the start year only trades SSP1-2.6 against SSP5-8.5. What the A31 arrays showed is in `EXPERIMENTS.md` 12-12 (offset on SSP1-2.6 down 10-16 %; early period and extrapolation pay).
 - **A31 (historical pool from 1850) closed 12-12:** native -0.00073 / +0.00112 / -0.00083, gate failed. Everything opened on 12-11 is closed (A18-A20, A22-A24, A26-A31; divergence pass 3). Nothing runs locally or on Kaggle.
 - **GPU quota:** spent on 12-11 (user saw 7 min left); it reset Saturday 05:30 IST (the queued GPU runs started after it). Hold-outs also run on CPU with identical scores (`gpu=False`, 5-7 h at stride 3); use CPU unless the quota is known.
 - Measured ceiling: a perfect expected-value emulator is about 0.115 on the board (`research/ev_ceiling_native.py`); our gap is per-cell 86-year offsets (`research/ev_gap_parts.py`).
