@@ -2,6 +2,13 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-12 11:46 IST: community refresh (a new team at 0.11726 in three uploads); regional offset map; divergence pass 5 started
+
+- **User, asked what to do with an exhausted search: "Keep searching anyway".**
+- **Community refresh** (Sonnet agent, read-only; `docs/COMMUNITY.md` "12-12 update"): no new forum message since 12-09; one new public notebook at 0.0924 (analog recipe without rain mapping, nothing we lack). Leaderboard: 435 teams; **SajayR is rank 2 at 0.11726 with three uploads (0.00899 on 12-10, 0.11726 on 12-11), no public code**; KAIST 0.1246; 4 teams at or above 0.110, 51 at or above 0.105; our 0.10490 is rank 53. Reading (hypothesis): a method worth about +0.012 over the tuned analog recipe exists and was found without board tuning, so either our ceiling estimate (about 0.115, believed to err high) is wrong or that method uses information we do not.
+- **Regional map of the 86-year offset** (`research/rain_offset_regions.py`, `research/region44.py`, native arrays `v22a/b/c`): a first version showed offset shares of 0.5-1.3 for rain in East Antarctica (region 44); **that was an artefact** of cells with zero truth variance (R10mm, 43-48 % of the region's cells), which the metric does not score. With those masked every region is at 0.014-0.053 on SSP3-7.0; the largest are the three Australian regions (0.044-0.053 on SSP3-7.0, 0.050-0.089 on SSP1-2.6, opposite signs: -0.09..-0.14 against +0.14..+0.22 sd), a region-wide state that differs between runs. On SSP1-2.6 the temperature offsets have one sign nearly everywhere (+0.1 to +0.3 sd): the left-out path error known since 12-08. No lever.
+- **Divergence pass 5** (Opus, blind): framed as reverse-engineering what gives +0.010 over a tuned analog recipe at the first attempt, plus an audit of our pipeline for a loss that our own hold-outs cannot see (index code path, thresholds, calendar, file format). Output `research_notes/divergence_pass_5/ideas.md`.
+
 ## 12-12 11:33 IST: pass 4, the remaining buildable ideas read one by one; none opened
 
 - Level-band-out and late-historical fold (validation designs for the pool-start axis): not built. The interior evidence they would give exists already: on SSP3-7.0 the 1850 pool is worse in 2015-2044 for every temperature index and about 0 in 2045-2070 (12-12 08:46), levels where the pool is dense on both sides, as for SSP2-4.5.
