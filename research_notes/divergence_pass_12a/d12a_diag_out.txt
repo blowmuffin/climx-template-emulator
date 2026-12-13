@@ -1,0 +1,37 @@
+== D1 validity transitions (cells valid in some hold-out truths, not all)
+SU      trans cells   234 | ssp370: wt 0.00348 score -0.00057 meanN -0.105 | ssp126: wt 0.00006 score -0.00000 meanN -0.006 | ssp585: wt 0.00433 score -0.00012 meanN -0.148
+TR      trans cells   540 | ssp370: wt 0.00369 score -0.00005 meanN -0.025 | ssp126: wt 0.00010 score -0.00000 meanN -0.006 | ssp585: wt 0.00494 score -0.00024 meanN -0.087
+FD      trans cells   127 | ssp370: wt 0.00298 score -0.00001 meanN -0.006 | ssp126: wt 0.00650 score -0.00005 meanN -0.007 | ssp585: wt 0.00370 score +0.00002 meanN -0.002
+ID      trans cells    88 | ssp370: wt 0.00207 score -0.00002 meanN -0.007 | ssp126: wt 0.00313 score -0.00002 meanN -0.006 | ssp585: wt 0.00128 score +0.00000 meanN -0.000
+CSDI    trans cells  1238 | ssp370: wt 0.00857 score -0.00000 meanN +0.001 | ssp126: wt 0.01171 score -0.00015 meanN -0.011 | ssp585: wt 0.00906 score +0.00004 meanN +0.004
+GSL     trans cells   290 | ssp370: wt 0.00092 score +0.00001 meanN +0.007 | ssp126: wt 0.00146 score -0.00000 meanN -0.005 | ssp585: wt 0.00268 score +0.00004 meanN +0.036
+R10mm   trans cells   203 | ssp370: wt 0.00013 score -0.00000 meanN -0.006 | ssp126: wt 0.00004 score -0.00000 meanN -0.006 | ssp585: wt 0.00014 score -0.00000 meanN -0.005
+
+== D2 terrain proxy vs offset sign (corr of z with local cold anomaly of TNn; + = cold/elevated cells predicted too warm)
+whole    TXx   r(370,126,585) = -0.038 +0.082 +0.083
+whole    TNn   r(370,126,585) = +0.009 -0.031 +0.045
+whole    SU    r(370,126,585) = +0.122 -0.054 -0.012
+whole    TR    r(370,126,585) = -0.030 +0.134 +0.005
+whole    FD    r(370,126,585) = -0.060 -0.042 -0.030
+whole    ID    r(370,126,585) = -0.050 +0.098 -0.023
+whole    WSDI  r(370,126,585) = -0.072 -0.016 +0.043
+whole    CSDI  r(370,126,585) = -0.009 -0.059 -0.039
+whole    GSL   r(370,126,585) = +0.107 +0.002 -0.092
+2015-40  TXx   r(370,126,585) = -0.028 +0.103 -0.086
+2015-40  TNn   r(370,126,585) = -0.062 +0.109 -0.004
+2015-40  SU    r(370,126,585) = +0.119 -0.025 -0.055
+2015-40  TR    r(370,126,585) = -0.070 +0.115 -0.073
+2015-40  FD    r(370,126,585) = +0.038 -0.177 +0.113
+2015-40  ID    r(370,126,585) = -0.019 -0.065 +0.066
+2015-40  WSDI  r(370,126,585) = -0.064 +0.088 +0.043
+2015-40  CSDI  r(370,126,585) = +0.018 -0.161 -0.026
+2015-40  GSL   r(370,126,585) = +0.022 +0.158 +0.050
+placebo (within-region permuted proxy, 370 whole): mean |r| over 9 indices: median 0.009, p95 0.014
+
+== D3 cross-index coherence of z within a variable (whole run), and same index across hold-outs
+tasmax ssp370: n  2433 pairwise r +0.54 +0.29 -0.12 +0.31 -0.10 -0.47 (order TXx-SU-WSDI-ID)
+tasmax ssp126: n  2371 pairwise r +0.49 +0.44 -0.22 +0.44 -0.07 -0.51 (order TXx-SU-WSDI-ID)
+tasmax ssp585: n  2490 pairwise r +0.55 +0.45 -0.32 +0.20 -0.19 -0.39 (order TXx-SU-WSDI-ID)
+tasmin ssp370: n  2334 pairwise r +0.21 -0.46 -0.29 -0.30 -0.18 +0.28 (order TNn-TR-FD-CSDI)
+tasmin ssp126: n  2160 pairwise r +0.11 -0.40 -0.31 -0.14 -0.13 +0.32 (order TNn-TR-FD-CSDI)
+tasmin ssp585: n  2481 pairwise r +0.17 -0.36 -0.23 -0.44 -0.24 +0.17 (order TNn-TR-FD-CSDI)

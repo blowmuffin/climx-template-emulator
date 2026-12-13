@@ -2,6 +2,9 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 16:31 IST: divergence pass 12 (idea session): 25 ideas, 0 survivors
+Two blind proposers (12a Opus, coverage-gap map; 12b Sonnet, official and own code line by line). 12a: 13 ideas, kill numbers in `research_notes/divergence_pass_12a/d12a_diag_out.txt`, `d12a_shape_out.txt` (shape offsets anti-correlated across hold-outs; terrain |r| <= 0.18; validity-transition cells -0.00064/-0.00022/-0.00026, closed family). 12b: 12 ideas; lite sdresid 0.24443/0.06350/0.28138 and asplit 0.24462/0.06343/0.28153 against 0.24464/0.06346/0.28166, both closed; seam, float16 and GSL checks < 1e-5. Time-shifted template copies bounded at +0.0003 (below native noise), not run.
+
 ## 12-13 09:39 IST: v18 small options (workflow wf_a843a144-ccc): A43-A45 closed, A46 read
 Opus implemented `qeps`, `tasder`, `srcfx`/`srcfx_pl` (src/core.py, src/pipeline.py, research/lite_cv.py); off is bit-identical (ref18pre = ref18post on all 15 indices of three hold-outs, prediction SHA-256 equal; small-store pipeline byte-identical). Lite against 0.24464 / 0.06346 / 0.28166: qeps 0.05 +0.00002 / -0.00002 / +0.00014; qeps 0.3 -0.00012 / +0.00001 / -0.00059; tasder 0 / -0.00001 / -0.00001; srcfx and placebo bit-identical (empty hist/SSP level band, plan defect). All fail. A46 counts: (a) closed (sign disagreement 71 %), (b) not closed by the letter in small regions, no row. Skeptic (Opus) checked every number against the logs. Laptop GPU env `D:/kaggle/venv_gpu` (torch 2.14.1+cu130) installed with the user's yes.
 

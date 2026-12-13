@@ -1,0 +1,28 @@
+whole    ssp370 tasmax: first factor share of z variance 0.48
+whole    ssp370 tasmin: first factor share of z variance 0.47
+whole    ssp126 tasmax: first factor share of z variance 0.53
+whole    ssp126 tasmin: first factor share of z variance 0.44
+whole    ssp585 tasmax: first factor share of z variance 0.52
+whole    ssp585 tasmin: first factor share of z variance 0.46
+whole    TXx   370-126: raw -0.67 shape -0.47 | 370-585: raw +0.04 shape -0.14 | 126-585: raw -0.38 shape -0.37
+whole    SU    370-126: raw -0.47 shape -0.36 | 370-585: raw +0.12 shape -0.02 | 126-585: raw -0.25 shape -0.17
+whole    WSDI  370-126: raw -0.50 shape -0.37 | 370-585: raw -0.22 shape +0.01 | 126-585: raw -0.29 shape -0.03
+whole    ID    370-126: raw -0.42 shape -0.33 | 370-585: raw +0.09 shape -0.01 | 126-585: raw -0.47 shape -0.38
+whole    TNn   370-126: raw -0.54 shape -0.32 | 370-585: raw -0.44 shape -0.12 | 126-585: raw -0.36 shape -0.45
+whole    TR    370-126: raw -0.54 shape -0.45 | 370-585: raw -0.18 shape -0.15 | 126-585: raw -0.35 shape -0.28
+whole    FD    370-126: raw -0.33 shape -0.37 | 370-585: raw +0.03 shape -0.00 | 126-585: raw -0.26 shape -0.03
+whole    CSDI  370-126: raw -0.42 shape -0.44 | 370-585: raw +0.01 shape -0.12 | 126-585: raw -0.36 shape -0.29
+2015-40  ssp370 tasmax: first factor share of z variance 0.53
+2015-40  ssp370 tasmin: first factor share of z variance 0.49
+2015-40  ssp126 tasmax: first factor share of z variance 0.47
+2015-40  ssp126 tasmin: first factor share of z variance 0.45
+2015-40  ssp585 tasmax: first factor share of z variance 0.47
+2015-40  ssp585 tasmin: first factor share of z variance 0.41
+2015-40  TXx   370-126: raw -0.13 shape -0.19 | 370-585: raw +0.08 shape -0.11 | 126-585: raw -0.12 shape -0.24
+2015-40  SU    370-126: raw +0.02 shape -0.14 | 370-585: raw -0.16 shape -0.23 | 126-585: raw -0.15 shape -0.19
+2015-40  WSDI  370-126: raw -0.13 shape -0.22 | 370-585: raw +0.11 shape -0.11 | 126-585: raw -0.10 shape -0.20
+2015-40  ID    370-126: raw -0.02 shape -0.10 | 370-585: raw +0.25 shape +0.21 | 126-585: raw -0.05 shape -0.23
+2015-40  TNn   370-126: raw -0.10 shape -0.07 | 370-585: raw +0.00 shape -0.13 | 126-585: raw -0.13 shape -0.21
+2015-40  TR    370-126: raw -0.04 shape -0.02 | 370-585: raw -0.06 shape -0.08 | 126-585: raw -0.12 shape -0.21
+2015-40  FD    370-126: raw -0.03 shape -0.11 | 370-585: raw +0.20 shape +0.04 | 126-585: raw -0.08 shape -0.24
+2015-40  CSDI  370-126: raw -0.11 shape -0.25 | 370-585: raw +0.03 shape -0.07 | 126-585: raw -0.09 shape -0.16
