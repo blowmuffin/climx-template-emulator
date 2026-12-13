@@ -164,6 +164,10 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 - Board truth units differ (pass 5 R5): mostly killed by board/hold-out ratios [divergence_pass_5 R5]
 - Block hold-outs inside one scenario: not built (leak) [IDEAS C]
 
+- Pass 7 (12-13, idea session): 7a: the hold-out per-cell offset is edge extrapolation (sign flips SSP1-2.6 warm / SSP5-8.5 cold, grows late) plus noise; 2015-40 remainder at noise; no lever. Window scores: wscale 1.5 early 0/0/0, late +0.00017/0/+0.00066; K=48 vs 128 early -0.0006..-0.0001 (more members win in the interior), late +0.0008/+0.0018 [divergence_pass_7a; research/d7a_windows.py]
+- Pass 7b: no fair +0.005 mechanism. Non-EV target: count indices only, about +0.0015 ideal; CSDI shrink x0.85 +0.00036/-0.00001/+0.00053 (below gate, closed). Aerosol fingerprint of offsets about 0.001 at most. Direct EV ceiling 0.112-0.117 with mean noise [divergence_pass_7b; research/d7b_*.py]
+- Ceiling calibration per index (12-13 09:30, idea session): inconclusive. The truth-cubic ceiling is below our own score on the count/calendar indices (370: cubic 0.151 vs ours 0.181; GSL ratio 0.15), so it is no ceiling there; calibrating counts by max(cubic, ours) gives 0.114 / 0.120 / 0.127 (noise mean / 370 / 126). Whether 0.12 is reachable fairly stays open [research/d7_ceilcal.py]
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
