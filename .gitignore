@@ -13,3 +13,7 @@ __pycache__/
 
 # generated Kaggle kernel folders (kernels/make.py)
 kernels/*/
+
+# run registry: transient files
+logs/.seen
+logs/INBOX.md

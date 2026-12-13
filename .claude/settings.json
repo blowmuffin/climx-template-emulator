@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"D:/kaggle/climate/.venv/Scripts/python.exe\" -P \"D:/kaggle/climate/research/collect_runs.py\" --hook",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
