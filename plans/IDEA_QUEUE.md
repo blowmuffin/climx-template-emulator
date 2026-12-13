@@ -6,6 +6,8 @@ Two sessions share this folder (user, 2026-12-13):
 
 Facts both sessions work from: `FACTS.md` (curated) and `logs/RUNS.md` (every hold-out result line, generated). After every `kernels output`, a project hook (`.claude/settings.json`, `research/collect_runs.py --hook`) rewrites `logs/RUNS.md` / `logs/runs.jsonl` and appends new rows to `logs/INBOX.md`; the idea session reads and clears the inbox. The runner also sends the idea session (named "Kaggle agent coding research") a one-line SendMessage when a result settles a gate.
 
+Idea session loop (user, 2026-12-13: "keep getting new ideas until we are really out of them"): divergence passes with two blind proposers, each on its own lens, then kill tests on cached arrays; only survivors enter this table. **Stop rule:** two passes in a row with no survivor. Deadline logic: a row is useful for the 12-15 slot only if lite and one native GPU run can test it by 12-14 evening.
+
 Status values: `ready`, `taken <time> by runner`, `passed <numbers>`, `closed <numbers>`, `withdrawn <reason>`.
 
 | rank | id | idea (mechanism in one line) | first test (cost) | kill criterion | draft gate | status |
