@@ -2,6 +2,24 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 06:14 IST: divergence pass 6 (workflow wf_a52eadcb-d1c): 40 ideas, top 10 all killed
+
+Two blind proposers (Opus: metric and index definitions outward, `research_notes/divergence_pass_6a/ideas.md`; Sonnet: physics and data outward, `.../6b/ideas.md`), each 20 ideas, then one adversarial verifier with kill tests (`research/d6_*.py`, `cache/log_d6_*.txt`). Constraint given to both: an idea must change the SSP2-4.5 build.
+
+| idea | result |
+|---|---|
+| per-(cell, year) snap to 365 (incl. WSDI) | killed: index-level snap on saved native arrays <= 0 at every d (d=0.1: -0.000002 / -0.000003 / -0.000002; d=1: -0.0003 to -0.0004); WSDI adds 0 |
+| per-year snap to zero | killed: already on record (p5_zeroside_v year rule negative everywhere) |
+| templates from 1991, fit from 1961 | killed: 1961-1990 years are 0.20 % of build member-years (max 1.7 % in the 2015s) |
+| southern GSL offset | killed: 0 of 12 southern regions with a consistent |z| > 2 |
+| circulation-adjusted centring | killed: 5 psl PCs explain median 17 % of monthly residual variance, not half; centring strength closed natively; not buildable by 12-15 |
+| distance-capped member count | killed: premise false, build N_eff 152 / 144 / 136 is above every hold-out's |
+| volcanic-year exclusion | killed: 0.23 % of build member-years; labels already corrected by `template_level` |
+| two-scale centring, super-region constants | killed: inside closed families (A11, A23, A36, A35, A7) |
+| efficacy-split driver | killed: LOSO rmse 0.094 / 0.107 / 0.123 K vs 0.108 / 0.033 / 0.054; path moves 0.010 K |
+
+Proposer B also argues the measured ceiling (0.114-0.116) could be 0.125-0.13 given the 65-95 % hold-out-to-board transfer; no local run can decide it.
+
 ## 12-13 05:58 IST: build `climx-emu-b16` (v11kp + `wscale=1.5 wcand=1.74`) is bit-identical to v11kp: not a candidate
 
 - `cache/b16/test_land.npy` equals `cache/b11/test_land.npy` exactly (`np.array_equal` True; same pick line: T pool 308, |dg| mean 0.343, max 0.854, 261 templates; P 0.497 / 1.199 / 285). In the SSP2-4.5 build the pool is dense, the weights exp(-|dg|/1.5) are nearly flat over the 223 candidates, so the largest-remainder counts give one member to each of the 128 nearest: the plain picks. The option acts only where the target lies at the pool's edge (the hold-outs), so its hold-out gains (A41) cannot transfer to the test. The 12-12 statement that the build picks change at `wcand=1.74` was not checked and is wrong.
