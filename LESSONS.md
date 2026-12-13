@@ -47,3 +47,4 @@
 
 ## Questions the leaderboard will answer
 - How far below the lite CV a lite-grid, NN-upscaled emulator lands on full-res truth (ledger row 1), i.e. how much full resolution is worth.
+- **12-13: a pick option can be a no-op on SSP2-4.5.** `wscale=1.5 wcand=1.74` gained on all six hold-out measurements, but the SSP2-4.5 build was bit-identical to v11kp (dense pool, flat weights -> the same 128 nearest). Before building any pick option, compute the SSP2-4.5 picks offline and require that they change (`EXPERIMENTS.md` 12-13 05:58).

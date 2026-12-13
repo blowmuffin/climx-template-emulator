@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 05:58 IST: build `climx-emu-b16` (v11kp + `wscale=1.5 wcand=1.74`) is bit-identical to v11kp: not a candidate
+
+- `cache/b16/test_land.npy` equals `cache/b11/test_land.npy` exactly (`np.array_equal` True; same pick line: T pool 308, |dg| mean 0.343, max 0.854, 261 templates; P 0.497 / 1.199 / 285). In the SSP2-4.5 build the pool is dense, the weights exp(-|dg|/1.5) are nearly flat over the 223 candidates, so the largest-remainder counts give one member to each of the 128 nearest: the plain picks. The option acts only where the target lies at the pool's edge (the hold-outs), so its hold-out gains (A41) cannot transfer to the test. The 12-12 statement that the build picks change at `wcand=1.74` was not checked and is wrong.
+- Lesson: before a build of a pick option, compute the SSP2-4.5 picks offline (seconds, `research/a37a_pick_gap.py` pattern) and require that they change.
+
 ## 12-13 04:55 IST: upload of `native_K160_v14k_f64.parquet` (ref 59776679) under the user's slot-end authorization; A41 CLOSED
 
 - **Upload** 04:54:56 IST (Kaggle time 12-12 23:25 UTC, the 12-12 UTC slot that the user had held): `subs/native_K160_v14k_f64.parquet`, SHA-256 e470df2c98c14ed57a8f7074a40d69b5765e870cdc15d4af1c561b4eff82e1a2 (re-checked before the upload), ledger row 14, message "native K160 v14k: v11kp with 160 temperature members". **Public score 0.10524** (read 04:58; v11kp 0.10490, +0.00034; ledger predicted about 0.1050, an even chance of +0.0001). Reason: the user's goal (12-13 ~01:35) to upload the best we have about 30 min before a slot is lost; no gated file existed (A37-A41 closed tonight).
