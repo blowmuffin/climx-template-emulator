@@ -2,6 +2,11 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 07:31 IST: b17 (v14k + tilt) built and checked
+- `climx-emu-b17` COMPLETE (pushed 06:22, 2757 s on GPU). Log: land T tilt gap by period plain / tilt: 2015-44 +0.063 / +0.004, 2045-72 -0.221 / +0.000, 2073-2100 -0.314 / -0.001; rain +0.051 / +0.023, -0.250 / +0.001, -0.368 / -0.086; land T |dg| mean 0.446 max 1.905, 306 of 308 templates used; ocean K=8 also re-picked (ocean is not scored).
+- `research/check_build.py` (now takes `CHECK_PREV`, default v11kp) against v14k: 4,755,456 rows, order and finite OK, `check_submission` passed, all 15 land means inside the range of the three truths. Late-period land shift vs v14k: WSDI +1.28 d, R95p +1.02, ID +0.43, TNn +0.040 K (dry run predicted WSDI +1.07, R95p +1.36).
+- `subs/native_K160_v17tilt.parquet` 6628ae71995a54056a1df88fe7cb9561812a26b045d461fb1601079cb1c0fc12; `subs/native_K160_v17tilt_f64.parquet` 9d210a035cd340e18be7a7696a80b53d9883e996d1c2dd28d1eac0cbe1fcc155. Ledger row 15.
+
 ## 12-13 06:23 IST: tilt build `climx-emu-b17` pushed (v14k cfg + `tilt=1`, `native_K160_v17tilt`), the 12-14 slot-end fallback
 
 - Offline (`a39_tilt_gap.py`, KT=160): on SSP2-4.5 the tilt changes 12 % of T members; T gap -0.152 -> +0.001 K overall, late -0.312 -> -0.0005; rain (K=200) late -0.367 -> -0.080.

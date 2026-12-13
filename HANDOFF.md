@@ -2,6 +2,10 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
+## STATUS 12-13 07:31 IST (read first)
+- Board 0.10524 (v14k). b17 built and checked: `subs/native_K160_v17tilt_f64.parquet` (SHA-256 9d210a03…), ledger row 15 (gate-failed; removes the SSP2-4.5 pick gap that no hold-out can test).
+- **12-14 slot:** wake at 04:45 IST (background `bc9q18xcm`). If no gated file exists by then, upload row 15 under the standing slot-end authorization: re-hash, list submissions first, one submit, record the score. 12-15 fallback: v15h1850 (needs its own row).
+
 ## STATUS 12-13 06:23 IST (read first)
 - Board 0.10524 (v14k). Divergence pass 6 done: 40 ideas, top 10 killed (`EXPERIMENTS.md` 12-13 06:14).
 - **On Kaggle:** `climx-emu-b17` (v14k + `tilt=1` -> `native_K160_v17tilt`), the 12-14 slot-end fallback in place of the 1850 file (reason in `plans/BUILD_v17_tilt_clip.md` addendum). After it finishes: download to `cache/b17`, `check_build.py` vs v14k, f64 copy, SHA-256, ledger row 15, upload at about 04:50 IST 12-14 if no gated file exists (wake set for 04:45).

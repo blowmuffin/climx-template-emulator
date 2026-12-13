@@ -12,7 +12,7 @@ print("rows", t.num_rows, "cols ok", t.column_names == ["row_id"] + COLS, "row_i
       "finite", bool(np.isfinite(new).all()), "dtypes", sorted({str(x) for x in t.schema.types}))
 from common import check_submission
 df = t.to_pandas(); check_submission(df); print("common.check_submission: passed")
-_, v7 = grid(os.path.join(ROOT, "subs/native_K128_v11kp.parquet"))
+_, v7 = grid(os.path.join(ROOT, os.environ.get("CHECK_PREV", "subs/native_K128_v11kp.parquet")))
 land, v7l = new[:, :, flat], v7[:, :, flat]
 print("land cells", len(flat), "GSL calendar cells: new", gsl_count(land), "v7", gsl_count(v7l))
 oc = np.setdiff1d(np.arange(new.shape[2]), flat)
