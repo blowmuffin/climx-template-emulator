@@ -182,6 +182,9 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 
 - Pass 11a (negative pairs, 12-13): below-zero pairs cost -0.0039 / -0.0123 / -0.0028 (370/126/585); the 126 temperature part is its LOSO path error. 159 of 651 pairs negative on all three (150 rain, 8 CSDI, FD SAH), but their gap to the cubic ceiling is only +0.0022..+0.0030 (most sit near the -1/86 floor of a perfect EV prediction); offsets keep one sign in 8 of 159 pairs (40 expected if independent) and are anti-correlated across hold-outs (rain 370/126 -0.76): the held-out run's own decadal anomaly. Australian rain = realization noise. Six fixes all below 0.0005 or closed; lens closed [divergence_pass_11a; research/d11a_*.py]
 
+- Pass 11b (fresh eyes, no history, 30 ideas, 12-13): top 6 all closed by numbers. 0 degC pin (pass 1, never counted): lite tasmax spike at 273.15 only 1.6x neighbouring bins (83N, mostly ocean); native polar ID/FD offsets flip sign between hold-outs north of 60N (126 +0.18 / 585 -0.14 sd ID) = path/edge pattern, not a pin; Antarctica consistent but -0.005..-0.036 sd (about 1e-4 of variance) [research/d11b_pin.py]. Shared start-state residual: 10a/11a (anti-correlated offsets); CDD saturation: 0 cells (12-11, 8a); in-base threshold bias: 4 % early hist picks, 0 after 2045 (9a); amp re-tune: loses with in-sample driver (9a); tas used and 364-day years excluded (8a) [divergence_pass_11b]
+- **Stop rule met 12-13 (idea session):** passes 10 and 11 in a row with no survivor (pass 9 gave Q2 = A47, running). Out of ideas above native noise under the current evidence
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
