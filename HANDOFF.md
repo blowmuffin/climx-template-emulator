@@ -2,7 +2,11 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-13 06:00 IST (read first)
+## STATUS 12-13 06:23 IST (read first)
+- Board 0.10524 (v14k). Divergence pass 6 done: 40 ideas, top 10 killed (`EXPERIMENTS.md` 12-13 06:14).
+- **On Kaggle:** `climx-emu-b17` (v14k + `tilt=1` -> `native_K160_v17tilt`), the 12-14 slot-end fallback in place of the 1850 file (reason in `plans/BUILD_v17_tilt_clip.md` addendum). After it finishes: download to `cache/b17`, `check_build.py` vs v14k, f64 copy, SHA-256, ledger row 15, upload at about 04:50 IST 12-14 if no gated file exists (wake set for 04:45).
+
+## STATUS 12-13 06:00 IST
 - Board 0.10524 (v14k). Closed since 04:58: b16 is bit-identical to v11kp (wscale no-op on SSP2-4.5; lesson in `LESSONS.md`), A42 (tilt mechanism test) void at step 1.
 - **Running:** divergence pass 6 as workflow `wf_a52eadcb-d1c` (two blind proposers, `research_notes/divergence_pass_6a|6b/ideas.md`, then a verifier with kill tests `research/d6_*.py`). Background wake at 04:45 IST 12-14 for the slot-end upload.
 - **12-14 slot-end fallback** if no gated file by 04:50: `subs/native_K128_v15h1850_f64.parquet` (A31 failed its gate natively -0.00073 / +0.00112 / -0.00083; checked 12-12 11:32; it does change the SSP2-4.5 picks: 272 templates vs 261). Needs a ledger row and its SHA-256 re-checked before the upload.
