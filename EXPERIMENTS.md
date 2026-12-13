@@ -2,6 +2,9 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-13 09:39 IST: v18 small options (workflow wf_a843a144-ccc): A43-A45 closed, A46 read
+Opus implemented , , / (src/core.py, src/pipeline.py, research/lite_cv.py); off is bit-identical (ref18pre = ref18post on all 15 indices of three hold-outs, prediction SHA-256 equal; small-store pipeline byte-identical). Lite against 0.24464 / 0.06346 / 0.28166: qeps 0.05 +0.00002 / -0.00002 / +0.00014; qeps 0.3 -0.00012 / +0.00001 / -0.00059; tasder 0 / -0.00001 / -0.00001; srcfx and placebo bit-identical (empty hist/SSP level band, plan defect). All fail. A46 counts: (a) closed (sign disagreement 71 %), (b) not closed by the letter in small regions, no row. Skeptic (Opus) checked every number against the logs. Laptop GPU env  (torch 2.14.1+cu130) installed with the user's yes.
+
 ## 12-13 07:31 IST: b17 (v14k + tilt) built and checked
 - `climx-emu-b17` COMPLETE (pushed 06:22, 2757 s on GPU). Log: land T tilt gap by period plain / tilt: 2015-44 +0.063 / +0.004, 2045-72 -0.221 / +0.000, 2073-2100 -0.314 / -0.001; rain +0.051 / +0.023, -0.250 / +0.001, -0.368 / -0.086; land T |dg| mean 0.446 max 1.905, 306 of 308 templates used; ocean K=8 also re-picked (ocean is not scored).
 - `research/check_build.py` (now takes `CHECK_PREV`, default v11kp) against v14k: 4,755,456 rows, order and finite OK, `check_submission` passed, all 15 land means inside the range of the three truths. Late-period land shift vs v14k: WSDI +1.28 d, R95p +1.02, ID +0.43, TNn +0.040 K (dry run predicted WSDI +1.07, R95p +1.36).

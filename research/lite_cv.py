@@ -26,6 +26,12 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
               gap (template - target) by period with and without it. Not combined with wscale / so2sel
  sclip=0.2  : build v17 (A40), slope per K of level of the fitted monthly log spread of the temperatures clipped to
               [-sclip, sclip] (value at the pool's mean level unchanged); prints the share of cell-months clipped
+ qeps=0.05  : build v18 (A43), floor eps of the rain quantile mapping (fit_quantiles; with qdm; default 0.1)
+ tasder=1   : build v18 (A44), mapped tas = template tas + mean of the mapped tasmax and tasmin changes (only GSL reads tas)
+ srcfx=0.5 [srcfx_pl=1] : build v18 (A45), per cell, month and temperature, shrink x (mean fit residual of hist pool years
+              minus that of SSP pool years in the shared level band) subtracted from the mapped temperatures of hist
+              templates; srcfx_pl: placebo, odd minus even calendar years of the SSP years in the band, applied to
+              odd-year SSP templates. Prints the band, the year counts and the mean |offset| (all cells and land)
  placebo=<seed> : build v9 (B1), the sulphur series of the active route (so2 and/or so2sel) replaced by a smooth random
               series (shared 1850-2014, own continuation per scenario), scaled to the real series' sd over the pool
 """
@@ -48,6 +54,8 @@ same = [float(x) for x in o["same"].split(",")] if "same" in o else []
 quad, histfrom, drvmode = int(o.get("quad", 0)), int(o.get("histfrom", 1850)), o.get("drv", "fit")
 TK = dict(tilt=int(o["tilt"])) if int(o.get("tilt", 0)) else {}      # build v17 (A39); absent / 0 = off
 SCLIP = float(o.get("sclip", 0))                                     # build v17 (A40); absent / 0 = off
+TASDER = bool(int(o.get("tasder", 0)))                               # build v18 (A44); absent / 0 = off
+SRCFX, SRCFX_PL = float(o.get("srcfx", 0)), bool(int(o.get("srcfx_pl", 0)))   # build v18 (A45); absent / 0 = off
 torch.set_num_threads(4)
 
 # build v10 (IDEAS A7): template choice per latitude band. bands=N [bandw=5] [bandmap=0|1] [bandperm=1]
@@ -247,7 +255,10 @@ for hold in holds:
                       f"effective years {(_w.sum() ** 2 / (_w ** 2).sum()):.0f} of {len(_w)}, weight below 0.5: {(_w < 0.5).sum()}")
             qb = int(o.get("qbox", 0))                 # build v13: relative smoothing of the quantile slopes (code check only)
             _nla, _nlo = len(lite.META["lat"]), len(lite.META["lon"])
-            rsp.fit_quantiles(qarr, box=qb, grid=(np.arange(_nla * _nlo), _nla, _nlo) if qb else None)
+            _qk = dict(eps=float(o["qeps"])) if "qeps" in o else {}          # build v18 (A43): rain quantile floor
+            rsp.fit_quantiles(qarr, box=qb, grid=(np.arange(_nla * _nlo), _nla, _nlo) if qb else None, **_qk)
+            if _qk:
+                print(f"   rain quantile floor qeps={rsp.q_eps}", flush=True)
             opts = dict(opts, qdm=qd)
         if SCLIP:                                      # build v17 (A40): clip of the log-spread slope (not with bands)
             assert not NB, "sclip is not combined with bands"
@@ -256,6 +267,31 @@ for hold in holds:
             _sh = rsp.clip_spread_slope(SCLIP)
             print(f"   spread slope clip {SCLIP}: share of cell-months clipped "
                   + " ".join(f"{v}={_sh[v]:.4f}" for v in ("tas", "tasmax", "tasmin")), flush=True)
+        if TASDER:                                     # build v18 (A44): tas derived from the mapped tasmax and tasmin
+            assert not NB, "tasder is not combined with bands"
+            if rsp is resp:
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+            rsp.set_tas_derived(True)
+            print("   tasder: mapped tas = template tas + mean of the tasmax and tasmin changes", flush=True)
+        sfx = {}
+        if SRCFX:                                      # build v18 (A45): source offset of the hist templates
+            assert not NB, "srcfx is not combined with bands"
+            if rsp is resp:
+                rsp = Response().fit(mean, logsd, Pp[:len(pool)])
+            _fh = np.array([kk_ == "hist" for kk_, _ in pool])
+            _yr = np.array([lite.META[kk_]["years"][jj] for kk_, jj in pool])
+            _fa, _fb = ((~_fh) & (_yr % 2 == 1), (~_fh) & (_yr % 2 == 0)) if SRCFX_PL else (_fh, ~_fh)
+            _nr = rsp.P0.shape[0]
+            _dg = rsp.source_offset(mean, Pp[:len(pool), :_nr], _fa, _fb, SRCFX, sel=(_fh, ~_fh))
+            _src = np.arange(len(pool)) if mb is None else np.asarray(mb["src"])
+            sfx = dict(srcfx=_fa[_src])
+            _land = sc.W.sum(0) > 0
+            print(f"   srcfx {SRCFX}{' placebo (odd - even SSP years)' if SRCFX_PL else ''}: band {_dg['band'][0]:.3f}.."
+                  f"{_dg['band'][1]:.3f} K, years in band {_dg['n_a']} / {_dg['n_b']}"
+                  + (" WARNING: fewer than 5 on a side, offset 0" if _dg["warn"] else "")
+                  + "; mean |offset| all / land " + " ".join(f"{v}={_dg['mean_abs'][v]:.4f}/{np.abs(_dg['off_m'][v][:, _land]).mean():.4f}"
+                                                              for v in ("tas", "tasmax", "tasmin"))
+                  + f"; flagged templates {int(sfx['srcfx'].sum())} of {len(sfx['srcfx'])}", flush=True)
         cpr_f, csd_f = float(o.get("cpr", 0)), float(o.get("csd", 0))      # build v13: rain / spread centring fractions
         cprctl = int(o.get("cprctl", 0))               # 1: years reversed (v13); 2: half-globe longitude shift (v14)
         cprconst = bool(int(o.get("cprconst", 0)))     # build v14 (A26): time-constant rain correction
@@ -320,7 +356,8 @@ for hold in holds:
                           f"{' const' if cprconst else ''}: |c| mean {v13['center_pr'].abs().mean().item():.4f}"
                           f" at clamp {(v13['center_pr'].abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
                 r = emulate(gt_, Pp, Pt, picks, rsp, thr, batch=16, spread=spread, amp=amp, kind=kind,
-                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **v13, **dk, **opts)
+                            pr_clip=float(o.get("pr_clip", 0.7)), asym=bool(int(o.get("asym", 0))), center=center, **v13, **dk,
+                            **sfx, **opts)
                 print(f"   pass {kind}: {time.time() - t_pass:.0f}s", flush=True)
                 if dk:
                     print(donor_diag_log(dk["donor"]["diag"], "   "), flush=True)

@@ -208,7 +208,7 @@ def print_pick_table(rows, head=""):
 LAST_SAT: dict = {}                                     # rates, masks and edit counters of the last run per part (checks)
 
 
-def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw, center_sd=None):
+def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw, center_sd=None, srcfx=None):
     """Build v12 (plans/BUILD_v12_saturated.md): first pass over every sc['stride']-th member column of picks
     (default 4) for the rates of the five daily statistics, then the masks of qualifying cells. sc: limits per side
     (gsl, su, tr, fd, id; mean days per member-year) and optionally stride."""
@@ -216,7 +216,7 @@ def sat_setup(get, P, P_t, picks, resp, center, sc, part, kw, center_sd=None):
     t0 = time.time()
     sub = picks[:, ::stride]
     opt = {k: kw[k] for k in ("spread", "amp", "asym", "pw", "pw_sd") if k in kw}
-    rates = sat_rates(get, P, P_t, sub, resp, batch=kw.get("batch", 4), center=center, center_sd=center_sd, **opt)
+    rates = sat_rates(get, P, P_t, sub, resp, batch=kw.get("batch", 4), center=center, center_sd=center_sd, srcfx=srcfx, **opt)
     mask = sat_mask(rates, sc)
     q = mask.sum(1)
     nz = (mask & (rates > 0)).sum(1)
@@ -250,7 +250,12 @@ def run(ctx, store, drv, target_key, thr, cfg):
     (read by prepare(); store keys hist0 / hist1 of store part C count as hist everywhere).
     Build v17 (plans/BUILD_v17_tilt_clip.md; absent = off): tilt=1 (A39, balanced pick window of nearest_picks, both the
     temperature and the rain picks; logs the signed gap by period with and without it), sclip (A40, clip of the
-    log-spread slope per K of level of the temperatures, Response.clip_spread_slope; logs the share clipped)."""
+    log-spread slope per K of level of the temperatures, Response.clip_spread_slope; logs the share clipped).
+    Build v18 (plans/BUILD_v18_small_options.md; all absent = off): qeps (A43, floor eps of the rain quantile mapping in
+    fit_quantiles, default 0.1), tasder (A44, mapped tas = template tas + mean of the tasmax and tasmin changes,
+    Response.set_tas_derived), srcfx (A45, shrink of the source offset of the hist templates, Response.source_offset)
+    with srcfx_pl (placebo: odd minus even calendar years of the SSP years in the band, applied to odd-year SSP
+    templates)."""
     pool, part = ctx["pool"], ctx["part"]
     g_t = drv.level(target_key, ctx["early"])[165:]
     if cfg.get("g_scale") or cfg.get("g_off"):          # diagnostic only: sensitivity to errors of the driver
@@ -270,7 +275,9 @@ def run(ctx, store, drv, target_key, thr, cfg):
     if cfg.get("qdm"):                                   # build v13: qmonth (month blocks), qsmooth (relative slope smoothing)
         qarr = ctx["quant12"] if cfg.get("qmonth") else ctx["quant"]
         qb = int(cfg.get("qsmooth", 0))
-        resp.fit_quantiles(qarr, ctx["cells"], box=qb, grid=ctx["grid"] if qb else None)
+        resp.fit_quantiles(qarr, ctx["cells"], box=qb, grid=ctx["grid"] if qb else None, eps=float(cfg.get("qeps", 0.1)))
+        if "qeps" in cfg:
+            log(f"   {part} rain quantile floor qeps={resp.q_eps}")
         if cfg.get("qmonth") or qb:
             log(f"   {part} rain quantiles: {qarr.shape[1]} blocks, slope smoothing box {qb}")
     if "sd_warm" in cfg or "sd_cold" in cfg:             # build v9: half-year strength of the spread change
@@ -281,6 +288,23 @@ def run(ctx, store, drv, target_key, thr, cfg):
         sh = resp.clip_spread_slope(cfg["sclip"])
         log(f"   {part} spread slope clip {cfg['sclip']}: share of cell-months clipped "
             + " ".join(f"{v}={sh[v]:.4f}" for v in ("tas", "tasmax", "tasmin") if v in sh))
+    if cfg.get("tasder"):                                # build v18 (A44): tas derived from the mapped tasmax and tasmin
+        resp.set_tas_derived(True)
+        log(f"   {part} tasder: mapped tas = template tas + mean of the tasmax and tasmin changes")
+    sfx = None
+    if cfg.get("srcfx"):                                 # build v18 (A45): source offset of the hist templates
+        fh = np.array([is_hist(k) for k, _, _ in pool])
+        yr = np.array([int(y) for _, _, y in pool])
+        pl = bool(cfg.get("srcfx_pl"))
+        fa, fb = ((~fh) & (yr % 2 == 1), (~fh) & (yr % 2 == 0)) if pl else (fh, ~fh)
+        P_fit = P[:n] if slow is None else P[:n, :slow["n_resp"]]
+        dg_ = resp.source_offset(ctx["mean"], P_fit, fa, fb, float(cfg["srcfx"]), ctx["cells"], sel=(fh, ~fh))
+        sfx = fa[np.asarray(src)]
+        log(f"   {part} srcfx {cfg['srcfx']}{' placebo (odd - even SSP years)' if pl else ''}: band "
+            f"{dg_['band'][0]:.3f}..{dg_['band'][1]:.3f} K, years in band {dg_['n_a']} / {dg_['n_b']}"
+            + (" WARNING: fewer than 5 on a side, offset 0" if dg_["warn"] else "")
+            + "; mean |offset| " + " ".join(f"{v}={dg_['mean_abs'][v]:.4f}" for v in ("tas", "tasmax", "tasmin"))
+            + f"; flagged templates {int(sfx.sum())} of {len(sfx)}")
     resp = resp.to(store.device)
     kw = dict(batch=cfg.get("batch", 4), spread=cfg.get("spread", True), amp=cfg.get("amp", 1.0),
               asym=cfg.get("asym", False), pr_clip=cfg.get("pr_clip", 0.7), qdm=cfg.get("qdm", 0.0), **mb["opts"])
@@ -337,13 +361,13 @@ def run(ctx, store, drv, target_key, thr, cfg):
                 f"|c| mean {cpr.abs().mean().item():.4f}, share at the clamp {(cpr.abs() >= 0.5 - 1e-6).float().mean().item():.4f}")
         sat = None
         if cfg.get("sat") and kind != "P":               # build v12: saturated cells (rates from a member subsample)
-            sat = sat_setup(get, P, P_t, picks, resp, center, cfg["sat"], part, kw, csd)
+            sat = sat_setup(get, P, P_t, picks, resp, center, cfg["sat"], part, kw, csd, srcfx=sfx)
         step = max(1, used // 4)
         prog = lambda a, b: (a % step == 0 or a == b) and log(f"   templates {a}/{b}")
         t_pass = time.time()
         dk = {} if (dtab is None or kind == "T") else dict(donor=dtab)
         r = emulate_tm(get, tails, P, P_t, picks, resp, thr, progress=prog, kind=kind, center=center, sat=sat,
-                       center_sd=csd, center_pr=cpr, **dk, **kw)
+                       center_sd=csd, center_pr=cpr, **dk, **({} if sfx is None else dict(srcfx=sfx)), **kw)
         log(f"   {part} {kind} pass: {time.time() - t_pass:.0f}s")
         if dk:
             log(donor_diag_log(dtab["diag"], f"   {part} "))

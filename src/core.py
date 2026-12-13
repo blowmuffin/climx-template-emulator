@@ -229,6 +229,51 @@ class Response:
             self.logsd[v] = torch.from_numpy(np.einsum("dm,pmn->pdn", self.M, c).astype(np.float32)).to(dev)
         return share
 
+    def set_tas_derived(self, on: bool = True):
+        """Build v18 (A44, plans/BUILD_v18_small_options.md): apply() replaces the mapped tas by template tas + 0.5 x
+        (change of tasmax + change of tasmin), per day and cell, after the centring and the spread mapping of tasmax and
+        tasmin (and the A45 shift). Only GSL (and the GSL side of the saturated-cell edit, which acts after) reads tas."""
+        self.tas_derived = bool(on)
+        return self
+
+    def source_offset(self, mean: dict, P_rows, flag_a, flag_b, shrink: float, cells=None, sel=None) -> dict:
+        """Build v18 (A45): per cell, calendar month and temperature, offset = mean fit residual of the pool rows of
+        group a in the shared level band minus that of group b in the band (residual = the row's monthly mean minus
+        the fitted mean at its own predictor row). Real: a = hist rows, b = SSP rows; placebo: a = odd, b = even
+        calendar years among the SSP rows. Band = levels (predictor column 0) in [max(min a', min b'), min(max a',
+        max b')], where a' / b' are the band-defining groups sel=(mask_a, mask_b) (default: flag_a / flag_b; the
+        placebo passes hist / SSP so the band is the real one). mean: var -> (n, 12, N_all), the statistics given to
+        fit; P_rows (n, p) the fit's rows; flags (n,) bool. Fewer than 5 rows on either side in the band: offset 0
+        (warning in the returned dict). Stores self.src_shift var -> (365, N) float32 = shrink x offset of the day's
+        calendar month (constant over the month's days); apply() subtracts it via shift. Returns diagnostics."""
+        Pr = self._p(P_rows)
+        lev = Pr[:, 0]
+        fa, fb = np.asarray(flag_a, bool), np.asarray(flag_b, bool)
+        sa, sb = (fa, fb) if sel is None else (np.asarray(sel[0], bool), np.asarray(sel[1], bool))
+        lo = max(lev[sa].min(), lev[sb].min())
+        hi = min(lev[sa].max(), lev[sb].max())
+        inb = (lev >= lo) & (lev <= hi)
+        ia, ib = fa & inb, fb & inb
+        na, nb = int(ia.sum()), int(ib.sum())
+        warn = na < 5 or nb < 5
+        w = ia / max(na, 1) - ib / max(nb, 1)                                         # (n,)
+        dP = Pr[ia].mean(0) - Pr[ib].mean(0) if not warn else np.zeros(Pr.shape[1])
+        keep = np.arange(next(iter(mean.values())).shape[2]) if cells is None else np.asarray(cells)
+        mon = torch.as_tensor(MONTH, dtype=torch.long)
+        self.src_shift, off_m, mabs = {}, {}, {}
+        for v in TEMPS:
+            a = mean[v]
+            o = np.zeros((12, len(keep)))
+            if not warn:
+                c = self.mean_m[v].astype(np.float64)                                 # (p+1, 12, N)
+                for m in range(12):
+                    o[m] = w @ a[:, m, keep].astype(np.float64)
+                o = o - np.einsum("p,pmn->mn", dP, c[1:])                             # fitted difference (intercepts cancel)
+            off_m[v] = o
+            mabs[v] = float(np.abs(o).mean())
+            self.src_shift[v] = torch.from_numpy((float(shrink) * o).astype(np.float32))[mon]   # (365, N)
+        return dict(band=(float(lo), float(hi)), n_a=na, n_b=nb, warn=warn, off_m=off_m, mean_abs=mabs)
+
     def set_halfyear(self, warm: float = 1.0, cold: float = 1.0):
         """Build v9: strength of the fitted log-spread change, one value for each cell's warm half-year and
         one for its cold half-year. Warm half-year = the six consecutive calendar months (circular) with the
@@ -253,6 +298,8 @@ class Response:
             self.q = self.q.to(device)
         if getattr(self, "extra", None) is not None:
             self.extra = {v: a.to(device) for v, a in self.extra.items()}
+        if getattr(self, "src_shift", None) is not None:
+            self.src_shift = {v: a.to(device) for v, a in self.src_shift.items()}
         return self
 
     def _p(self, P):
@@ -350,13 +397,15 @@ class Response:
 
     def apply(self, x: dict, Pi, Py, D: int = 365, spread: bool = True, pr_clip: float = 0.7,
               amp: float = 1.0, kind: str = "both", pr_units: str = "mm", asym: bool = False,
-              pw=None, pw_sd=None, corr=None, qdm: float = 0.0, corr_sd=None, pr_fac=None) -> dict:
+              pw=None, pw_sd=None, corr=None, qdm: float = 0.0, corr_sd=None, pr_fac=None, shift=None) -> dict:
         """Move template fields x (var -> (365, N)) from state Pi to Py; returns the first D days.
         kind: 'both', 'T' (temperatures only) or 'P' (precipitation only). pw / pw_sd: weight of each
         predictor's part in the mean shift / the spread change (None: all 1). corr: var -> (365, N)
         subtracted from the mapped temperatures (pool centring). corr_sd: var -> (365, N), the spread factor
         is multiplied by exp(-corr_sd) (build v13 spread centring). pr_fac: (365, N) factor on the mapped rain
-        (build v13 rain centring)."""
+        (build v13 rain centring). shift: var -> (365, N) subtracted from the mapped temperatures after corr (build v18,
+        A45 source offset of the template's run; None = off). Build v18 (A44): with the attribute tas_derived set
+        (set_tas_derived), the mapped tas is replaced by template tas + the mean of the tasmax and tasmin changes."""
         out = {}
         xd = None
         if kind in ("both", "T") and getattr(self, "extra", None) is not None and self.extra_ok:
@@ -388,7 +437,11 @@ class Response:
                     y = x[v] + d
                 if corr is not None:
                     y = y - corr[v]
+                if shift is not None:                     # build v18 (A45): source offset of the template's run
+                    y = y - shift[v]
                 out[v] = y[:D]
+            if getattr(self, "tas_derived", False):       # build v18 (A44): tas from the mapped tasmax and tasmin
+                out["tas"] = x["tas"][:D] + 0.5 * ((out["tasmax"] - x["tasmax"][:D]) + (out["tasmin"] - x["tasmin"][:D]))
         if kind in ("both", "P"):
             out["pr"] = self.apply_pr(x["pr"], Pi, Py, pr_clip, units=pr_units, qdm=qdm, fac=pr_fac)[:D]
         return out
@@ -745,6 +798,11 @@ def _daily_corr(center, y):
 _MON: dict = {}
 
 
+def _src_shift(resp, srcfx, i):
+    """Build v18 (A45): resp.src_shift if pool row i is flagged in srcfx ((n_rows,) bool or None), else None."""
+    return resp.src_shift if (srcfx is not None and bool(srcfx[int(i)])) else None
+
+
 def _pr_fac(center_pr, y, last4: bool = False):
     """Build v13 rain centring: (365, N) factor exp(-c) of the day's month of target year y (None if off);
     last4: the four-day tail (1, N), December's factor of year y."""
@@ -783,7 +841,7 @@ def sat_stats(X) -> torch.Tensor:
 
 
 def sat_rates(get, P_pool, P_tgt, picks, resp: "Response", last_days: int = 364, batch: int = 4, center=None,
-              center_sd=None, **opts) -> np.ndarray:
+              center_sd=None, srcfx=None, **opts) -> np.ndarray:
     """(5, N) mean per member and year of the five statistics over the members picks (Y, R') (a column subsample
     of the run's picks), from the same mapping as emulate_tm (temperatures only, pool centring included;
     center_sd: build v13 spread centring, as in emulate_tm)."""
@@ -798,7 +856,8 @@ def sat_rates(get, P_pool, P_tgt, picks, resp: "Response", last_days: int = 364,
             for b0 in range(0, len(yy), batch):
                 yb = yy[b0:b0 + batch]
                 parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind="T", corr=_daily_corr(center, int(y)),
-                                    corr_sd=_daily_corr(center_sd, int(y)), **opts) for y in yb]
+                                    corr_sd=_daily_corr(center_sd, int(y)), shift=_src_shift(resp, srcfx, i), **opts)
+                         for y in yb]
                 X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
                 s = sat_stats(X).view(5, len(yb), -1).sum(1)
                 acc = s if acc is None else acc + s
@@ -881,8 +940,10 @@ def sat_edit_cols(X: dict, mask: torch.Tensor, stats: dict | None = None) -> dic
 
 def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 8,
             progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, center_sd=None, center_pr=None,
-            donor=None, **opts) -> np.ndarray:
+            donor=None, srcfx=None, **opts) -> np.ndarray:
     """Mean indices (n_years, 15, N) over the members given by picks (n_years, R), member by member.
+    srcfx: build v18 (A45) (n_rows,) bool over the rows of P_pool, templates whose mapped temperatures get
+    resp.src_shift subtracted (None = off).
     center: var -> (n_years, 12, N) pool-centring correction (Response.centring) or None.
     center_sd / center_pr: build v13 spread / rain centring (Response.centring_sd / centring_pr) or None.
     donor: build v15 (A29) donor table (donor_table) or None; rain indices only, each cell's rain indices are the
@@ -905,7 +966,8 @@ def emulate(get, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int
             csd = _daily_corr(center_sd, yi) if kind != "P" else None
             fpr = _pr_fac(center_pr, yi) if kind != "T" else None
             parts = [resp.apply(get(int(picks[yi, r])), P_pool[int(picks[yi, r])], P_tgt[yi], D, kind=kind,
-                                pr_clip=pr_clip, corr=cr, corr_sd=csd, pr_fac=fpr, **opts) for r in rs]
+                                pr_clip=pr_clip, corr=cr, corr_sd=csd, pr_fac=fpr,
+                                shift=_src_shift(resp, srcfx, picks[yi, r]) if kind != "P" else None, **opts) for r in rs]
             X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
             acc[yi] += _indices(X, th, tail, kind).view(15, B, N).sum(1).to(torch.float64)
             if kind != "T":
@@ -946,13 +1008,13 @@ def pool_tails(get, n: int) -> torch.Tensor:
 
 def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last_days: int = 364, batch: int = 4,
                progress=None, kind: str = "both", pr_clip: float = 0.7, center=None, sat=None, center_sd=None,
-               center_pr=None, donor=None, **opts) -> np.ndarray:
+               center_pr=None, donor=None, srcfx=None, **opts) -> np.ndarray:
     """Same result as `emulate`, computed template by template: each template year is loaded once and
     mapped to every target year that uses it. Member r of year y is template picks[y, r]; its 5-day
     precipitation sums in early January use the member's previous year, picks[y-1, r], through `tails`.
     sat: None (off) or dict(mask=(5, N) bool tensor, stats=dict) for the saturated-cell edit (sat_edit).
     center_sd / center_pr: build v13 spread / rain centring (the tail of year y-1 gets December's rain
-    factor of year y-1). donor: build v15 (A29) donor table (as in `emulate`)."""
+    factor of year y-1). donor: build v15 (A29) donor table (as in `emulate`). srcfx: build v18 (A45), as in `emulate`."""
     Y, R = picks.shape
     N = thr["tx90"].shape[1]
     dev = thr["tx90"].device
@@ -963,6 +1025,7 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
     used = np.unique(picks)
     for n_done, i in enumerate(used):
         x = get(int(i))
+        sh = _src_shift(resp, srcfx, i) if kind != "P" else None
         ys, rs = np.nonzero(picks == i)
         groups = {"first": (ys == 0), "last": (ys == Y - 1), "mid": (ys > 0) & (ys < Y - 1)}
         for name, m in groups.items():
@@ -973,7 +1036,7 @@ def emulate_tm(get, tails, P_pool, P_tgt, picks, resp: Response, thr: dict, last
                 parts = [resp.apply(x, P_pool[int(i)], P_tgt[int(y)], D, kind=kind, pr_clip=pr_clip,
                                     corr=_daily_corr(center, int(y)) if kind != "P" else None,
                                     corr_sd=_daily_corr(center_sd, int(y)) if kind != "P" else None,
-                                    pr_fac=_pr_fac(center_pr, int(y)) if kind != "T" else None, **opts) for y in yb]
+                                    pr_fac=_pr_fac(center_pr, int(y)) if kind != "T" else None, shift=sh, **opts) for y in yb]
                 X = {v: torch.cat([p[v] for p in parts], 1) for v in parts[0]}
                 if sat is not None and kind != "P":
                     X = sat_edit(X, sat["mask"].repeat(1, len(yb)), sat.get("stats"))
