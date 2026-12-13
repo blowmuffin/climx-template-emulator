@@ -189,6 +189,8 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 
 - **Pass 13 (idea session, 12-14 00:32 IST): no survivor.** 13a stacking of sub-noise options: stack without tilt passes lite (+0.00139 on 370+126) but 62 % is `same` (native-lost); without `same` +0.00051; on top of tilt +0.00081, below line; effects add within 4e-5 [research_notes/divergence_pass_13a]. 13b per-family split of 337 lite lines: only `wscale=0.5 wcand=1.74` on the temperature picks qualified; K=128 lite +0.00072/+0.00040/+0.00234, changes the SSP2-4.5 build picks (71 % of years at K=160, late gap -0.31 -> -0.24 K); **at the build's K=160 it fails its pre-written check: +0.00040/-0.00065/+0.00231 (ref 0.24478/0.06408/0.28162)**, the 126 gain reverses with K [cache/log_lcv_1214_k160*.txt, research_notes/divergence_pass_13b/k160_rule.txt]. Passes 10-13: four in a row with no survivor.
 
+- `wscale=1.5 wcand=1.74` (A41) leaves the SSP2-4.5 build picks identical to plain picks at K=128 and K=160 (100 % of years): a build no-op, whatever its hold-out gains [research_notes/divergence_pass_13b/build_picks_ws15.py, 12-14 01:55 IST]. Board transfer: v17tilt -0.00059 on the board against +0.00031 / -0.00036 / +0.00020 natively (370 / 126 / 585), the first board result of four that did not move with SSP3-7.0 [runner 12-14 01:49; information, not a selection signal, N3].
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
