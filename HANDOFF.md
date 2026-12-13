@@ -2,6 +2,17 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
+## STATUS 12-13 09:45 IST (read first)
+- Board 0.10524 (v14k). 12-14 slot-end file: `subs/native_K160_v17tilt_f64.parquet` (row 15), wake 04:45 IST (`bc9q18xcm`).
+- **Two sessions** (CLAUDE.md): this is the runner; the idea session writes `plans/IDEA_QUEUE.md`; send it one line after every event.
+- **A47 (queue Q2) running:** native tilt on build-like years, gate written 09:36. Six one-variant notebooks `climx-emu-v27{a,b,c}{0,1}` (370/585/126 x K160 / K160+tilt); a0, a1 pushed 09:37, the rest chained by a background script that downloads to `cache/v27XY`. Score: `.venv/Scripts/python.exe -P research/a47_score.py`. Pass -> v17tilt becomes gate-passed -> blind review.
+- **v18 workflow `wf_a843a144-ccc`:** qeps 0.05 / 0.3 and tasder are flat on lite (fail); srcfx running; then counts and skeptic.
+- Laptop GPU allowed (user 12-13): `D:/kaggle/venv_gpu` (torch 2.14.1+cu130). lite_cv has no device key yet.
+
+## STATUS 12-13 08:20 IST (read first)
+- Board 0.10524 (v14k). 12-14 slot-end file ready: `subs/native_K160_v17tilt_f64.parquet` (row 15), wake 04:45 IST (`bc9q18xcm`).
+- **Running for 12-15:** workflow `wf_a843a144-ccc` (plan `plans/BUILD_v18_small_options.md`, IDEAS A43-A46 gates written 08:16): Opus implements `qeps`, `tasder`, `srcfx` (+ placebo); serial lite runs `cache/log_lcv_1213_*.txt`; A46 counts; skeptic. A passer then needs native 370 + 126 on Kaggle (12-14), a build, checks, row, by 12-15 ~15:30 IST.
+
 ## STATUS 12-13 07:31 IST (read first)
 - Board 0.10524 (v14k). b17 built and checked: `subs/native_K160_v17tilt_f64.parquet` (SHA-256 9d210a03…), ledger row 15 (gate-failed; removes the SSP2-4.5 pick gap that no hold-out can test).
 - **12-14 slot:** wake at 04:45 IST (background `bc9q18xcm`). If no gated file exists by then, upload row 15 under the standing slot-end authorization: re-hash, list submissions first, one submit, record the score. 12-15 fallback: v15h1850 (needs its own row).
