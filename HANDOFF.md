@@ -1,6 +1,9 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **A47 verdict (12-13 23:08 IST, all 6 runs; `research/a47_score.py`; logs `cache/v27{a,b,c}{0,1}`)**: PASS by the written gate, with thin margins. ssp126 K=160 0.04133 -> tilt 0.04097, whole -0.00036 (condition (2) line -0.0004: pass by 0.00004; 2041-70 -0.00022, 2015-40 -0.00003; no late-like years). (1) late-like 370+585 +0.00029 >= +0.0002; (3) whole 370+585 +0.00051; (4) both above placebo p80 (ranks 0.87, 0.985). Sum of the three whole-run deltas +0.00015, below native noise 0.0005. v27c1 ran on GPU 21:48-22:08 IST after 7.7 h queued. Next: blind review of `subs/native_K160_v17tilt_f64.parquet` before the 04:45 IST 12-14 upload.
+
+
 - **A47 partial read (12-13 16:59 IST, 5 of 6 runs; `research/a47_score.py`, logs `cache/v27{a,b}{0,1}`, `cache/v27c0`)**: ssp370 whole +0.00031, late-like (14 years, 2043-2062) +0.00015, placebo p80 +0.00012, rank 0.87; ssp585 whole +0.00020, late-like (16 years, 2040-2058) +0.00015, placebo p80 +0.00008, rank 0.985. Condition (1) late-like sum +0.00030 >= +0.0002: pass. Condition (3) whole sum +0.00051 >= -0.0005: pass. Condition (4) both > 0 and >= p80: pass. Condition (2) ssp126 whole >= -0.0004: open; K=160 reference 0.04133 (v27c0), tilt run v27c1 stuck QUEUED on GPU since 14:06, CPU copy `climx-emu-v27c1cpu` running since 16:35. No verdict until (2) is read.
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
