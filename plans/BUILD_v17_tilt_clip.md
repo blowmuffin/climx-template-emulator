@@ -21,7 +21,7 @@ Written 12-13 01:41 IST by the main session. Logic only, no code. Gates: `IDEAS.
 3. `sclip=0.2`: one lite run on the three hold-outs.
 One local job at a time. No Kaggle, no commits by the agent.
 
-## Addendum 12-13 06:20 IST: tilt build as the 12-14 slot-end fallback (not a gated file)
+## Addendum 12-13 06:15 IST: tilt build as the 12-14 slot-end fallback (not a gated file)
 - Why: A39 / A42 cannot be judged on the hold-outs (edge geometry); on SSP2-4.5 the tilt changes 12 % of the temperature members at K=160 and removes the late level gap (-0.31 K -> 0.00; `research/a39_tilt_gap.py` with KT=160). Among unuploaded options it is the one with a physical reason, a measured change on the test build and no hold-out loss beyond noise (lite +0.00003 / -0.00020 / +0.00011). The 1850-pool file loses -0.00073 natively on SSP3-7.0, the hold-out the board follows.
 - Build `climx-emu-b17`: cfg of v14k (best file, 0.10524) plus `tilt=1`, name `native_K160_v17tilt`, one change.
 - Before the GPU build: dry run of the pipeline with `tilt=1` on the small local stores (recipe `EXPERIMENTS.md` 12-09 14:02): test mode runs, output finite, the tilt gap line is logged and the T and P picks differ from plain.
