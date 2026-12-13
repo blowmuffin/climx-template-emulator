@@ -173,6 +173,8 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 
 - Pass 9b (unused freedoms, 12-13): none above noise; spare inference compute cannot change the expected index (exact expectation = sampling only, 0.001 bound). K=48/K=128 half mix of saved hold-out arrays (9 temperature indices): +0.00078 / -0.00022 / +0.00128 overall, but all from 2071-2100 (+0.0030 / -0.0005 / +0.0031); 2041-70 -0.00042 / -0.00066 / +0.00059: edge effect like wscale, killed [research/d9b_kmix.py]. Spread slopes on lite: 57-62 % of cell-months |t|<2 (noisy), but shrinking them is slope smoothing, closed 12-05 at native +0.0002 at best; not queued [research/d9b_sdslope.py]
 
+- Pass 9a (build vs hold-out geometry, 12-13): the only signed mismatch is the build's one-sided cold late picks (gap -0.19..-0.26 K at K=128); hold-outs have it only in 370 2043-62 and 585 2040-58. tilt on those years (lite): +0.00017 / +0.00030, 126 -0.00020: lead, queued as Q2. In-sample driver lifts 126 lite 0.06346 -> 0.06773 (+0.0043): a large part of the 126 hold-out loss is its LOSO path error (+0.13 / +0.09 K warm), not the mapping; amp=1.0 still loses with the in-sample driver (0.06748), so amp=0.9 is not a path artefact. SSP2-4.5 path moves +0.08 K when 126 leaves the driver fit (risk, not a lever) [divergence_pass_9a; research/d9a_*.py]
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
