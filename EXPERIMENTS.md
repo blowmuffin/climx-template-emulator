@@ -1331,3 +1331,5 @@ All-scenario fit: SSP2-4.5 GMST 287.45 (2015), 288.39 (2050), 288.99 (2100). Var
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | B1 | 4 | 11 | 0.08315 | .314 | .165 | .288 | .274 | .153 | .122 | .488 | −.079 | .028 | −.102 | −.087 | −.103 | −.048 | −.090 | −.075 | 62 s |
 | B1 | 16 | 11 | **0.14490** | .372 | .229 | .329 | .323 | .224 | .183 | .526 | .001 | .057 | −.015 | −.023 | −.032 | .025 | −.017 | −.007 | 192 s |
+
+- **A47 partial read (12-13 16:59 IST, 5 of 6 runs; `research/a47_score.py`, logs `cache/v27{a,b}{0,1}`, `cache/v27c0`)**: ssp370 whole +0.00031, late-like (14 years, 2043-2062) +0.00015, placebo p80 +0.00012, rank 0.87; ssp585 whole +0.00020, late-like (16 years, 2040-2058) +0.00015, placebo p80 +0.00008, rank 0.985. Condition (1) late-like sum +0.00030 >= +0.0002: pass. Condition (3) whole sum +0.00051 >= -0.0005: pass. Condition (4) both > 0 and >= p80: pass. Condition (2) ssp126 whole >= -0.0004: open; K=160 reference 0.04133 (v27c0), tilt run v27c1 stuck QUEUED on GPU since 14:06, CPU copy `climx-emu-v27c1cpu` running since 16:35. No verdict until (2) is read.

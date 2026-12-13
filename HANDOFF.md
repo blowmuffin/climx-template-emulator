@@ -1,5 +1,8 @@
 # HANDOFF — ClimX main track (resume here)
 
+
+- **A47 partial read (12-13 16:59 IST, 5 of 6 runs; `research/a47_score.py`, logs `cache/v27{a,b}{0,1}`, `cache/v27c0`)**: ssp370 whole +0.00031, late-like (14 years, 2043-2062) +0.00015, placebo p80 +0.00012, rank 0.87; ssp585 whole +0.00020, late-like (16 years, 2040-2058) +0.00015, placebo p80 +0.00008, rank 0.985. Condition (1) late-like sum +0.00030 >= +0.0002: pass. Condition (3) whole sum +0.00051 >= -0.0005: pass. Condition (4) both > 0 and >= p80: pass. Condition (2) ssp126 whole >= -0.0004: open; K=160 reference 0.04133 (v27c0), tilt run v27c1 stuck QUEUED on GPU since 14:06, CPU copy `climx-emu-v27c1cpu` running since 16:35. No verdict until (2) is read.
+
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
 ## STATUS 12-13 09:45 IST (read first)
