@@ -175,6 +175,8 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 
 - Pass 9a (build vs hold-out geometry, 12-13): the only signed mismatch is the build's one-sided cold late picks (gap -0.19..-0.26 K at K=128); hold-outs have it only in 370 2043-62 and 585 2040-58. tilt on those years (lite): +0.00017 / +0.00030, 126 -0.00020: lead, queued as Q2. In-sample driver lifts 126 lite 0.06346 -> 0.06773 (+0.0043): a large part of the 126 hold-out loss is its LOSO path error (+0.13 / +0.09 K warm), not the mapping; amp=1.0 still loses with the in-sample driver (0.06748), so amp=0.9 is not a path artefact. SSP2-4.5 path moves +0.08 K when 126 leaves the driver fit (risk, not a lever) [divergence_pass_9a; research/d9a_*.py]
 
+- Pass 10b (12-13): 75 closed lite options re-scored on the d9a build-like years with random-year and calendar-shift placebos: 0 flips beyond the random placebo (chance 0.44), 1 under the shift placebo (tilt, chance 0.97). tilt 370 +0.00017 is at the 87th percentile of random year sets; 585 +0.00030 at the 100th. Every option that warms late mapped temperatures (tilt, amp 1.0, tlevel 1, gp05, linear driver) gains on build-like years; all but tilt lose on 126 or the whole run. qdm 0.8 scores about 0 on build-like years, so build-like reweighting is a second view, never the gate [divergence_pass_10b; research/d10b_*.py]
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
