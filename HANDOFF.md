@@ -1,6 +1,9 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **Slot count corrected (12-14 01:52 IST):** slots are UTC days (reset 05:30 IST). The 01:49 IST upload used UTC 12-13. **Two slots remain:** UTC 12-14 (until 05:30 IST 12-15) and UTC 12-15 (05:30 IST to the 16:29 IST deadline). Timers: 04:45 IST 12-15 and 15:45 IST 12-15. Fallback for the first: ledger row 16 (v15h1850). Fallback for the last: not chosen.
+
+
 - **Upload 12-14 01:49 IST: `subs/native_K160_v17tilt_f64.parquet`** (SHA-256 9d210a035cd340e18be7a7696a80b53d9883e996d1c2dd28d1eac0cbe1fcc155, ref 59827180): public **0.10465**. Below v14k (0.10524) by 0.00059; ledger row 15 expected 0.1053, range 0.1046-0.1060. Uploaded 3 h before the 04:45 slot-end time because the file had passed A47 and the blind review and nothing else could arrive for this slot. CPU cross-check of v27c1 (`cache/v27c1cpu`): ssp126 tilt 0.04097, equal to the GPU run. Board best stays v14k 0.10524; finals by score: v14k, v11kp 0.10490. Lesson candidate: a gate passed with every delta under native noise (three whole-run deltas sum +0.00015) gave a board loss of 0.0006; tilt is closed. One slot left: 12-15 before 16:29 IST, nothing gated.
 
 
