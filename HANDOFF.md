@@ -1,6 +1,9 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **Blind review of v17tilt (12-13 23:12 IST; Sonnet, evidence pack `cache/review_v17tilt_pack.md`, report `cache/review_v17tilt.md`)**: meets A47 as written (it re-ran `a47_score.py`, same numbers); no N1/N1b/N3 objection (tilt changes template-year picks, before the index code; nothing chosen from the board); file 4,755,456 rows, finite, hash equals the ledger. Objections and answers: (a) every delta is below native noise 0.0005: accepted, expected board gain about +0.0002, range in ledger row 15 stands (0.1046-0.1060). (b) forking paths, three formulations of one option (A39 lite fail, A42 void, A47 on late-like years): accepted as moderate; the A47 window was fixed from pick geometry before any native number and condition (4) only tightened it. (c) placebo lenient (random years often have equal picks) and the ssp370 gain sits mostly in 2041-70 (+0.00025): accepted, not checked further; it does not change the gate. (d) tilt off not re-verified by the reviewer: it was verified at the b17 build (off = v14k cfg, bit-identical lite). Reviewer's probability of beating 0.10524: about 0.55. Decision: v17tilt is the gate-passed file for the 12-14 slot, upload at 04:45 IST.
+
+
 - **A47 verdict (12-13 23:08 IST, all 6 runs; `research/a47_score.py`; logs `cache/v27{a,b,c}{0,1}`)**: PASS by the written gate, with thin margins. ssp126 K=160 0.04133 -> tilt 0.04097, whole -0.00036 (condition (2) line -0.0004: pass by 0.00004; 2041-70 -0.00022, 2015-40 -0.00003; no late-like years). (1) late-like 370+585 +0.00029 >= +0.0002; (3) whole 370+585 +0.00051; (4) both above placebo p80 (ranks 0.87, 0.985). Sum of the three whole-run deltas +0.00015, below native noise 0.0005. v27c1 ran on GPU 21:48-22:08 IST after 7.7 h queued. Next: blind review of `subs/native_K160_v17tilt_f64.parquet` before the 04:45 IST 12-14 upload.
 
 
