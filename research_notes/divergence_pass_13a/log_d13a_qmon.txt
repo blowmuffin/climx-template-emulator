@@ -1,0 +1,12 @@
+   early common anomaly: [0.41 0.22]
+   pass T: 82s
+   pass P: 97s
+d13a_qmon hold=ssp370 K=128: nNSE=0.24463 late=0.08971  TXx=0.426 TNn=0.268 SU=0.506 TR=0.477 FD=0.336 ID=0.281 WSDI=0.587 CSDI=0.032 GSL=0.690 Rx5day=0.007 CDD=-0.000 CWD=-0.007 R95p=0.044 R10mm=0.006 SDII=0.016  (183s)
+   early common anomaly: [0.38 0.21]
+   pass T: 80s
+   pass P: 90s
+d13a_qmon hold=ssp126 K=128: nNSE=0.06344 late=0.02324  TXx=0.029 TNn=-0.012 SU=0.159 TR=0.115 FD=0.056 ID=0.048 WSDI=0.058 CSDI=-0.012 GSL=0.601 Rx5day=-0.012 CDD=-0.015 CWD=-0.015 R95p=-0.017 R10mm=-0.014 SDII=-0.020  (174s)
+   early common anomaly: [0.42 0.14]
+   pass T: 79s
+   pass P: 90s
+d13a_qmon hold=ssp585 K=128: nNSE=0.28220 late=0.10318  TXx=0.537 TNn=0.363 SU=0.575 TR=0.529 FD=0.369 ID=0.333 WSDI=0.651 CSDI=0.020 GSL=0.700 Rx5day=0.026 CDD=-0.002 CWD=-0.003 R95p=0.069 R10mm=0.023 SDII=0.044  (173s)

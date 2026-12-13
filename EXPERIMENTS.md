@@ -2,6 +2,9 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-14 00:32 IST: divergence pass 13 (idea session): stacking and per-family lenses, 0 survivors
+13a (Opus, 6 lite runs): S0 stack (same, wscale=1.5, qeps, csd, qmonth) +73/+64/+250 e-5; S0 without qmonth +73/+66/+204; without same +34/+17/+191; tilt + all but wscale +45/+36/+152 (fails). Additive within 4e-5 on 370 and 126. 13b (Sonnet): per-family deltas of 337 lite lines; wscale=0.5 wcand=1.74 on T picks only (`research_notes/divergence_pass_13b/lite_cv_tonly.py`) K=128 0.24536/0.06386/0.28400. Idea-session check at K=160, rule written 00:13 before the runs: ref 0.24478/0.06408/0.28162, ws05T 0.24518/0.06343/0.28393 -> 370+126 -0.00025 < +0.0008, 126 -0.00065: dropped, no native run.
+
 ## 12-13 16:31 IST: divergence pass 12 (idea session): 25 ideas, 0 survivors
 Two blind proposers (12a Opus, coverage-gap map; 12b Sonnet, official and own code line by line). 12a: 13 ideas, kill numbers in `research_notes/divergence_pass_12a/d12a_diag_out.txt`, `d12a_shape_out.txt` (shape offsets anti-correlated across hold-outs; terrain |r| <= 0.18; validity-transition cells -0.00064/-0.00022/-0.00026, closed family). 12b: 12 ideas; lite sdresid 0.24443/0.06350/0.28138 and asplit 0.24462/0.06343/0.28153 against 0.24464/0.06346/0.28166, both closed; seam, float16 and GSL checks < 1e-5. Time-shifted template copies bounded at +0.0003 (below native noise), not run.
 

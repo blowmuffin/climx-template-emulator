@@ -1,0 +1,24 @@
+   early common anomaly: [0.41 0.22]
+   rain quantile floor qeps=0.05
+   T tilt: mean signed gap (template - target) by period, plain / tilt: 2015-44 +0.099 / +0.005, 2045-72 -0.398 / -0.066, 2073-2100 -0.907 / -0.856
+   spread centring 0.5: |c| mean 0.0068 at clamp 0.0000
+   pass T: 86s
+   P tilt: mean signed gap (template - target) by period, plain / tilt: 2015-44 +0.075 / +0.127, 2045-72 -0.522 / -0.348, 2073-2100 -1.307 / -1.307
+   pass P: 96s
+d13a_S1 hold=ssp370 K=128: nNSE=0.24509 late=0.09051  TXx=0.427 TNn=0.268 SU=0.507 TR=0.479 FD=0.337 ID=0.279 WSDI=0.589 CSDI=0.032 GSL=0.690 Rx5day=0.006 CDD=0.000 CWD=-0.006 R95p=0.045 R10mm=0.006 SDII=0.017  (186s)
+   early common anomaly: [0.38 0.21]
+   rain quantile floor qeps=0.05
+   T tilt: mean signed gap (template - target) by period, plain / tilt: 2015-44 +0.003 / +0.006, 2045-72 -0.001 / -0.001, 2073-2100 +0.004 / -0.000
+   spread centring 0.5: |c| mean 0.0079 at clamp 0.0000
+   pass T: 79s
+   P tilt: mean signed gap (template - target) by period, plain / tilt: 2015-44 +0.286 / +0.285, 2045-72 -0.043 / -0.001, 2073-2100 -0.028 / +0.001
+   pass P: 91s
+d13a_S1 hold=ssp126 K=128: nNSE=0.06382 late=0.02349  TXx=0.030 TNn=-0.011 SU=0.160 TR=0.116 FD=0.055 ID=0.049 WSDI=0.058 CSDI=-0.011 GSL=0.600 Rx5day=-0.012 CDD=-0.015 CWD=-0.016 R95p=-0.015 R10mm=-0.013 SDII=-0.018  (173s)
+   early common anomaly: [0.42 0.14]
+   rain quantile floor qeps=0.05
+   T tilt: mean signed gap (template - target) by period, plain / tilt: 2015-44 +0.060 / +0.005, 2045-72 -0.533 / -0.426, 2073-2100 -1.789 / -1.789
+   spread centring 0.5: |c| mean 0.0060 at clamp 0.0000
+   pass T: 80s
+   P tilt: mean signed gap (template - target) by period, plain / tilt: 2015-44 +0.004 / +0.056, 2045-72 -0.793 / -0.785, 2073-2100 -2.166 / -2.166
+   pass P: 91s
+d13a_S1 hold=ssp585 K=128: nNSE=0.28318 late=0.10366  TXx=0.538 TNn=0.365 SU=0.576 TR=0.530 FD=0.367 ID=0.333 WSDI=0.652 CSDI=0.019 GSL=0.700 Rx5day=0.027 CDD=-0.001 CWD=-0.003 R95p=0.073 R10mm=0.025 SDII=0.047  (175s)

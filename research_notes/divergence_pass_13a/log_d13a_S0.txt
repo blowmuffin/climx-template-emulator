@@ -1,0 +1,18 @@
+   early common anomaly: [0.41 0.22]
+   rain quantile floor qeps=0.05
+   spread centring 0.5: |c| mean 0.0077 at clamp 0.0000
+   pass T: 84s
+   pass P: 95s
+d13a_S0 hold=ssp370 K=128: nNSE=0.24537 late=0.09061  TXx=0.426 TNn=0.269 SU=0.507 TR=0.479 FD=0.337 ID=0.281 WSDI=0.589 CSDI=0.033 GSL=0.690 Rx5day=0.005 CDD=0.001 CWD=-0.006 R95p=0.047 R10mm=0.006 SDII=0.017  (183s)
+   early common anomaly: [0.38 0.21]
+   rain quantile floor qeps=0.05
+   spread centring 0.5: |c| mean 0.0080 at clamp 0.0000
+   pass T: 80s
+   pass P: 90s
+d13a_S0 hold=ssp126 K=128: nNSE=0.06410 late=0.02360  TXx=0.030 TNn=-0.011 SU=0.160 TR=0.116 FD=0.056 ID=0.049 WSDI=0.059 CSDI=-0.011 GSL=0.601 Rx5day=-0.012 CDD=-0.014 CWD=-0.016 R95p=-0.014 R10mm=-0.013 SDII=-0.018  (174s)
+   early common anomaly: [0.42 0.14]
+   rain quantile floor qeps=0.05
+   spread centring 0.5: |c| mean 0.0065 at clamp 0.0000
+   pass T: 77s
+   pass P: 91s
+d13a_S0 hold=ssp585 K=128: nNSE=0.28416 late=0.10640  TXx=0.539 TNn=0.365 SU=0.577 TR=0.533 FD=0.368 ID=0.334 WSDI=0.654 CSDI=0.018 GSL=0.699 Rx5day=0.028 CDD=0.001 CWD=-0.000 R95p=0.074 R10mm=0.025 SDII=0.048  (172s)

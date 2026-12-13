@@ -1,0 +1,5 @@
+Written 2026-12-14 00:13 IST by the idea session, before either run.
+Check of pass 13b lead (wscale=0.5 wcand=1.74, temperature picks only) at the build's member count K=160 (Kp=200 unchanged).
+Runs: reference cfg with K=160, and the same with wscale=0.5 wcand=1.74 on the T path (lite_cv_tonly.py).
+Lead survives only if: ssp370+ssp126 delta >= +0.0008 (K=128 gave +0.00112; allow some loss at K=160), no hold-out < -0.0003,
+and late window (2071-2100) >= 0 on ssp370 and ssp585. Otherwise the lead is dropped before any native run.

@@ -1,0 +1,15 @@
+   early common anomaly: [0.41 0.22]
+   spread centring 0.5: |c| mean 0.0070 at clamp 0.0000
+   pass T: 125s
+   pass P: 132s
+d13a_csd hold=ssp370 K=128: nNSE=0.24461 late=0.08992  TXx=0.426 TNn=0.268 SU=0.505 TR=0.477 FD=0.336 ID=0.281 WSDI=0.587 CSDI=0.032 GSL=0.690 Rx5day=0.007 CDD=0.001 CWD=-0.007 R95p=0.044 R10mm=0.006 SDII=0.017  (264s)
+   early common anomaly: [0.38 0.21]
+   spread centring 0.5: |c| mean 0.0072 at clamp 0.0000
+   pass T: 127s
+   pass P: 133s
+d13a_csd hold=ssp126 K=128: nNSE=0.06358 late=0.02349  TXx=0.030 TNn=-0.012 SU=0.159 TR=0.117 FD=0.057 ID=0.049 WSDI=0.059 CSDI=-0.012 GSL=0.601 Rx5day=-0.012 CDD=-0.014 CWD=-0.016 R95p=-0.016 R10mm=-0.015 SDII=-0.019  (265s)
+   early common anomaly: [0.42 0.14]
+   spread centring 0.5: |c| mean 0.0059 at clamp 0.0000
+   pass T: 128s
+   pass P: 100s
+d13a_csd hold=ssp585 K=128: nNSE=0.28183 late=0.10230  TXx=0.537 TNn=0.364 SU=0.575 TR=0.530 FD=0.369 ID=0.333 WSDI=0.651 CSDI=0.020 GSL=0.700 Rx5day=0.026 CDD=-0.006 CWD=-0.003 R95p=0.065 R10mm=0.023 SDII=0.044  (234s)
