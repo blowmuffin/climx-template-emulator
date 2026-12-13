@@ -168,6 +168,9 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 - Pass 7b: no fair +0.005 mechanism. Non-EV target: count indices only, about +0.0015 ideal; CSDI shrink x0.85 +0.00036/-0.00001/+0.00053 (below gate, closed). Aerosol fingerprint of offsets about 0.001 at most. Direct EV ceiling 0.112-0.117 with mean noise [divergence_pass_7b; research/d7b_*.py]
 - Ceiling calibration per index (12-13 09:30, idea session): inconclusive. The truth-cubic ceiling is below our own score on the count/calendar indices (370: cubic 0.151 vs ours 0.181; GSL ratio 0.15), so it is no ceiling there; calibrating counts by max(cubic, ours) gives 0.114 / 0.120 / 0.127 (noise mean / 370 / 126). Whether 0.12 is reachable fairly stays open [research/d7_ceilcal.py]
 
+- Pass 8a (audit, 12-13): v14k and v17tilt files clean; largest leftover about 1e-5 (hold-out truth ties from packing, 5 missed saturated cells, packed thresholds about 1e-6); fast engine = official code on synthetic edge cases (0 of 3,600 cells x 4 years differ) [divergence_pass_8a; research/d8a_*.py]
+- Pass 8b (literature): no +0.01 lever. Temperature tail-quantile response killed by its free count: |slope| of standardized q0.99 tasmax median 0.016 sd/K (placebo 0.014), share >= 0.1 sd/K 4 % (tasmin 1 %) [research/d8b_tailcount.py]. Sub-monthly seasonal response: count passes (near-crossing RMS 0.082 vs placebo 0.042 K/K) but size about +0.0001-0.0003; queued as Q1 low priority [research/d8b_seasoncount.py]
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
