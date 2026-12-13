@@ -2,7 +2,12 @@
 
 **Deadline 2026-12-15 10:59 UTC (16:29 IST). 1 submission per day (resets 05:30 IST); up to 2 finals; the public board is the final ranking (organizer, forum 756766).** The block below is the whole current state; older blocks go underneath as history.
 
-## STATUS 12-13 04:58 IST (read first)
+## STATUS 12-13 06:00 IST (read first)
+- Board 0.10524 (v14k). Closed since 04:58: b16 is bit-identical to v11kp (wscale no-op on SSP2-4.5; lesson in `LESSONS.md`), A42 (tilt mechanism test) void at step 1.
+- **Running:** divergence pass 6 as workflow `wf_a52eadcb-d1c` (two blind proposers, `research_notes/divergence_pass_6a|6b/ideas.md`, then a verifier with kill tests `research/d6_*.py`). Background wake at 04:45 IST 12-14 for the slot-end upload.
+- **12-14 slot-end fallback** if no gated file by 04:50: `subs/native_K128_v15h1850_f64.parquet` (A31 failed its gate natively -0.00073 / +0.00112 / -0.00083; checked 12-12 11:32; it does change the SSP2-4.5 picks: 272 templates vs 261). Needs a ledger row and its SHA-256 re-checked before the upload.
+
+## STATUS 12-13 04:58 IST
 - **Board 0.10524: `native_K160_v14k_f64.parquet` (ref 59776679) uploaded 04:54 under the user's slot-end authorization; new best (v11kp 0.10490).** Finals to select by score: v14k and v11kp. The 12-13 UTC slot opens 05:30 IST and ends 05:30 IST 12-14.
 - Closed tonight with numbers: A37 (a, c gave reasons; b, d nothing), A38, A39 `tilt`, A40 `sclip`, A41 (native: `same_frac` fails; `wscale=1.5 wcand=1.74` +0.00029 / +0.00002 / +0.00092, below its line but positive on all six measurements).
 - **05:58: b16 is bit-identical to v11kp (wscale is a no-op on the SSP2-4.5 picks); not a fallback.** Old line: `climx-emu-b16` (pushed 04:57): build of v11kp + `wscale=1.5 wcand=1.74` -> `native_K128_v16ws`. It is the fallback for the 12-14 05:00 slot-end upload (not a gated file). To do: download to `cache/b16`, `research/check_build.py` (reference file inside the script: switch to v14k or keep v11kp, the one-change base), f64 copy + SHA-256, ledger row 15, blind review.
