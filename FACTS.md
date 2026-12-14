@@ -191,6 +191,8 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 
 - `wscale=1.5 wcand=1.74` (A41) leaves the SSP2-4.5 build picks identical to plain picks at K=128 and K=160 (100 % of years): a build no-op, whatever its hold-out gains [research_notes/divergence_pass_13b/build_picks_ws15.py, 12-14 01:55 IST]. Board transfer: v17tilt -0.00059 on the board against +0.00031 / -0.00036 / +0.00020 natively (370 / 126 / 585), the first board result of four that did not move with SSP3-7.0 [runner 12-14 01:49; information, not a selection signal, N3].
 
+- **Workflow 12-14 (idea session, 7 agents, 08:53-09:22 IST; research_notes/workflow_1214/):** 9 proposals, 0 survive the adversarial verifier (V_verdicts.md). Audit findings that hold: (E2) over six native uploads the board delta is best predicted by the sum of the native SSP3-7.0 and SSP1-2.6 deltas (slope 0.51, r 0.91, LOO rmse 0.00038) vs SSP3-7.0 alone (LOO 0.00051); SSP5-8.5 does not predict (r 0.47); native hold-outs are deterministic, so '0.0005 native noise' is a judgement, the real uncertainty is the ~0.0004 transfer residual; gates had power only where 370+126 >= +0.0015. (E3) the board EV ceiling range that fits all records is ~0.112-0.125, not 0.114-0.116. A48 first hold-out: mix 370 -0.00021 (1850 pool at K=160 -0.00108), pool errors correlate 0.999 [research/d14_mix_score.py].
+
 ## 5. Open or untested
 - A43 `qeps` 0.05 / 0.3, A44 `tasder`, A45 `srcfx` (+ placebo), A46 counts (persistence, dry/wet slope): gates written 12-13 08:16, lite runs in progress, no result recorded (small-store K=16 smoke logs only) [IDEAS A43-A46; HANDOFF 12-13 08:20]
 - A passer of A43-A45 needs native 370 + 126 on 12-14 and a build by 12-15 ~15:30 IST [HANDOFF 12-13 08:20]
