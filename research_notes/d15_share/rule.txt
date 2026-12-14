@@ -1,0 +1,5 @@
+Written before any number (idea session). Offline check on saved native arrays:
+mixtures of the 1961-pool (v27x0), 1850-pool (v28x) and tilt (v27x1) procedures with
+other fixed shares. A share is only queued as ready if its three-hold-out sum beats the
+v19mix sum (+0.00126) by >= 0.0005 (native noise) AND no hold-out is below -0.0002 AND
+it can be built with the existing mix option. Otherwise informational only, no queue row.

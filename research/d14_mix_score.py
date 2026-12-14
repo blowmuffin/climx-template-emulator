@@ -15,7 +15,8 @@ def sc1(T, P):
 def sc(T, P): return sum(sc1(T[:, i], P[:, i]) for i in range(T.shape[1])) / T.shape[1]
 yr = np.arange(86); d = {}
 for key, h in (("ssp370", "a"), ("ssp126", "c"), ("ssp585", "b")):
-    fa, fb = f"cache/v27{h}0/loso_{key}_pred.npy", f"cache/v28{h}/loso_{key}_pred.npy"
+    fa = f"cache/v27{h}0/loso_{key}_pred.npy"
+    fb = next((f for f in (f"cache/v28{h}/loso_{key}_pred.npy", f"cache/v28{h}cpu/loso_{key}_pred.npy") if os.path.exists(f)), "missing")
     if not (os.path.exists(fa) and os.path.exists(fb)): print(f"{key}: arrays missing"); continue
     T = np.load(f"cache/v27{h}0/loso_{key}_truth.npy").astype(np.float64)
     if os.path.exists(f"cache/v28{h}/loso_{key}_truth.npy"):
@@ -28,4 +29,4 @@ if len(d) == 3:
     s = d["ssp370"] + d["ssp126"]
     print(f"A48 gate: 370 {d['ssp370']:+.5f} >= -0.0002 {d['ssp370'] >= -0.0002} | 126 {d['ssp126']:+.5f} >= -0.0002 {d['ssp126'] >= -0.0002} | "
           f"sum {s:+.5f} >= +0.0005 {s >= 0.0005} | 585 {d['ssp585']:+.5f} >= -0.0005 {d['ssp585'] >= -0.0005} | "
-          f"PASS {d['ssp370'] >= -0.0002 and d['ssp126'] >= -0.0002 and s >= 0.0005 and d['ssp585'] >= -0.0005} | three-sum {sum(d.values()):+.5f}")
+          f"PASS {d['ssp370'] >= -0.0002 and d['ssp126'] >= -0.0002 and s >= 0.0005 and d['ssp585'] >= -0.0005} | three-sum (slot rule) {sum(d.values()):+.5f} | 370+126 (info) {s:+.5f}")
