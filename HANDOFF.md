@@ -1,6 +1,9 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **Last-slot work, state 12-14 09:33 IST 12-14** (gates A48, A49 and the last-slot rule in `IDEAS.md`): `mix` option implemented by an Opus agent (commit after 'v19: mix option'; off byte-identical on lite and small stores, mix == (A+B)/2 exact, logs `cache/log_v19_*.txt`). Lite mix (370 / 126 / 585): K=128 0.24468 / 0.06476 / 0.28225 against 0.24464 / 0.06346 / 0.28166; K=160 0.24477 / 0.06574 / 0.28208 against 0.24478 / 0.06408 / 0.28162. Native A48 so far: ssp370 1850-pool 0.18018, mix 0.18104 against 0.18125 (-0.00021: misses the gate line -0.0002 by 0.00001, so A48 cannot be a gate-passed file; rule step 3 still open). Running: hold-outs v28b (585), v28c (126) queued on GPU since 08:36 / 09:02, CPU copies `v28bcpu`, `v28ccpu` running since 09:10 (about 8 h); A49 notebooks v29a/b/c waiting for GPU (watcher `bvb486ilb`); mix build `native_K160_v19mix`: GPU notebook `climx-emu-b19` not yet accepted (2 GPU sessions held by queued v28b/c), CPU shards `b19s0..s5`, `b19so` (s0-s2 running since 09:32, rest pushed as CPU sessions free, watcher `b0tikai7e`, output `cache/b19s`; join with `src/join_shards.py`). Last-slot timer 15:30 IST 12-15 (`bc9dk0h2k`); fallback row 16.
+
+
 - **Upload 12-14 07:08 IST: `subs/native_K160_v18h1850_f64.parquet`** (SHA-256 0c9a697d…0b93ff, ref 59839303): public **0.10508**, -0.00016 against v14k 0.10524 (row 17 expected 0.1050). Uploaded in the UTC 12-14 slot, 22 h before its slot-end time, because no gated file can arrive (idea session, passes 10-13 empty) and an early upload cannot be lost to a sleeping laptop. Board best stays v14k; finals by score: v14k 0.10524, v18h1850 0.10508 (v11kp 0.10490 third). **One slot left: UTC 12-15, 05:30 to 16:29 IST 12-15**; fallback row 16 (v15h1850), timer 15:45 IST.
 
 
