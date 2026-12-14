@@ -1,6 +1,9 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **`native_K160_v18h1850` built and checked (12-14 06:39 IST; build `climx-emu-b18`, GPU, 05:41-06:38; log `cache/b18`, checks `cache/log_check_b18.txt` against v14k)**: pool 419 years (hist 1850-2013), land T K=160 `|dg|` mean 0.405 max 0.958, 291 templates; rain K=200 `|dg|` 0.495, 319 templates. 4,755,456 rows, order right, finite, `check_submission` passed, all 15 land means inside the range of the three truths; shifts against v14k are small (largest late: R95p +0.23, WSDI -0.15 early). float32 SHA-256 3e25b48785b482d39009cde37156d16040088fdab0e8bcc50c17824d30bf7188; **upload copy `subs/native_K160_v18h1850_f64.parquet` SHA-256 0c9a697db9a58799b4a39100412fe390f2b54c63972c3788323c37784d0b93ff**. Ledger row 17, expected 0.1050 (0.1043-0.1057). Plain draw for the last slot; no gate.
+
+
 - **Build `climx-emu-b18` pushed 12-14 05:42 IST (user's yes 12-14: "Build K=160 + 1850 pool")**: plain draw for the last slot (UTC 12-15), no gate. Folder copied from `climx_emu_b15` (src as of 12-12), CFG = v15h1850 with `K=160`, name `native_K160_v18h1850`. No hold-out exists for this cfg. Watcher downloads to `cache/b18`; if QUEUED over 75 min, push a sharded CPU copy (pattern `climx_emu_v10s0..4`).
 
 
