@@ -32,6 +32,9 @@ usage: python -P research/lite_cv.py [K=64,all] [spread=1] [hist=1] [holds=ssp37
               minus that of SSP pool years in the shared level band) subtracted from the mapped temperatures of hist
               templates; srcfx_pl: placebo, odd minus even calendar years of the SSP years in the band, applied to
               odd-year SSP templates. Prints the band, the year counts and the mean |offset| (all cells and land)
+ mixtag=<tag> : build v19 (A48), also prints the score of the equal-weight mean of this run's prediction and the saved
+              prediction cache/pred_lite_<hold>_<tag>.npy of another run (e.g. the same line with histfrom=1850 and
+              tag=<tag>): the lite form of the pipeline cfg mix={'hist_from': 1850}; this run's own line is unchanged
  placebo=<seed> : build v9 (B1), the sulphur series of the active route (so2 and/or so2sel) replaced by a smooth random
               series (shared 1850-2014, own continuation per scenario), scaled to the real series' sd over the pool
 """
@@ -367,3 +370,11 @@ for hold in holds:
         lt, _ = sc.score(tr[late], pred[late])
         print(f"{o.get('tag', '')} hold={hold} K={k:3d}: nNSE={tot:.5f} late={lt:.5f}  "
               + " ".join(f"{c}={p:.3f}" for c, p in zip(COLS, per)) + f"  ({time.time() - t0:.0f}s)", flush=True)
+        if "mixtag" in o:                              # build v19 (A48): equal-weight mean with the saved run of another tag
+            pb = np.load(f"cache/pred_lite_{hold}_{o['mixtag']}.npy").astype(np.float64)
+            pm = (pred.astype(np.float64) + pb) / 2
+            np.save(f"cache/pred_lite_{hold}_{o.get('tag', 'x')}_mix_{o['mixtag']}.npy", pm.astype(np.float32))
+            tot, per = sc.score(tr, pm)
+            lt, _ = sc.score(tr[late], pm[late])
+            print(f"{o.get('tag', '')} mix with {o['mixtag']} hold={hold} K={k:3d}: nNSE={tot:.5f} late={lt:.5f}  "
+                  + " ".join(f"{c}={p:.3f}" for c, p in zip(COLS, per)), flush=True)

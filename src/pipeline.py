@@ -382,8 +382,66 @@ def run(ctx, store, drv, target_key, thr, cfg):
     return out
 
 
+def free_mem():
+    import gc
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def mix_cfgs(cfg):
+    """Build v19 (plans/BUILD_v19_mix.md, IDEAS A48): (cfg A, cfg B) of the mix option. A = cfg without 'mix',
+    B = A overlaid with the dict cfg['mix']. Equal weight needs equal member counts: raises if K, K_pr or K_ocean
+    differ between A and B."""
+    m = cfg["mix"]
+    if not isinstance(m, dict) or "mix" in m or "variants" in m:
+        raise ValueError(f"mix must be a dict of cfg keys (without mix / variants), got {m!r}")
+    a = {k: v for k, v in cfg.items() if k != "mix"}
+    b = dict(a, **m)
+    ka, kb = [(c["K"], c.get("K_pr", c["K"]), c.get("K_ocean", 8)) for c in (a, b)]
+    if ka != kb:
+        raise ValueError(f"mix: member counts (K, K_pr, K_ocean) differ between A {ka} and B {kb}")
+    return a, b
+
+
+def mix_counts(cfg, part, n):
+    """Effective (temperature, rain) member counts of run() for a pool of n years."""
+    kt = min(cfg["K"] if part == "land" else cfg.get("K_ocean", 8), n)
+    kp = min(cfg.get("K_pr", cfg["K"]) if part == "land" else cfg.get("K_ocean", 8), n)
+    return kt, kp
+
+
+def mix_mean(ra, rb, ca, cb, part, head=""):
+    """Equal-weight mean of the A and B index arrays (float64 sum, dtype of A); raises if the members differ."""
+    if ca != cb:
+        raise ValueError(f"mix {part}: effective member counts differ, A {ca} B {cb} (a pool smaller than K?)")
+    log(f"   {head}mix {part}: equal-weight mean of A and B, temperature members {ca[0]} + {cb[0]}, "
+        f"rain members {ca[1]} + {cb[1]}")
+    ra, rb = np.asarray(ra), np.asarray(rb)
+    return ((ra.astype(np.float64) + rb.astype(np.float64)) / 2).astype(ra.dtype)
+
+
+def run_mix(store, drv, train, part, cells, target, thr, cfg):
+    """Build v19: run() of procedures A and B (mix_cfgs), each on its own prepared context, one after the other
+    (A's result kept on the CPU and its context freed before B is prepared); the equal-weight mean."""
+    out = []
+    for side, c in zip("AB", mix_cfgs(cfg)):
+        ctx = prepare(store, drv, train, part, cells, c.get("early", 5), c.get("tlevel", 5), bool(c.get("qdm")),
+                      qmonth_mode([c]), c.get("hist_from"))
+        cnt = mix_counts(c, part, len(ctx["pool"]))
+        log(f"   mix side {side} {part}: hist_from={c.get('hist_from')}, pool {len(ctx['pool'])} years, "
+            f"temperature members {cnt[0]}, rain members {cnt[1]}")
+        r = np.asarray(run(ctx, store, drv, target, thr, c))
+        out.append((r, cnt))
+        del ctx
+        free_mem()
+    return mix_mean(out[0][0], out[1][0], out[0][1], out[1][1], part)
+
+
 def loso(store, hold, cfg):
-    """Hold-out score(s). cfg['variants']: list of dicts that override cfg, all scored on one prepared pool."""
+    """Hold-out score(s). cfg['variants']: list of dicts that override cfg, all scored on one prepared pool.
+    Build v19: a variant (or the base cfg) with 'mix' is scored on the mean of side A (the shared pool) and side B
+    (a second pool prepared once per distinct mix dict, after the A context is freed)."""
     train = [k for k in SSPS if k != hold]
     drv = Driver(**cfg.get("driver", {})).fit(train)
     cells = np.arange(store.n_land)[:: cfg.get("cv_stride", 1)]
@@ -393,6 +451,8 @@ def loso(store, hold, cfg):
     anyq = bool(cfg.get("qdm")) or any(v.get("qdm") for v in cfg.get("variants", [{}]))
     if len({c.get("hist_from") for c in allc}) > 1:      # build v16: the pool is prepared once, from the base cfg
         raise ValueError("hist_from must be the same in every variant")
+    if any(c.get("mix") for c in allc):
+        return loso_mix(store, hold, cfg, train, drv, cells, thr, allc, anyq)
     ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq, qmonth_mode(allc),
                   cfg.get("hist_from"))
     yrs = store.years(hold, "land")
@@ -416,14 +476,77 @@ def loso(store, hold, cfg):
     return res, truth, pred
 
 
+def loso_mix(store, hold, cfg, train, drv, cells, thr, allc, anyq):
+    """loso() when at least one variant has 'mix' (build v19). Pass 1: every variant on the shared context A (a mix
+    variant with its A cfg); results kept on the CPU, context A freed. Pass 2: per distinct mix dict, context B
+    prepared once (base cfg overlaid with the dict) and every variant with that dict run on it; mean with its A result.
+    Variants without mix are scored exactly as in loso()."""
+    variants = cfg.get("variants", [{}])
+    ctx = prepare(store, drv, train, "land", cells, cfg.get("early", 5), cfg.get("tlevel", 5), anyq, qmonth_mode(allc),
+                  cfg.get("hist_from"))
+    n_a = len(ctx["pool"])
+    yrs = store.years(hold, "land")
+    truth = truth_indices(lambda j: store.get(hold, j, "land", cells), len(yrs), [nd for _, _, nd in yrs], thr)
+    sc = store.scorer(cells)
+    preds = []
+    for c in allc:
+        if c.get("mix"):
+            a, _ = mix_cfgs(c)
+            log(f"   mix side A land: hist_from={a.get('hist_from')}, pool {n_a} years, temperature members "
+                f"{mix_counts(a, 'land', n_a)[0]}, rain members {mix_counts(a, 'land', n_a)[1]} (variant {c['mix']})")
+            preds.append(np.asarray(run(ctx, store, drv, hold, thr, a)))
+        else:
+            preds.append(run(ctx, store, drv, hold, thr, c))
+    del ctx
+    free_mem()
+    done = []
+    for m in [c["mix"] for c in allc if c.get("mix")]:
+        if m in done:
+            continue
+        done.append(m)
+        idx = [i for i, c in enumerate(allc) if c.get("mix") == m]
+        bcs = [mix_cfgs(allc[i])[1] for i in idx]
+        b0 = dict({k: v for k, v in cfg.items() if k not in ("mix", "variants")}, **m)
+        if len({c.get("hist_from") for c in bcs}) > 1:
+            raise ValueError("mix: hist_from of side B must be the same in every variant with the same mix")
+        ctxb = prepare(store, drv, train, "land", cells, b0.get("early", 5), b0.get("tlevel", 5),
+                       any(bool(c.get("qdm")) for c in bcs), qmonth_mode(bcs), bcs[0].get("hist_from"))
+        n_b = len(ctxb["pool"])
+        for i, b in zip(idx, bcs):
+            cb = mix_counts(b, "land", n_b)
+            log(f"   mix side B land: hist_from={b.get('hist_from')}, pool {n_b} years, temperature members {cb[0]}, "
+                f"rain members {cb[1]} (variant {m})")
+            rb = np.asarray(run(ctxb, store, drv, hold, thr, b))
+            preds[i] = mix_mean(preds[i], rb, mix_counts(mix_cfgs(allc[i])[0], "land", n_a), cb, "land")
+        del ctxb
+        free_mem()
+    res = []
+    for var, c, pred in zip(variants, allc, preds):
+        tot, per = sc.score(truth, pred)
+        lt, _ = sc.score(truth[56:], pred[56:])
+        log(f"LOSO hold={hold} {var or 'base'} K={c['K']} stride={cfg.get('cv_stride', 1)}: nNSE={tot:.5f} late={lt:.5f}  "
+            + " ".join(f"{n}={p:.3f}" for n, p in zip(COLS, per)))
+        res.append(dict(variant=var, total=tot, per=[float(x) for x in per]))
+    log("   " + mem())
+    return res, truth, preds[-1]
+
+
 def build_test(store, cfg):
     """Full-grid mean indices (86, 15, nlat*nlon) for SSP2-4.5: all members on the scored land cells,
-    K_ocean members of the same emulator (thinned template pool) on the unscored cells."""
+    K_ocean members of the same emulator (thinned template pool) on the unscored cells.
+    Build v19: with cfg['mix'], each part is the equal-weight mean of procedures A and B (run_mix)."""
     drv = Driver(**cfg.get("driver", {})).fit(SSPS)
     early = cfg.get("early", 5)
     out = np.empty((86, 15, len(store.lat) * len(store.lon)), np.float32)
     thr = store.thresholds("land")
     log("test: land thresholds ready")
+    if cfg.get("mix"):
+        land = run_mix(store, drv, SSPS, "land", None, "ssp245", thr, cfg)
+        out[:, :, store.land_index] = land
+        if store.n_ocean:
+            out[:, :, store.ocean_index] = run_mix(store, drv, SSPS, "ocean", None, "ssp245", store.thresholds("ocean"), cfg)
+        assert np.isfinite(out).all()
+        return out, land
     q, qm = bool(cfg.get("qdm")), qmonth_mode([cfg])
     land = run(prepare(store, drv, SSPS, "land", None, early, cfg.get("tlevel", 5), q, qm, cfg.get("hist_from")), store, drv, "ssp245", thr, cfg)
     out[:, :, store.land_index] = land
@@ -450,6 +573,10 @@ def build_part(store, cfg, part="land", cells=None):
     drv = Driver(**cfg.get("driver", {})).fit(SSPS)
     thr = store.thresholds(part, cells)
     log(f"part {part}: thresholds ready, {thr['tx90'].shape[1]} cells; " + mem())
+    if cfg.get("mix"):                                   # build v19: mean of procedures A and B
+        out = run_mix(store, drv, SSPS, part, cells, "ssp245", thr, cfg)
+        assert np.isfinite(out).all()
+        return out
     ctx = prepare(store, drv, SSPS, part, cells, cfg.get("early", 5), cfg.get("tlevel", 5), bool(cfg.get("qdm")),
                   qmonth_mode([cfg]), cfg.get("hist_from"))
     out = run(ctx, store, drv, "ssp245", thr, cfg)
