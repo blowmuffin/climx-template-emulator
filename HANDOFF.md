@@ -1,6 +1,9 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **Build `climx-emu-b18` pushed 12-14 05:42 IST (user's yes 12-14: "Build K=160 + 1850 pool")**: plain draw for the last slot (UTC 12-15), no gate. Folder copied from `climx_emu_b15` (src as of 12-12), CFG = v15h1850 with `K=160`, name `native_K160_v18h1850`. No hold-out exists for this cfg. Watcher downloads to `cache/b18`; if QUEUED over 75 min, push a sharded CPU copy (pattern `climx_emu_v10s0..4`).
+
+
 - **Slot count corrected (12-14 01:52 IST):** slots are UTC days (reset 05:30 IST). The 01:49 IST upload used UTC 12-13. **Two slots remain:** UTC 12-14 (until 05:30 IST 12-15) and UTC 12-15 (05:30 IST to the 16:29 IST deadline). Timers: 04:45 IST 12-15 and 15:45 IST 12-15. Fallback for the first: ledger row 16 (v15h1850). Fallback for the last: not chosen.
 
 
