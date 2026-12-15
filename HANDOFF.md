@@ -1,6 +1,7 @@
 # HANDOFF — ClimX main track (resume here)
 
 
+- **12-15 10:36 IST: LAST SLOT USED. `subs/native_K160_v19mix_f64.parquet` uploaded on the user's yes (ref 59902531): public 0.10526**, our best (v14k 0.10524, v18h1850 0.10508; row 18 expected 0.1053). No slots left; deadline 16:29 IST. Left for the user: choose the two finals on Kaggle (v19mix 0.10526 and v14k 0.10524). Writeup: `docs/WRITEUP.md`.
 - **12-15 09:20 IST: A50 closed** (three-sum +0.00145, line +0.00156). Last-slot file unchanged: `subs/native_K160_v19mix_f64.parquet` (row 18). **No upload without the user's yes** (user repeated 'dont upload' 08:2x). Slot closes 16:29 IST.
 - **12-15 04:48 IST: decision ready.** A49 closed (three-sum +0.00027, gate missed). Last-slot file by the written rule: `subs/native_K160_v19mix_f64.parquet` (SHA-256 c07c63ce9210d0422b1bb455fe0365b8d62fe07e4fc5dfb1668e21d5a1febbc9, row 18). **Do not upload without the user's yes.** Slot closes 16:29 IST 12-15.
 - **12-14 22:24 IST, USER: "dont submit until i say".** The standing slot-end authorization is withdrawn for the last slot (UTC 12-15). No upload, by timer or otherwise, without the user's explicit yes in chat. Keep the file ready and remind the user before 16:29 IST 12-15.

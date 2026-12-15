@@ -2,6 +2,9 @@
 
 Every run and every submission, newest block on top. CV = official nNSE (`rnNSE.score`) on lite truth of the held-out scenario, both grids NN-upscaled to 192×288 (`common.score_indices`); higher is better. Default hold-out SSP3-7.0, trained on hist + SSP1-2.6 + SSP5-8.5.
 
+## 12-15 10:36 IST: upload of v19mix in the last slot: public 0.10526
+`subs/native_K160_v19mix_f64.parquet` (SHA-256 c07c63ce9210d0422b1bb455fe0365b8d62fe07e4fc5dfb1668e21d5a1febbc9, re-hashed 10:34 before the upload; no upload in the slot before it), ref 59902531, on the user's yes in chat (10:3x IST). Public **0.10526**: +0.00002 over v14k (0.10524), +0.00018 over v18h1850 (0.10508), +0.00010 over the mean of its two halves (hold-outs: +0.00033 / +0.00065 / +0.00076 over that mean). Ledger row 18 expected 0.1053 (0.1047-0.1059). Final list of our uploads: v19mix 0.10526, v14k 0.10524, v18h1850 0.10508, v11kp 0.10490, v17tilt 0.10465, v9sat 0.10406, v7 0.10262, v3 0.10185, v7lin 0.09508. Choice of the two finals is the user's step.
+
 ## 12-14 00:32 IST: divergence pass 13 (idea session): stacking and per-family lenses, 0 survivors
 13a (Opus, 6 lite runs): S0 stack (same, wscale=1.5, qeps, csd, qmonth) +73/+64/+250 e-5; S0 without qmonth +73/+66/+204; without same +34/+17/+191; tilt + all but wscale +45/+36/+152 (fails). Additive within 4e-5 on 370 and 126. 13b (Sonnet): per-family deltas of 337 lite lines; wscale=0.5 wcand=1.74 on T picks only (`research_notes/divergence_pass_13b/lite_cv_tonly.py`) K=128 0.24536/0.06386/0.28400. Idea-session check at K=160, rule written 00:13 before the runs: ref 0.24478/0.06408/0.28162, ws05T 0.24518/0.06343/0.28393 -> 370+126 -0.00025 < +0.0008, 126 -0.00065: dropped, no native run.
 

@@ -246,3 +246,4 @@ Every line carries its source. "370 / 126 / 585" = hold-outs SSP3-7.0 / SSP1-2.6
 - A48 (half-share mixture of the 1961 and 1850 pools, K=160), native 12-14 14:04: -0.00021 / +0.00125 / +0.00022 on 370 / 126 / 585; gate missed by 0.00001 on 370; three-sum +0.00126 [research/a48_score.py, cache/v28a/b/c].
 - A49 (center_sd=0.5 + K_pr=256 on v14k), native 12-15: +0.00032 / -0.00007 / +0.00002 on 370 / 126 / 585, gate missed, closed [cache/v29a/b/c]. Last-slot rule selects v19mix.
 - A50 (v19mix + center_sd=0.5 + K_pr=256 on both sides), native 12-15: -0.00018 / +0.00139 / +0.00024, three-sum +0.00145, +0.00019 over v19mix, written line +0.00156 missed, closed [research/a50_score.py].
+- Board 12-15 10:36 IST: v19mix (A48 mixture file) 0.10526, ref 59902531; our best, +0.00002 over v14k and +0.00010 over the mean of its two halves [EXPERIMENTS.md 12-15 10:36]. Last slot used.
