@@ -2,6 +2,10 @@
 
 Emulates NorESM2-MM daily fields for SSP2-4.5 (2015–2100) from the organizers' training data and the SSP2-4.5 forcings, computes the 15 extreme indices from the daily fields, and averages them over the members of the one emulator. Method and limits: `docs/MODEL_CARD.md`. Research log: `EXPERIMENTS.md`, `LESSONS.md`, `PREDICTIONS.md`. Licence: MIT.
 
+**Start with the writeup: [docs/WRITEUP.md](docs/WRITEUP.md)** (method, figures, validation, results, what did not work). Final public score 0.10526.
+
+![Pipeline](docs/figs/fig1_pipeline.png)
+
 ## Layout
 - `src/driver.py` — global warming level from the forcings (fitted on the training runs).
 - `src/core.py` — the emulator: response fit, mapping of template days, members, scoring helper.
