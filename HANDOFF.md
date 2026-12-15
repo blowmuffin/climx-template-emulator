@@ -1,5 +1,7 @@
 # HANDOFF — ClimX main track (resume here)
 
+**12-15 20:56 IST: COMPETITION CLOSED.** Final: rank 52 of 475, 0.10526 (v19mix, ref 59902531); private = public for every file. Top 0.12458 (KAIST CILAB, last submission 10-02), 2nd 0.11726, 3rd 0.11090. Repo public since 12-15 16:35 IST: https://github.com/blowmuffin/climx-template-emulator. Nothing left to run.
+
 
 - **12-15 10:36 IST: LAST SLOT USED. `subs/native_K160_v19mix_f64.parquet` uploaded on the user's yes (ref 59902531): public 0.10526**, our best (v14k 0.10524, v18h1850 0.10508; row 18 expected 0.1053). No slots left; deadline 16:29 IST. Left for the user: choose the two finals on Kaggle (v19mix 0.10526 and v14k 0.10524). Writeup: `docs/WRITEUP.md`.
 - **12-15 09:20 IST: A50 closed** (three-sum +0.00145, line +0.00156). Last-slot file unchanged: `subs/native_K160_v19mix_f64.parquet` (row 18). **No upload without the user's yes** (user repeated 'dont upload' 08:2x). Slot closes 16:29 IST.

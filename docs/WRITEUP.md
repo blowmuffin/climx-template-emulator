@@ -1,6 +1,6 @@
 # Emulating climate extremes by moving real model years: a template-mapping emulator for ClimX
 
-**ClimX main track (extreme-aware emulation of NorESM2-MM). Final public score 0.10526, about rank 55 of 470.**
+**ClimX main track (extreme-aware emulation of NorESM2-MM). Final score 0.10526, rank 52 of 475 teams (public and private scores are equal).**
 Team of one, working with Claude Code. Written 2026-12-15.
 
 ## Abstract
@@ -162,7 +162,7 @@ The mixture keeps the gain of the long pool on SSP1-2.6 and avoids its loss on t
 | 12-14 | v18h1850 | pool from 1850 | 0.10508 |
 | 12-15 | **v19mix** | both pools, half each | **0.10526** |
 
-The board moved like the SSP3-7.0 hold-out: three kept changes carried 65 to 95 % of their SSP3-7.0 gain to the board. For reference, the public analog-year notebook behind the large group of teams between 0.100 and 0.111 scores 0.10015, the top of the board is 0.12458, and third place is 0.11072.
+The board moved like the SSP3-7.0 hold-out: three kept changes carried 65 to 95 % of their SSP3-7.0 gain to the board. For reference, the public analog-year notebook behind the large group of teams between 0.100 and 0.111 scores 0.10015, the top of the final board is 0.12458, second place is 0.11726 and third place is 0.11090.
 
 ## 6. What did not work
 
